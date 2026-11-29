@@ -38,6 +38,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: BatonVPN-Windows.zip
+      - name: Свежая сборка для скачивания
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: БатонVPN (свежая сборка)
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          files: BatonVPN-Windows.zip
 
   macos:
     runs-on: macos-latest
@@ -68,4 +77,13 @@ jobs:
       - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          files: BatonVPN-macOS.zip
+      - name: Свежая сборка для скачивания
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: БатонVPN (свежая сборка)
+          prerelease: true
+          target_commitish: ${{ github.sha }}
           files: BatonVPN-macOS.zip
