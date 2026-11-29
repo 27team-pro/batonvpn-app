@@ -113,9 +113,11 @@ class SystemProxy {
   static void _winRefresh() {
     try {
       final wininet = DynamicLibrary.open('wininet.dll');
-      final setOption = wininet.lookupFunction<
-          Int32 Function(IntPtr, Uint32, IntPtr, Uint32),
-          int Function(int, int, int, int)>('InternetSetOptionW');
+      final setOption = wininet
+          .lookupFunction<
+            Int32 Function(IntPtr, Uint32, IntPtr, Uint32),
+            int Function(int, int, int, int)
+          >('InternetSetOptionW');
       const settingsChanged = 39;
       const refresh = 37;
       setOption(0, settingsChanged, 0, 0);

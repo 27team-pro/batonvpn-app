@@ -10,10 +10,12 @@ import 'core/vless.dart';
 import 'core/vpn_engine.dart';
 
 const brandName = 'БатонVPN';
-const gold = Color(0xFFF2A93B);
-const goldDark = Color(0xFFC97B12);
-const bg = Color(0xFF0E1320);
-const card = Color(0xFF181F31);
+// Фирменные цвета: шоколад и крем, как на логотипе.
+const brown = Color(0xFF69300C);
+const brownLight = Color(0xFF8A4A1E);
+const bg = Color(0xFFFCEEE0);
+const card = Color(0xFFFFF8F1);
+const muted = Color(0xFF9C7A62);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,13 +33,19 @@ class BatonApp extends StatelessWidget {
       title: brandName,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         scaffoldBackgroundColor: bg,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: gold,
-          brightness: Brightness.dark,
+          seedColor: brown,
+          primary: brown,
+          surface: card,
+          brightness: Brightness.light,
         ),
-        fontFamily: 'Roboto',
+        textTheme: ThemeData.light().textTheme.apply(
+          bodyColor: brown,
+          displayColor: brown,
+        ),
+        snackBarTheme: const SnackBarThemeData(backgroundColor: brown),
       ),
       home: const HomePage(),
     );
@@ -95,8 +103,10 @@ class _HomePageState extends State<HomePage>
     subscriptionUrl = prefs.getString('subscription');
     setState(() {
       servers = parseServers(raw);
-      selected = (prefs.getInt('selected') ?? 0)
-          .clamp(0, servers.isEmpty ? 0 : servers.length - 1);
+      selected = (prefs.getInt('selected') ?? 0).clamp(
+        0,
+        servers.isEmpty ? 0 : servers.length - 1,
+      );
     });
     if (subscriptionUrl != null) unawaited(_refreshSubscription(silent: true));
   }
@@ -184,7 +194,9 @@ class _HomePageState extends State<HomePage>
         connectedAt = DateTime.now();
       });
       ticker = Timer.periodic(
-          const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+        const Duration(seconds: 1),
+        (_) => mounted ? setState(() {}) : null,
+      );
     } catch (e) {
       await engine.stop();
       setState(() {
@@ -198,8 +210,7 @@ class _HomePageState extends State<HomePage>
   }
 
   void _toast(String msg) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   void _openKeySheet() {
@@ -209,21 +220,28 @@ class _HomePageState extends State<HomePage>
       backgroundColor: card,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(
-            20, 20, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+          20,
+          20,
+          20,
+          20 + MediaQuery.of(ctx).viewInsets.bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Ваш ключ доступа',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            const Text(
+              'Ваш ключ доступа',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 6),
             const Text(
               'Вставьте ключ или ссылку на подписку, которую вы получили '
               'после оплаты.',
-              style: TextStyle(color: Colors.white60),
+              style: TextStyle(color: muted),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -235,8 +253,9 @@ class _HomePageState extends State<HomePage>
                 filled: true,
                 fillColor: bg,
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -251,15 +270,18 @@ class _HomePageState extends State<HomePage>
             const SizedBox(height: 8),
             FilledButton(
               style: FilledButton.styleFrom(
-                  backgroundColor: gold,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(vertical: 14)),
+                backgroundColor: brown,
+                foregroundColor: bg,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
               onPressed: () {
                 Navigator.pop(ctx);
                 _addKey(ctrl.text);
               },
-              child: const Text('Сохранить',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+              child: const Text(
+                'Сохранить',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),
@@ -268,11 +290,11 @@ class _HomePageState extends State<HomePage>
   }
 
   String get _statusText => switch (state) {
-        VpnState.disconnected => 'Не подключено',
-        VpnState.connecting => 'Подключаемся…',
-        VpnState.connected => 'Защищено',
-        VpnState.error => 'Ошибка подключения',
-      };
+    VpnState.disconnected => 'Не подключено',
+    VpnState.connecting => 'Подключаемся…',
+    VpnState.connected => 'Защищено',
+    VpnState.error => 'Ошибка подключения',
+  };
 
   String get _timer {
     final t = connectedAt;
@@ -291,21 +313,16 @@ class _HomePageState extends State<HomePage>
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           child: Column(
             children: [
-              Row(
-                children: [
-                  Image.asset('assets/logo.png', width: 36, height: 36),
-                  const SizedBox(width: 10),
-                  const Text(brandName,
-                      style:
-                          TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Ключ доступа',
-                    onPressed: _openKeySheet,
-                    icon: const Icon(Icons.vpn_key_rounded),
-                  ),
-                ],
+              Align(
+                alignment: Alignment.topRight,
+                child: IconButton(
+                  tooltip: 'Ключ доступа',
+                  color: brown,
+                  onPressed: _openKeySheet,
+                  icon: const Icon(Icons.vpn_key_rounded),
+                ),
               ),
+              Image.asset('assets/logo_square.png', height: 110),
               const Spacer(),
               _PowerButton(
                 on: on,
@@ -314,11 +331,14 @@ class _HomePageState extends State<HomePage>
                 onTap: _toggle,
               ),
               const SizedBox(height: 28),
-              Text(_statusText,
-                  style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: on ? gold : Colors.white)),
+              Text(
+                _statusText,
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: brown,
+                ),
+              ),
               const SizedBox(height: 6),
               SizedBox(
                 height: 44,
@@ -326,24 +346,23 @@ class _HomePageState extends State<HomePage>
                   on
                       ? '$_timer\nВаш IP: $ip'
                       : (error ??
-                          (servers.isEmpty
-                              ? 'Добавьте ключ, чтобы подключиться'
-                              : 'Нажмите, чтобы подключиться')),
+                            (servers.isEmpty
+                                ? 'Добавьте ключ, чтобы подключиться'
+                                : 'Нажмите, чтобы подключиться')),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      color: state == VpnState.error
-                          ? Colors.redAccent
-                          : Colors.white60),
+                    color: state == VpnState.error ? Colors.redAccent : muted,
+                  ),
                 ),
               ),
               const Spacer(),
               _ServerCard(
                 servers: servers,
                 selected: selected,
-                enabled: state == VpnState.disconnected ||
-                    state == VpnState.error,
+                enabled:
+                    state == VpnState.disconnected || state == VpnState.error,
                 onAdd: _openKeySheet,
                 onSelect: (i) async {
                   setState(() => selected = i);
@@ -377,7 +396,7 @@ class _PowerButton extends StatelessWidget {
     return AnimatedBuilder(
       animation: pulse,
       builder: (context, _) {
-        final glow = connecting ? 20 + 30 * pulse.value : (on ? 40.0 : 0.0);
+        final glow = connecting ? 10 + 30 * pulse.value : (on ? 36.0 : 12.0);
         return GestureDetector(
           onTap: onTap,
           child: MouseRegion(
@@ -388,26 +407,27 @@ class _PowerButton extends StatelessWidget {
               height: 190,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: on || connecting
-                    ? const LinearGradient(
-                        colors: [gold, goldDark],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight)
-                    : null,
-                color: on || connecting ? null : card,
-                border: Border.all(
-                    color: on ? gold : Colors.white12, width: 2),
+                color: on ? brown : (connecting ? brownLight : card),
+                border: Border.all(color: brown, width: 3),
                 boxShadow: [
-                  if (glow > 0)
-                    BoxShadow(
-                        color: gold.withValues(alpha: 0.45),
-                        blurRadius: glow,
-                        spreadRadius: glow / 4),
+                  BoxShadow(
+                    color: brown.withValues(alpha: on ? 0.35 : 0.15),
+                    blurRadius: glow,
+                    spreadRadius: glow / 5,
+                  ),
                 ],
               ),
-              child: Icon(Icons.power_settings_new_rounded,
-                  size: 84,
-                  color: on || connecting ? Colors.black : Colors.white70),
+              // Включено: выглядывает кролик Батон. Выключено: кнопка питания.
+              child: on
+                  ? Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Image.asset('assets/bunny.png'),
+                    )
+                  : Icon(
+                      Icons.power_settings_new_rounded,
+                      size: 84,
+                      color: connecting ? bg : brown,
+                    ),
             ),
           ),
         );
@@ -451,27 +471,33 @@ class _ServerCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                    color: bg, borderRadius: BorderRadius.circular(12)),
-                child: Icon(has ? Icons.public : Icons.add,
-                    color: has ? gold : Colors.white70),
+                  color: bg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(has ? Icons.public : Icons.add, color: brown),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(has ? 'Сервер' : 'Начните здесь',
-                        style: const TextStyle(
-                            color: Colors.white54, fontSize: 12)),
+                    Text(
+                      has ? 'Сервер' : 'Начните здесь',
+                      style: const TextStyle(color: muted, fontSize: 12),
+                    ),
                     const SizedBox(height: 2),
-                    Text(name,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
+                    Text(
+                      name,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ),
               ),
               if (has && servers.length > 1)
-                const Icon(Icons.expand_more, color: Colors.white54),
+                const Icon(Icons.expand_more, color: muted),
             ],
           ),
         ),
@@ -481,8 +507,8 @@ class _ServerCard extends StatelessWidget {
 
   static String _pretty(String n) =>
       n.replaceAll('BatonVPN-', '').replaceAll('BatonVPN', '').trim().isEmpty
-          ? n
-          : n.replaceAll('BatonVPN-', '');
+      ? n
+      : n.replaceAll('BatonVPN-', '');
 
   void _pick(BuildContext context) {
     showModalBottomSheet(
@@ -493,10 +519,11 @@ class _ServerCard extends StatelessWidget {
         children: [
           for (var i = 0; i < servers.length; i++)
             ListTile(
-              leading: Icon(Icons.public,
-                  color: i == selected ? gold : Colors.white54),
+              leading: Icon(Icons.public, color: i == selected ? brown : muted),
               title: Text(_pretty(servers[i].name)),
-              trailing: i == selected ? const Icon(Icons.check, color: gold) : null,
+              trailing: i == selected
+                  ? const Icon(Icons.check, color: brown)
+                  : null,
               onTap: () {
                 Navigator.pop(ctx);
                 onSelect(i);

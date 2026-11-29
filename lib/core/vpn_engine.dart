@@ -72,10 +72,13 @@ class VpnEngine {
     _proc = null;
     if (p != null) {
       p.kill();
-      await p.exitCode.timeout(const Duration(seconds: 2), onTimeout: () {
-        p.kill(ProcessSignal.sigkill);
-        return -1;
-      });
+      await p.exitCode.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () {
+          p.kill(ProcessSignal.sigkill);
+          return -1;
+        },
+      );
     }
     await SystemProxy.disable();
   }
@@ -86,8 +89,11 @@ class VpnEngine {
     final end = DateTime.now().add(timeout);
     while (DateTime.now().isBefore(end)) {
       try {
-        final s = await Socket.connect('127.0.0.1', port,
-            timeout: const Duration(milliseconds: 300));
+        final s = await Socket.connect(
+          '127.0.0.1',
+          port,
+          timeout: const Duration(milliseconds: 300),
+        );
         s.destroy();
         return true;
       } catch (_) {
@@ -99,8 +105,7 @@ class VpnEngine {
 
   /// Узнаёт внешний IP через туннель: так видно, что VPN работает.
   static Future<String?> checkIp({bool viaProxy = true}) async {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 8);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     if (viaProxy) client.findProxy = (_) => 'PROXY 127.0.0.1:$httpPort';
     try {
       final req = await client.getUrl(Uri.parse('https://api.ipify.org'));
