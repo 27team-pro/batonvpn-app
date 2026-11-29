@@ -1,0 +1,12 @@
+// Лендинг batonvpn.com: статический сайт из папки site/.
+// Cloudflare Workers Builds запускает `npx wrangler deploy` при каждом пуше в main.
+// Само приложение (Flutter) этим не затрагивается.
+{
+  "name": "batonvpn-app",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application"
+  }
+}
