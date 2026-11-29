@@ -1,0 +1,71 @@
+name: Сборка БатонVPN
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Добавить движок Xray
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-windows-64.zip" -OutFile xray.zip
+          Expand-Archive xray.zip -DestinationPath xray
+          $out = "build/windows/x64/runner/Release"
+          Copy-Item xray/xray.exe $out/
+          Copy-Item xray/geoip.dat, xray/geosite.dat $out/ -ErrorAction SilentlyContinue
+          Compress-Archive -Path "$out/*" -DestinationPath BatonVPN-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BatonVPN-Windows
+          path: BatonVPN-Windows.zip
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: BatonVPN-Windows.zip
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build macos --release
+      - name: Добавить движок Xray и подписать
+        run: |
+          APP="build/macos/Build/Products/Release/BatonVPN.app"
+          curl -fsSL -o arm.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-macos-arm64-v8a.zip
+          curl -fsSL -o x64.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-macos-64.zip
+          unzip -q arm.zip -d arm && unzip -q x64.zip -d x64
+          mkdir -p "$APP/Contents/Resources/xray"
+          lipo -create arm/xray x64/xray -output "$APP/Contents/Resources/xray/xray"
+          chmod +x "$APP/Contents/Resources/xray/xray"
+          cp arm/geoip.dat arm/geosite.dat "$APP/Contents/Resources/xray/" || true
+          codesign --force --deep --sign - "$APP"
+          ditto -c -k --keepParent "$APP" BatonVPN-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BatonVPN-macOS
+          path: BatonVPN-macOS.zip
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: BatonVPN-macOS.zip

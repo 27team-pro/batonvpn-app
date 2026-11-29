@@ -1,0 +1,120 @@
+import 'dart:convert';
+
+import 'vless.dart';
+
+const socksPort = 10808;
+const httpPort = 10809;
+
+/// Собирает конфиг Xray: локальные SOCKS и HTTP прокси на 127.0.0.1,
+/// весь трафик уходит на сервер, локальные сети идут напрямую.
+String buildXrayConfig(VlessServer s) {
+  final p = s.params;
+  final stream = <String, dynamic>{
+    'network': s.network,
+    'security': s.security,
+  };
+  if (s.security == 'reality') {
+    stream['realitySettings'] = {
+      'serverName': p['sni'] ?? '',
+      'fingerprint': p['fp'] ?? 'chrome',
+      'publicKey': p['pbk'] ?? '',
+      'shortId': p['sid'] ?? '',
+      'spiderX': p['spx'] ?? '',
+    };
+  } else if (s.security == 'tls') {
+    stream['tlsSettings'] = {
+      'serverName': p['sni'] ?? s.host,
+      'fingerprint': p['fp'] ?? 'chrome',
+      if (p['alpn'] != null) 'alpn': p['alpn']!.split(','),
+    };
+  }
+  switch (s.network) {
+    case 'ws':
+      stream['wsSettings'] = {
+        'path': p['path'] ?? '/',
+        if (p['host'] != null) 'host': p['host'],
+      };
+    case 'grpc':
+      stream['grpcSettings'] = {'serviceName': p['serviceName'] ?? ''};
+    case 'xhttp':
+      stream['xhttpSettings'] = {
+        'path': p['path'] ?? '/',
+        if (p['host'] != null) 'host': p['host'],
+        if (p['mode'] != null) 'mode': p['mode'],
+      };
+  }
+
+  final config = {
+    'log': {'loglevel': 'warning'},
+    'dns': {
+      'servers': ['1.1.1.1', '8.8.8.8'],
+    },
+    'inbounds': [
+      {
+        'tag': 'socks-in',
+        'listen': '127.0.0.1',
+        'port': socksPort,
+        'protocol': 'socks',
+        'settings': {'udp': true},
+        'sniffing': {
+          'enabled': true,
+          'destOverride': ['http', 'tls', 'quic'],
+        },
+      },
+      {
+        'tag': 'http-in',
+        'listen': '127.0.0.1',
+        'port': httpPort,
+        'protocol': 'http',
+        'sniffing': {
+          'enabled': true,
+          'destOverride': ['http', 'tls'],
+        },
+      },
+    ],
+    'outbounds': [
+      {
+        'tag': 'proxy',
+        'protocol': 'vless',
+        'settings': {
+          'vnext': [
+            {
+              'address': s.host,
+              'port': s.port,
+              'users': [
+                {
+                  'id': s.uuid,
+                  'encryption': p['encryption'] ?? 'none',
+                  if (s.flow.isNotEmpty) 'flow': s.flow,
+                },
+              ],
+            },
+          ],
+        },
+        'streamSettings': stream,
+      },
+      {'tag': 'direct', 'protocol': 'freedom'},
+      {'tag': 'block', 'protocol': 'blackhole'},
+    ],
+    'routing': {
+      'domainStrategy': 'AsIs',
+      'rules': [
+        {
+          'type': 'field',
+          'ip': [
+            '127.0.0.0/8',
+            '10.0.0.0/8',
+            '172.16.0.0/12',
+            '192.168.0.0/16',
+            '169.254.0.0/16',
+            '::1/128',
+            'fc00::/7',
+            'fe80::/10',
+          ],
+          'outboundTag': 'direct',
+        },
+      ],
+    },
+  };
+  return const JsonEncoder.withIndent('  ').convert(config);
+}
