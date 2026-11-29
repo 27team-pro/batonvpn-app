@@ -18,3 +18,16 @@
 - `lib/core/vpn_engine.dart` запускает Xray и проверяет IP.
 - `lib/core/system_proxy.dart` включает системный прокси (macOS: networksetup, Windows: реестр).
 - `lib/main.dart` экран приложения.
+
+## Аккаунты и пробный период
+Приложение само получает личный ключ с бэкенда (`server/batond.py`):
+первый запуск даёт пробный период, дальше срок продлевается после оплаты.
+Ручной ввод ключа спрятан в меню «⋯ → Ввести ключ вручную».
+
+## Бэкенд (server/)
+`batond.py` — один файл на Python без зависимостей:
+- `master`: API для приложения (`/api/v1/register`, `/api/v1/me`, `/sub/<token>`), база SQLite, список серверов в `/etc/batonvpn/servers.json`;
+- `node`: на каждом VPN-сервере синхронизирует активных пользователей в конфиг Xray.
+Установка на сервер с Xray: `curl -fsSL https://raw.githubusercontent.com/27team-pro/batonvpn-app/main/server/install.sh | bash`.
+Секреты (токены админа и нод) создаются на сервере в `/etc/batonvpn/batond.env` и в репозиторий не попадают.
+Новый сервер: поставить Xray, запустить batond в режиме `node` с `BATON_MASTER_URL` и `BATON_NODE_TOKEN` мастера и добавить его в `servers.json`.

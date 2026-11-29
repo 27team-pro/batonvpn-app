@@ -5,13 +5,13 @@ import 'package:batonvpn/core/xray_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const link =
-    'vless://11111111-2222-4443-86b3-577057d5d7bb@95.179.151.68:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.microsoft.com&fp=chrome&pbk=PUBKEY&sid=8b5c&type=tcp#BatonVPN-Amsterdam';
+    'vless://11111111-2222-3333-4444-555555555555@203.0.113.10:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.example.com&fp=chrome&pbk=PUBKEY&sid=8b5c&type=tcp#BatonVPN-Amsterdam';
 
 void main() {
   test('разбирает vless-ссылку', () {
     final s = VlessServer.tryParse(link)!;
-    expect(s.uuid, '11111111-2222-4443-86b3-577057d5d7bb');
-    expect(s.host, '95.179.151.68');
+    expect(s.uuid, '11111111-2222-3333-4444-555555555555');
+    expect(s.host, '203.0.113.10');
     expect(s.port, 443);
     expect(s.name, 'BatonVPN-Amsterdam');
     expect(s.flow, 'xtls-rprx-vision');
@@ -30,7 +30,7 @@ void main() {
     expect(out['protocol'], 'vless');
     expect(out['settings']['vnext'][0]['users'][0]['flow'], 'xtls-rprx-vision');
     expect(out['streamSettings']['realitySettings']['publicKey'], 'PUBKEY');
-    expect(out['streamSettings']['realitySettings']['serverName'], 'www.microsoft.com');
+    expect(out['streamSettings']['realitySettings']['serverName'], 'www.example.com');
     expect(cfg['inbounds'][1]['port'], httpPort);
   });
 }

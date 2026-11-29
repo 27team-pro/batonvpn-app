@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
+import 'core/account.dart';
 import 'core/system_proxy.dart';
 import 'core/vless.dart';
 import 'core/vpn_engine.dart';
@@ -64,7 +67,11 @@ class _HomePageState extends State<HomePage>
   final engine = VpnEngine();
   VpnState state = VpnState.disconnected;
   List<VlessServer> servers = [];
+  List<String> serverLabels = [];
   int selected = 0;
+  Account? account;
+  bool busyAccount = false;
+  Timer? refresher;
   String? subscriptionUrl;
   String? ip;
   String? error;
@@ -80,6 +87,10 @@ class _HomePageState extends State<HomePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
+    refresher = Timer.periodic(
+      const Duration(minutes: 10),
+      (_) => _refreshAccount(silent: true),
+    );
   }
 
   @override
@@ -87,6 +98,7 @@ class _HomePageState extends State<HomePage>
     WidgetsBinding.instance.removeObserver(this);
     engine.stop();
     ticker?.cancel();
+    refresher?.cancel();
     pulse.dispose();
     super.dispose();
   }
@@ -99,16 +111,88 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    final acc = await AccountApi.cached();
+    if (acc != null) {
+      _applyAccount(acc, prefs.getInt('selected') ?? 0);
+      unawaited(_refreshAccount(silent: true));
+      return;
+    }
+    // Ручной режим: ключ введён вручную в настройках.
     final raw = prefs.getString('servers') ?? '';
     subscriptionUrl = prefs.getString('subscription');
     setState(() {
       servers = parseServers(raw);
+      serverLabels = servers.map((s) => s.name).toList();
       selected = (prefs.getInt('selected') ?? 0).clamp(
         0,
         servers.isEmpty ? 0 : servers.length - 1,
       );
     });
     if (subscriptionUrl != null) unawaited(_refreshSubscription(silent: true));
+  }
+
+  void _applyAccount(Account acc, [int? sel]) {
+    final list = acc.servers.where((s) => s.server != null).toList();
+    setState(() {
+      account = acc;
+      servers = list.map((s) => s.server!).toList();
+      serverLabels = list.map((s) => '${s.flag}  ${s.name}').toList();
+      selected = (sel ?? selected).clamp(
+        0,
+        servers.isEmpty ? 0 : servers.length - 1,
+      );
+    });
+  }
+
+  Future<void> _refreshAccount({bool silent = false}) async {
+    if (account == null) return;
+    try {
+      final acc = await AccountApi.refresh();
+      if (acc != null) _applyAccount(acc);
+      // Подписка закончилась во время работы: отключаем.
+      if (acc != null && !acc.isActiveNow && state == VpnState.connected) {
+        await _disconnect();
+      }
+    } catch (e) {
+      if (!silent) _toast('$e');
+    }
+  }
+
+  /// Кнопка «Попробовать бесплатно»: создаём аккаунт и сразу подключаемся.
+  Future<bool> _startTrial() async {
+    setState(() => busyAccount = true);
+    try {
+      final acc = await AccountApi.register();
+      _applyAccount(acc, 0);
+      return true;
+    } catch (e) {
+      setState(() {
+        state = VpnState.error;
+        error = '$e';
+      });
+      return false;
+    } finally {
+      if (mounted) setState(() => busyAccount = false);
+    }
+  }
+
+  Future<void> _openPay() async {
+    final url = account?.payUrl ?? '';
+    if (url.isEmpty) {
+      _toast('Оплата скоро появится. Напишите нам, и мы продлим доступ.');
+      return;
+    }
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _disconnect() async {
+    await engine.stop();
+    ticker?.cancel();
+    setState(() {
+      state = VpnState.disconnected;
+      ip = null;
+      connectedAt = null;
+    });
   }
 
   Future<void> _save(String raw) async {
@@ -131,6 +215,7 @@ class _HomePageState extends State<HomePage>
       if (list.isEmpty) throw Exception('В подписке нет серверов');
       setState(() {
         servers = list;
+        serverLabels = list.map((s) => s.name).toList();
         if (selected >= list.length) selected = 0;
       });
       await _save(body);
@@ -155,6 +240,7 @@ class _HomePageState extends State<HomePage>
     subscriptionUrl = null;
     setState(() {
       servers = list;
+      serverLabels = list.map((s) => s.name).toList();
       selected = 0;
     });
     await _save(text);
@@ -164,17 +250,28 @@ class _HomePageState extends State<HomePage>
   Future<void> _toggle() async {
     if (state == VpnState.connecting) return;
     if (state == VpnState.connected) {
-      await engine.stop();
-      ticker?.cancel();
-      setState(() {
-        state = VpnState.disconnected;
-        ip = null;
-        connectedAt = null;
-      });
+      await _disconnect();
       return;
     }
+    if (busyAccount) return;
+    if (account == null && servers.isEmpty) {
+      // Первый запуск: выдаём пробный период без регистрации.
+      if (!await _startTrial()) return;
+    } else if (account != null) {
+      await _refreshAccount(silent: true);
+      if (!account!.isActiveNow) {
+        setState(() {
+          state = VpnState.error;
+          error = 'Подписка закончилась. Продлите её, чтобы подключиться.';
+        });
+        return;
+      }
+    }
     if (servers.isEmpty) {
-      _openKeySheet();
+      setState(() {
+        state = VpnState.error;
+        error = 'Нет доступных серверов. Попробуйте позже.';
+      });
       return;
     }
     setState(() {
@@ -315,11 +412,39 @@ class _HomePageState extends State<HomePage>
             children: [
               Align(
                 alignment: Alignment.topRight,
-                child: IconButton(
-                  tooltip: 'Ключ доступа',
-                  color: brown,
-                  onPressed: _openKeySheet,
-                  icon: const Icon(Icons.vpn_key_rounded),
+                child: PopupMenuButton<String>(
+                  tooltip: 'Меню',
+                  icon: const Icon(Icons.more_horiz_rounded, color: brown),
+                  color: card,
+                  onSelected: (v) {
+                    switch (v) {
+                      case 'refresh':
+                        _refreshAccount();
+                      case 'support':
+                        launchUrl(
+                          Uri.parse(account!.supportUrl),
+                          mode: LaunchMode.externalApplication,
+                        );
+                      case 'key':
+                        _openKeySheet();
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    if (account != null)
+                      const PopupMenuItem(
+                        value: 'refresh',
+                        child: Text('Обновить подписку'),
+                      ),
+                    if ((account?.supportUrl ?? '').isNotEmpty)
+                      const PopupMenuItem(
+                        value: 'support',
+                        child: Text('Поддержка'),
+                      ),
+                    const PopupMenuItem(
+                      value: 'key',
+                      child: Text('Ввести ключ вручную'),
+                    ),
+                  ],
                 ),
               ),
               Image.asset('assets/logo_square.png', height: 110),
@@ -346,8 +471,8 @@ class _HomePageState extends State<HomePage>
                   on
                       ? '$_timer\nВаш IP: $ip'
                       : (error ??
-                            (servers.isEmpty
-                                ? 'Добавьте ключ, чтобы подключиться'
+                            (account == null && servers.isEmpty
+                                ? 'Нажмите, чтобы попробовать бесплатно'
                                 : 'Нажмите, чтобы подключиться')),
                   textAlign: TextAlign.center,
                   maxLines: 2,
@@ -358,7 +483,36 @@ class _HomePageState extends State<HomePage>
                 ),
               ),
               const Spacer(),
+              if (account != null) ...[
+                Text(account!.periodText, style: const TextStyle(color: muted)),
+                const SizedBox(height: 10),
+                if (account!.trial || !account!.isActiveNow)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: brown,
+                        foregroundColor: bg,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      onPressed: _openPay,
+                      child: const Text(
+                        'Купить подписку',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+              ],
               _ServerCard(
+                labels: serverLabels,
+                trialHint: account == null && servers.isEmpty,
                 servers: servers,
                 selected: selected,
                 enabled:
@@ -407,7 +561,7 @@ class _PowerButton extends StatelessWidget {
               height: 190,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: on ? brown : (connecting ? brownLight : card),
+                color: on ? bg : (connecting ? brownLight : card),
                 border: Border.all(color: brown, width: 3),
                 boxShadow: [
                   BoxShadow(
@@ -438,6 +592,8 @@ class _PowerButton extends StatelessWidget {
 
 class _ServerCard extends StatelessWidget {
   final List<VlessServer> servers;
+  final List<String> labels;
+  final bool trialHint;
   final int selected;
   final bool enabled;
   final VoidCallback onAdd;
@@ -445,6 +601,8 @@ class _ServerCard extends StatelessWidget {
 
   const _ServerCard({
     required this.servers,
+    required this.labels,
+    required this.trialHint,
     required this.selected,
     required this.enabled,
     required this.onAdd,
@@ -454,7 +612,9 @@ class _ServerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final has = servers.isNotEmpty;
-    final name = has ? _pretty(servers[selected].name) : 'Ключ не добавлен';
+    final name = has
+        ? labels[selected]
+        : (trialHint ? 'Бесплатно 3 дня, без регистрации' : 'Нет серверов');
     return Material(
       color: card,
       borderRadius: BorderRadius.circular(18),
@@ -474,7 +634,10 @@ class _ServerCard extends StatelessWidget {
                   color: bg,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(has ? Icons.public : Icons.add, color: brown),
+                child: Icon(
+                  has ? Icons.public : Icons.card_giftcard,
+                  color: brown,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -482,7 +645,7 @@ class _ServerCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      has ? 'Сервер' : 'Начните здесь',
+                      has ? 'Сервер' : 'Попробуйте',
                       style: const TextStyle(color: muted, fontSize: 12),
                     ),
                     const SizedBox(height: 2),
@@ -505,11 +668,6 @@ class _ServerCard extends StatelessWidget {
     );
   }
 
-  static String _pretty(String n) =>
-      n.replaceAll('BatonVPN-', '').replaceAll('BatonVPN', '').trim().isEmpty
-      ? n
-      : n.replaceAll('BatonVPN-', '');
-
   void _pick(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -520,7 +678,7 @@ class _ServerCard extends StatelessWidget {
           for (var i = 0; i < servers.length; i++)
             ListTile(
               leading: Icon(Icons.public, color: i == selected ? brown : muted),
-              title: Text(_pretty(servers[i].name)),
+              title: Text(labels[i]),
               trailing: i == selected
                   ? const Icon(Icons.check, color: brown)
                   : null,
