@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/services.dart';
@@ -21,8 +22,6 @@ const violetDark = Color(0xFF5B3FD1);
 const muted = Color(0xFF6D6496);
 const lilac = Color(0xFFEDE6FF);
 const blush = Color(0xFFFFF1EA);
-const glass = Color(0x8CFFFFFF); // белый 55%
-const glassBorder = Color(0xCCFFFFFF);
 const ok = Color(0xFF3BB273);
 const danger = Color(0xFFE5484D);
 const card = Color(0xFFFBF8FF);
@@ -443,28 +442,11 @@ class _HomePageState extends State<HomePage>
               ),
             ),
           ),
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment(-0.6, -0.8),
-                  radius: 0.9,
-                  colors: [Color(0xFFD7C9FF), Color(0x00D7C9FF)],
-                ),
-              ),
-            ),
-          ),
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment(0.9, -0.1),
-                  radius: 0.8,
-                  colors: [Color(0xB3FFD3C2), Color(0x00FFD3C2)],
-                ),
-              ),
-            ),
-          ),
+          // Цветные пятна под стеклом: размываются в мягкий «меш»-градиент
+          const _Blob(x: -0.9, y: -0.85, size: 300, color: Color(0xFFC9B8FF)),
+          const _Blob(x: 1.1, y: -0.15, size: 260, color: Color(0xFFFFCDB8)),
+          const _Blob(x: -1.0, y: 0.55, size: 240, color: Color(0xFFE3D6FF)),
+          const _Blob(x: 0.9, y: 1.05, size: 280, color: Color(0xFFFFE1D3)),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
@@ -602,28 +584,133 @@ class _HomePageState extends State<HomePage>
         const PopupMenuItem(value: 'support', child: Text('Поддержка')),
       const PopupMenuItem(value: 'key', child: Text('Ввести ключ вручную')),
     ],
-    child: Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: glass,
-        border: Border.all(color: glassBorder),
+    child: const _Glass(
+      radius: 21,
+      child: SizedBox(
+        width: 42,
+        height: 42,
+        child: Icon(Icons.tune_rounded, color: ink, size: 20),
       ),
-      child: const Icon(Icons.tune_rounded, color: ink, size: 20),
     ),
   );
 }
 
-/// Стеклянная подложка: полупрозрачный белый с белой обводкой.
-BoxDecoration _glass(double radius) => BoxDecoration(
-  color: glass,
-  borderRadius: BorderRadius.circular(radius),
-  border: Border.all(color: glassBorder),
-  boxShadow: const [
-    BoxShadow(color: Color(0x0F2B1F55), blurRadius: 18, offset: Offset(0, 6)),
-  ],
-);
+/// Мягкая тень, нарисованная размытием (одинаково выглядит на Mac и Windows).
+/// Два слоя: плотная короткая у края и широкая еле заметная, как в iOS.
+class _SoftShadow extends StatelessWidget {
+  final double radius;
+  final Widget child;
+  const _SoftShadow({required this.radius, required this.child});
+
+  Widget _layer(double sigma, double dy, double alpha, double inset) =>
+      Positioned.fill(
+        left: inset,
+        right: inset,
+        top: dy,
+        bottom: -dy,
+        child: ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: sigma,
+            sigmaY: sigma,
+            tileMode: TileMode.decal,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: ink.withValues(alpha: alpha),
+              borderRadius: BorderRadius.circular(radius),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        _layer(2, 1, 0.05, 0),
+        _layer(14, 10, 0.07, 6),
+        child,
+      ],
+    );
+  }
+}
+
+/// Матовое стекло: размытие фона, лёгкий белый налёт сверху вниз,
+/// тонкая светлая кромка и мягкая тень.
+class _Glass extends StatelessWidget {
+  final double radius;
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  const _Glass({required this.radius, required this.child, this.padding});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    return _SoftShadow(
+      radius: radius,
+      child: ClipRRect(
+        borderRadius: r,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: r,
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xB3FFFFFF), Color(0x80FFFFFF)],
+              ),
+            ),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: r,
+                border: Border.all(color: const Color(0xE6FFFFFF), width: 1),
+              ),
+              child: padding == null
+                  ? child
+                  : Padding(padding: padding!, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Размытое цветное пятно для фона.
+class _Blob extends StatelessWidget {
+  final double x, y, size;
+  final Color color;
+  const _Blob({
+    required this.x,
+    required this.y,
+    required this.size,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: Align(
+        alignment: Alignment(x, y),
+        child: ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: 60,
+            sigmaY: 60,
+            tileMode: TileMode.decal,
+          ),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _StatusChip extends StatelessWidget {
   final bool on;
@@ -634,9 +721,9 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = on ? violet : (connecting ? violetLight : muted);
     final text = on ? 'Защищено' : (connecting ? 'Подключаемся' : 'Отключено');
-    return Container(
+    return _Glass(
+      radius: 999,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: _glass(999),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -647,7 +734,7 @@ class _StatusChip extends StatelessWidget {
               color: color,
               shape: BoxShape.circle,
               boxShadow: [
-                BoxShadow(color: color.withValues(alpha: 0.25), spreadRadius: 4),
+                BoxShadow(color: color.withValues(alpha: 0.22), spreadRadius: 3),
               ],
             ),
           ),
@@ -680,9 +767,9 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return _Glass(
+      radius: 22,
       padding: const EdgeInsets.all(14),
-      decoration: _glass(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -819,6 +906,29 @@ class _PowerButton extends StatelessWidget {
                         ),
                       ),
                     ),
+                  // Цветное свечение под кнопкой (вместо серой тени)
+                  Positioned(
+                    bottom: 2,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 350),
+                      opacity: on ? 1 : 0.45,
+                      child: ImageFiltered(
+                        imageFilter: ui.ImageFilter.blur(
+                          sigmaX: 22,
+                          sigmaY: 22,
+                          tileMode: TileMode.decal,
+                        ),
+                        child: Container(
+                          width: size * 0.72,
+                          height: size * 0.5,
+                          decoration: BoxDecoration(
+                            color: violet.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(size),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   // Сама кнопка
                   Positioned(
                     bottom: 20,
@@ -829,29 +939,32 @@ class _PowerButton extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
                           colors: on
-                              ? const [violetLight, violetDark]
-                              : const [Color(0xFFC3B6F5), Color(0xFF9C8BE6)],
+                              ? const [Color(0xFF9479FF), Color(0xFF5B3FD1)]
+                              : const [Color(0xFFCBC0F7), Color(0xFFA494E8)],
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: violetDark.withValues(
-                              alpha: on ? 0.45 : 0.18,
-                            ),
-                            blurRadius: on ? 60 : 30,
-                            offset: const Offset(0, 14),
-                          ),
-                        ],
+                      ),
+                      foregroundDecoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        // Блик сверху, как на стекле
+                        gradient: RadialGradient(
+                          center: const Alignment(0, -1.1),
+                          radius: 0.9,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.28),
+                            Colors.white.withValues(alpha: 0),
+                          ],
+                        ),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          width: 1.5,
+                          color: Colors.white.withValues(alpha: 0.22),
+                          width: 1,
                         ),
                       ),
                       child: const Icon(
                         Icons.power_settings_new_rounded,
-                        size: 84,
+                        size: 80,
                         color: Colors.white,
                       ),
                     ),
@@ -906,8 +1019,8 @@ class _ServerCard extends StatelessWidget {
         : ('', trialHint ? '3 дня бесплатно' : 'Нет серверов');
     final canPick = has && enabled && servers.length > 1;
     final caption = period ?? (has ? 'Сервер' : 'Без регистрации');
-    return Container(
-      decoration: _glass(24),
+    return _Glass(
+      radius: 24,
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(24),
