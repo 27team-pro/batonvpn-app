@@ -20,6 +20,7 @@ class VpnEngine {
   static File? findXray() {
     final exeDir = File(Platform.resolvedExecutable).parent;
     final candidates = <String>[
+      if (Platform.isWindows) '${exeDir.path}\\core\\xray.exe',
       if (Platform.isWindows) '${exeDir.path}\\xray.exe',
       if (Platform.isMacOS) '${exeDir.parent.path}/Resources/xray/xray',
       if (Platform.isMacOS) '${exeDir.parent.path}/Resources/xray',
