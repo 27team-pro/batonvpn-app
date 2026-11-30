@@ -65,7 +65,6 @@ flutter:
     - assets/logo_square.png
     - assets/bunny.png
     - assets/logo_lav.png
-    - assets/bunny_ears.png
   fonts:
     - family: Inter
       fonts:

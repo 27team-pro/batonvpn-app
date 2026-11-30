@@ -835,8 +835,7 @@ class _PillButton extends StatelessWidget {
   }
 }
 
-/// Большая кнопка питания. Из-за неё выглядывают ушки кролика Батона:
-/// когда VPN включён, ушки поднимаются.
+/// Большая кнопка питания со свечением.
 class _PowerButton extends StatelessWidget {
   final bool on;
   final bool connecting;
@@ -854,7 +853,6 @@ class _PowerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final earsUp = on || connecting;
     return AnimatedBuilder(
       animation: pulse,
       builder: (context, _) {
@@ -865,29 +863,11 @@ class _PowerButton extends StatelessWidget {
             cursor: SystemMouseCursors.click,
             child: SizedBox(
               width: size + 40,
-              height: size + 70,
+              height: size + 40,
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.bottomCenter,
                 children: [
-                  // Ушки за кнопкой
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 450),
-                    curve: Curves.easeOutBack,
-                    top: earsUp ? 0 : 22,
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 300),
-                      opacity: earsUp ? 1 : 0.75,
-                      child: Image.asset(
-                        'assets/bunny_ears.png',
-                        width: 150,
-                        color: on || connecting
-                            ? violetDark
-                            : const Color(0xFFA99BE0),
-                        colorBlendMode: BlendMode.srcIn,
-                      ),
-                    ),
-                  ),
                   // Бегущая дуга во время подключения
                   if (connecting)
                     Positioned(
