@@ -9,6 +9,8 @@ SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)"
 XRAY_CONFIG="${XRAY_CONFIG:-/usr/local/etc/xray/config.json}"
 XRAY_BIN="${XRAY_BIN:-$(command -v xray || echo /usr/local/bin/xray)}"
 PORT="${PORT:-8080}"
+TRIAL_DAYS="${TRIAL_DAYS:-90}"
+REPO_RAW="https://raw.githubusercontent.com/27team-pro/batonvpn-app/main/server"
 
 mkdir -p /opt/batonvpn /etc/batonvpn /var/lib/batonvpn
 if [ -f "$SRC_DIR/batond.py" ]; then
@@ -26,7 +28,7 @@ BATON_LISTEN=0.0.0.0:${PORT}
 BATON_ADMIN_TOKEN=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
 BATON_NODE_TOKEN=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
 BATON_MASTER_URL=http://127.0.0.1:${PORT}
-BATON_TRIAL_DAYS=3
+BATON_TRIAL_DAYS=${TRIAL_DAYS}
 BATON_PAY_URL=
 BATON_SUPPORT_URL=
 BATON_XRAY_CONFIG=${XRAY_CONFIG}
@@ -34,6 +36,8 @@ BATON_XRAY_BIN=${XRAY_BIN}
 EOF
   chmod 600 "$ENV_FILE"
 fi
+# Длина пробного периода берётся из этого скрипта (меняется в репозитории)
+sed -i "s/^BATON_TRIAL_DAYS=.*/BATON_TRIAL_DAYS=${TRIAL_DAYS}/" "$ENV_FILE"
 
 # --- список серверов: этот сервер берём из конфига Xray
 if [ ! -f /etc/batonvpn/servers.json ]; then
@@ -90,6 +94,40 @@ EOF
 systemctl daemon-reload
 systemctl enable --now batond
 systemctl restart batond
+
+# --- автообновление: раз в 15 минут берём свежий код из GitHub (ветка main)
+if [ -f "$SRC_DIR/install.sh" ]; then install -m 755 "$SRC_DIR/install.sh" /opt/batonvpn/install.sh; fi
+cat > /opt/batonvpn/update.sh <<UPD
+#!/usr/bin/env bash
+set -euo pipefail
+tmp=\$(mktemp -d)
+trap 'rm -rf "\$tmp"' EXIT
+curl -fsSL "${REPO_RAW}/install.sh" -o "\$tmp/install.sh"
+curl -fsSL "${REPO_RAW}/batond.py" -o "\$tmp/batond.py"
+python3 -m py_compile "\$tmp/batond.py"
+if ! cmp -s "\$tmp/batond.py" /opt/batonvpn/batond.py || ! cmp -s "\$tmp/install.sh" /opt/batonvpn/install.sh; then
+  bash "\$tmp/install.sh"
+fi
+UPD
+chmod 755 /opt/batonvpn/update.sh
+cat > /etc/systemd/system/batond-update.service <<UPD
+[Unit]
+Description=BatonVPN backend auto-update
+[Service]
+Type=oneshot
+ExecStart=/opt/batonvpn/update.sh
+UPD
+cat > /etc/systemd/system/batond-update.timer <<UPD
+[Unit]
+Description=BatonVPN backend auto-update every 15 minutes
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+[Install]
+WantedBy=timers.target
+UPD
+systemctl daemon-reload
+systemctl enable --now batond-update.timer
 
 # --- файрвол
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then

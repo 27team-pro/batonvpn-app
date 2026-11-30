@@ -996,7 +996,7 @@ class _ServerCard extends StatelessWidget {
     final has = servers.isNotEmpty;
     final (_, name) = has
         ? _split(labels[selected])
-        : ('', trialHint ? '3 дня бесплатно' : 'Нет серверов');
+        : ('', trialHint ? '3 месяца бесплатно' : 'Нет серверов');
     final canPick = has && enabled && servers.length > 1;
     final caption = period ?? (has ? 'Сервер' : 'Без регистрации');
     return _Glass(

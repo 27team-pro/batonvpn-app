@@ -34,7 +34,7 @@ SERVERS_PATH = ENV("BATON_SERVERS", "/etc/batonvpn/servers.json")
 LISTEN = ENV("BATON_LISTEN", "0.0.0.0:8080")
 ADMIN_TOKEN = ENV("BATON_ADMIN_TOKEN", "")
 NODE_TOKEN = ENV("BATON_NODE_TOKEN", "")
-TRIAL_DAYS = float(ENV("BATON_TRIAL_DAYS", "3"))
+TRIAL_DAYS = float(ENV("BATON_TRIAL_DAYS", "90"))
 PAY_URL = ENV("BATON_PAY_URL", "")
 SUPPORT_URL = ENV("BATON_SUPPORT_URL", "")
 
@@ -98,6 +98,13 @@ def db_init():
             created_at  REAL NOT NULL
         );
         """
+    )
+    # Если пробный период стал длиннее, продлеваем его и тем, кто уже на пробном.
+    DB.execute(
+        "UPDATE accounts SET expires_at = created_at + ?"
+        " WHERE expires_at < created_at + ?"
+        " AND id NOT IN (SELECT account_id FROM payments)",
+        (TRIAL_DAYS * 86400, TRIAL_DAYS * 86400),
     )
     DB.commit()
 

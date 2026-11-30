@@ -62,7 +62,7 @@ class Account {
 
   bool get isActiveNow => active && expiresAt.isAfter(DateTime.now());
 
-  /// «осталось 2 дн.» / «до 29.12.2026»
+  /// «Бесплатно до 28.02.2027» / «осталось 2 дн.» / «Подписка до 29.12.2026»
   String get periodText {
     final left = expiresAt.difference(DateTime.now());
     if (left.isNegative) return 'Подписка закончилась';
@@ -70,10 +70,14 @@ class Account {
       if (left.inHours < 24) {
         return 'Пробный период: осталось ${left.inHours} ч';
       }
-      return 'Пробный период: осталось ${(left.inHours / 24).round()} дн.';
     }
     String two(int n) => n.toString().padLeft(2, '0');
-    return 'Подписка до ${two(expiresAt.day)}.${two(expiresAt.month)}.${expiresAt.year}';
+    final date = '${two(expiresAt.day)}.${two(expiresAt.month)}.${expiresAt.year}';
+    if (trial) {
+      if (left.inDays > 14) return 'Бесплатно до $date';
+      return 'Пробный период: осталось ${(left.inHours / 24).round()} дн.';
+    }
+    return 'Подписка до $date';
   }
 }
 
