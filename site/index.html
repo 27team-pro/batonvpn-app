@@ -6,12 +6,12 @@
 <title>БатонVPN</title>
 <meta name="description" content="VPN в одну кнопку для Mac и Windows. Первые 3 месяца бесплатно, без карты и регистрации.">
 <meta name="theme-color" content="#9CC1E7">
-<link rel="icon" href="/favicon.ico?v=3" sizes="32x32">
-<link rel="icon" href="/favicon.png?v=3" type="image/png">
-<link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3">
+<link rel="icon" href="/favicon.ico?v=4" sizes="32x32">
+<link rel="icon" href="/favicon.png?v=4" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=4">
 <meta property="og:title" content="БатонVPN">
 <meta property="og:description" content="VPN в одну кнопку. 3 месяца бесплатно.">
-<meta property="og:image" content="https://batonvpn.com/img/og.png?v=3">
+<meta property="og:image" content="https://batonvpn.com/img/og.png?v=4">
 <meta property="og:url" content="https://batonvpn.com/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -62,7 +62,7 @@ p{margin:0}
 .nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;width:min(1064px,calc(100% - 32px));display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 8px 8px 18px;border-radius:100px;background:rgba(255,255,255,0);transition:width .5s cubic-bezier(.2,.7,.2,1),background .4s ease}
 .nav.stuck{width:min(830px,calc(100% - 32px));background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;color:var(--ink);letter-spacing:-.01em}
-.brand img{width:30px;height:30px;border-radius:8px}
+.brand img{width:auto;height:34px}
 .nav-links{display:flex;gap:28px;font-size:15px;color:var(--ink)}
 .nav-links a{opacity:.85}
 .nav-links a:hover{opacity:1}
@@ -118,7 +118,7 @@ section{padding:96px 0}
 
 .tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .tags span{font-size:15px;font-weight:500;color:var(--ink);padding:10px 18px;border-radius:100px;border:1px solid #E6E1DC}
-.tile{width:100%;max-width:420px;background:var(--night);border-radius:20px;padding:28px 24px 0;box-shadow:0 20px 60px rgba(26,9,13,.18)}
+.logo-big{width:100%;max-width:340px}
 
 /* Почему */
 .center{text-align:center}
@@ -206,7 +206,7 @@ footer a:hover{color:var(--ink)}
 <body>
 
 <div class="nav">
-  <a class="brand" href="#top"><img src="/img/icon.png?v=3" alt="" width="30" height="30">БатонVPN</a>
+  <a class="brand" href="#top"><img src="/img/mark.png?v=1" alt="" width="59" height="34">БатонVPN</a>
   <nav class="nav-links">
     <a href="#ip">Мой IP</a>
     <a href="#why">Почему мы</a>
@@ -280,7 +280,7 @@ footer a:hover{color:var(--ink)}
 <section style="padding-top:0">
   <div class="wrap split rev">
     <div class="split-media warm rv">
-      <div class="tile"><img src="/img/bunny-pixel.png?v=4" alt="Кролик Батон" width="640" height="429"></div>
+      <img class="logo-big" src="/img/logo-light.png?v=1" alt="Батон VPN" width="776" height="800">
     </div>
     <div class="split-text">
       <p class="eyebrow rv">Просто</p>
@@ -351,7 +351,7 @@ footer a:hover{color:var(--ink)}
       <a class="btn white" data-os="windows" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe">Для Windows</a>
     </div>
     <footer>
-      <a class="brand" href="#top"><img src="/img/icon.png?v=3" alt="" width="30" height="30">БатонVPN</a>
+      <a class="brand" href="#top"><img src="/img/mark.png?v=1" alt="" width="59" height="34">БатонVPN</a>
       <nav><a href="#faq">Вопросы</a><a id="tg-link" href="#">Telegram скоро</a></nav>
       <span>© 2026 БатонVPN</span>
     </footer>
