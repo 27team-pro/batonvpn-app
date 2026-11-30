@@ -64,17 +64,19 @@ flutter:
   assets:
     - assets/logo_square.png
     - assets/bunny.png
+    - assets/logo_lav.png
+    - assets/bunny_ears.png
   fonts:
-    - family: Onest
+    - family: Inter
       fonts:
-        - asset: assets/fonts/Onest-Regular.ttf
-        - asset: assets/fonts/Onest-Medium.ttf
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Onest-SemiBold.ttf
+        - asset: assets/fonts/Inter-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Onest-Bold.ttf
+        - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Onest-ExtraBold.ttf
+        - asset: assets/fonts/Inter-ExtraBold.ttf
           weight: 800
 
   # To add assets to your application, add an assets section, like this:
