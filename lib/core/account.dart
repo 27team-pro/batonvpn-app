@@ -70,7 +70,7 @@ class Account {
       if (left.inHours < 24) {
         return 'Пробный период: осталось ${left.inHours} ч';
       }
-      return 'Пробный период: осталось ${left.inDays + 1} дн.';
+      return 'Пробный период: осталось ${(left.inHours / 24).round()} дн.';
     }
     String two(int n) => n.toString().padLeft(2, '0');
     return 'Подписка до ${two(expiresAt.day)}.${two(expiresAt.month)}.${expiresAt.year}';

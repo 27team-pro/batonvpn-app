@@ -45,10 +45,12 @@ class BatonApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
         textTheme: ThemeData.light().textTheme.apply(
+          fontFamily: 'Onest',
           bodyColor: brown,
           displayColor: brown,
         ),
         snackBarTheme: const SnackBarThemeData(backgroundColor: brown),
+        fontFamily: 'Onest',
       ),
       home: const HomePage(),
     );
@@ -459,8 +461,9 @@ class _HomePageState extends State<HomePage>
               Text(
                 _statusText,
                 style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
                   color: brown,
                 ),
               ),
