@@ -516,72 +516,106 @@ class _HomePageState extends State<HomePage>
     return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
   }
 
+  /// Приветствие по времени суток и строка о Батоне под ним.
+  (String, String) get _greeting {
+    final h = DateTime.now().hour;
+    final hello = h >= 5 && h < 12
+        ? 'Доброе утро'
+        : h >= 12 && h < 17
+        ? 'Добрый день'
+        : h >= 17 && h < 23
+        ? 'Добрый вечер'
+        : 'Доброй ночи';
+    final line = needsCode
+        ? 'Нужен бонусный код'
+        : switch (state) {
+            VpnState.connected => 'Батон на посту',
+            VpnState.connecting => 'Батон просыпается',
+            VpnState.error => 'Что-то пошло не так',
+            VpnState.disconnected => 'Батон спит',
+          };
+    return (hello, line);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final on = state == VpnState.connected;
-    final connecting = state == VpnState.connecting;
     final code = needsCode;
+    final (hello, line) = _greeting;
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Шапка как на сайте: иконка с кроликом, название, меню
-              Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/baton_icon.png',
-                      width: 32,
-                      height: 32,
-                      filterQuality: FilterQuality.medium,
+              // Шапка: иконка, приветствие, меню.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        'assets/baton_icon.png',
+                        width: 40,
+                        height: 40,
+                        filterQuality: FilterQuality.medium,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    brandName,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: ink,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            hello,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 16 / 12,
+                              color: muted,
+                            ),
+                          ),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            child: Text(
+                              line,
+                              key: ValueKey(line),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                height: 20 / 16,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.3,
+                                color: ink,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  _menu(),
-                ],
+                    _menu(),
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              // Как на сайте: огромное пиксельное BATON, кролик поверх.
+              const SizedBox(height: 14),
               Expanded(
-                child: _Hero(
-                  on: on,
-                  connecting: connecting || busyAccount,
-                  onTap: code ? () {} : _toggle,
-                ),
-              ),
-              // Плавная смена экрана «ввод кода» -> «кнопка».
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 450),
-                switchInCurve: Curves.easeOutCubic,
-                transitionBuilder: (child, a) => FadeTransition(
-                  opacity: a,
-                  child: SlideTransition(
-                    position: Tween(
-                      begin: const Offset(0, 0.08),
-                      end: Offset.zero,
-                    ).animate(a),
-                    child: child,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 450),
+                  switchInCurve: Curves.easeOutCubic,
+                  transitionBuilder: (child, a) => FadeTransition(
+                    opacity: a,
+                    child: SlideTransition(
+                      position: Tween(
+                        begin: const Offset(0, 0.04),
+                        end: Offset.zero,
+                      ).animate(a),
+                      child: child,
+                    ),
                   ),
-                ),
-                child: Column(
-                  key: ValueKey(code),
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: code ? _codeView() : _mainView(),
+                  child: KeyedSubtree(
+                    key: ValueKey(code),
+                    child: code ? _codeView() : _mainView(),
+                  ),
                 ),
               ),
             ],
@@ -591,139 +625,164 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  List<Widget> _mainView() {
+  /// Бенто: главная плитка с Батоном, маршрут, время в сети и доступ.
+  Widget _mainView() {
     final has = servers.isNotEmpty;
     final canPick =
         has &&
         servers.length > 1 &&
         (state == VpnState.disconnected || state == VpnState.error);
     final server = has ? _splitLabel(serverLabels[selected]).$2 : '';
-    final detail = switch (state) {
-      VpnState.connected => 'IP ${ip ?? '—'}, $_timer',
-      VpnState.connecting => 'Пара секунд',
-      VpnState.error => error ?? 'Попробуйте ещё раз',
-      VpnState.disconnected => 'Нажмите, чтобы разбудить Батона',
-    };
-    final info = [
-      server,
-      if (account != null) account!.periodText,
-    ].where((s) => s.isNotEmpty).join(', ');
-    return [
-      Center(
-        child: _PowerOrb(state: state, onTap: _toggle),
-      ),
-      const SizedBox(height: 18),
-      AnimatedSwitcher(
-        duration: const Duration(milliseconds: 350),
-        transitionBuilder: (child, a) => FadeTransition(
-          opacity: a,
-          child: SlideTransition(
-            position: Tween(
-              begin: const Offset(0, 0.15),
-              end: Offset.zero,
-            ).animate(a),
-            child: child,
+    final on = state == VpnState.connected;
+    final acc = account;
+    final days = acc == null
+        ? null
+        : math.max(0, acc.expiresAt.difference(DateTime.now()).inHours ~/ 24);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          flex: 3,
+          child: _StatusTile(state: state, error: error, onTap: _toggle),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          flex: 2,
+          child: _RouteTile(
+            on: on,
+            busy: state == VpnState.connecting,
+            server: server,
+            ip: on ? ip : null,
+            onTap: canPick ? () => _pickServer(context) : null,
           ),
         ),
-        child: KeyedSubtree(
-          key: ValueKey(state),
-          child: _StatusLine(state: state, detail: detail),
-        ),
-      ),
-      const SizedBox(height: 14),
-      GestureDetector(
-        onTap: canPick ? () => _pickServer(context) : null,
-        child: MouseRegion(
-          cursor: canPick ? SystemMouseCursors.click : MouseCursor.defer,
-          child: Text(
-            info,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, height: 18 / 13, color: dim),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 96,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _SmallTile(
+                  label: 'В сети',
+                  value: on ? _timer : '00:00:00',
+                  mono: true,
+                  faded: !on,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _SmallTile(
+                  label: 'Доступ',
+                  value: days == null ? 'Свой ключ' : _daysText(days),
+                  hint: acc?.periodText,
+                ),
+              ),
+            ],
           ),
         ),
-      ),
-    ];
+      ],
+    );
   }
 
-  List<Widget> _codeView() {
+  static String _daysText(int n) {
+    final m10 = n % 10, m100 = n % 100;
+    final w = m10 == 1 && m100 != 11
+        ? 'день'
+        : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)
+        ? 'дня'
+        : 'дней';
+    return '$n $w';
+  }
+
+  Widget _codeView() {
     final expired = account != null;
-    return [
-      Text(
-        expired ? 'Доступ закончился' : 'Введите бонусный код',
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 24,
-          height: 1.15,
-          fontWeight: FontWeight.w500,
-          letterSpacing: -0.7,
-          color: ink,
-        ),
-      ),
-      if (expired) ...[
-        const SizedBox(height: 6),
-        const Text(
-          'Введите новый код, чтобы продолжить',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, height: 20 / 14, color: muted),
-        ),
-      ],
-      const SizedBox(height: 20),
-      TextField(
-        controller: codeCtrl,
-        textAlign: TextAlign.center,
-        textCapitalization: TextCapitalization.characters,
-        autocorrect: false,
-        enableSuggestions: false,
-        onSubmitted: _activate,
-        style: const TextStyle(
-          fontFamily: mono,
-          fontSize: 17,
-          fontWeight: FontWeight.w500,
-          letterSpacing: 1.5,
-          color: ink,
-        ),
-        decoration: InputDecoration(
-          hintText: 'BATON-XXXX-XXXX',
-          hintStyle: const TextStyle(color: dim),
-          filled: true,
-          fillColor: surface,
-          contentPadding: const EdgeInsets.symmetric(vertical: 18),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: codeError != null ? bad : line),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: codeError != null ? bad : ink),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: _StatusTile(
+            state: VpnState.disconnected,
+            word: expired ? 'Пауза' : 'Привет',
+            onTap: null,
           ),
         ),
-      ),
-      if (codeError != null) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: 20),
         Text(
-          codeError!,
+          expired ? 'Доступ закончился' : 'Введите бонусный код',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, height: 20 / 14, color: bad),
-        ),
-      ],
-      const SizedBox(height: 12),
-      _PixelBar(
-        label: busyAccount ? 'Проверяем…' : 'Активировать',
-        onTap: busyAccount ? null : () => _activate(codeCtrl.text),
-      ),
-      if (expired && account!.payUrl.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Center(
-          child: TextButton(
-            onPressed: _openPay,
-            style: TextButton.styleFrom(foregroundColor: ink),
-            child: const Text('Купить доступ'),
+          style: const TextStyle(
+            fontSize: 24,
+            height: 1.15,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -0.7,
+            color: ink,
           ),
         ),
+        if (expired) ...[
+          const SizedBox(height: 6),
+          const Text(
+            'Введите новый код, чтобы продолжить',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, height: 20 / 14, color: muted),
+          ),
+        ],
+        const SizedBox(height: 20),
+        TextField(
+          controller: codeCtrl,
+          textAlign: TextAlign.center,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          enableSuggestions: false,
+          onSubmitted: _activate,
+          style: const TextStyle(
+            fontFamily: mono,
+            fontSize: 17,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 1.5,
+            color: ink,
+          ),
+          decoration: InputDecoration(
+            hintText: 'BATON-XXXX-XXXX',
+            hintStyle: const TextStyle(color: dim),
+            filled: true,
+            fillColor: surface,
+            contentPadding: const EdgeInsets.symmetric(vertical: 18),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: codeError != null ? bad : line),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: codeError != null ? bad : ink),
+            ),
+          ),
+        ),
+        if (codeError != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            codeError!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, height: 20 / 14, color: bad),
+          ),
+        ],
+        const SizedBox(height: 12),
+        _PixelBar(
+          label: busyAccount ? 'Проверяем…' : 'Активировать',
+          onTap: busyAccount ? null : () => _activate(codeCtrl.text),
+        ),
+        if (expired && account!.payUrl.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Center(
+            child: TextButton(
+              onPressed: _openPay,
+              style: TextButton.styleFrom(foregroundColor: ink),
+              child: const Text('Купить доступ'),
+            ),
+          ),
+        ],
       ],
-    ];
+    );
   }
 
   /// «🇳🇱  Нидерланды» -> флаг и название отдельно (флаги Windows не рисует).
@@ -795,11 +854,16 @@ class _HomePageState extends State<HomePage>
         const PopupMenuItem(value: 'support', child: Text('Поддержка')),
       const PopupMenuItem(value: 'key', child: Text('Ввести ключ вручную')),
     ],
-    // Простая пиксельная иконка меню, без рамки
-    child: const SizedBox(
+    // Белая квадратная кнопка, как плитки.
+    child: Container(
       width: 40,
       height: 40,
-      child: Center(child: PixelIcon(PixelIcons.menu, size: 20)),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: line),
+      ),
+      child: const Center(child: PixelIcon(PixelIcons.menu, size: 18)),
     ),
   );
 }
@@ -929,198 +993,6 @@ class _PixelPainter extends CustomPainter {
       old.color != color || old.rects != rects;
 }
 
-/// Батон спит (бледный и бесцветный), а при включении
-/// просыпается: подпрыгивает, загорается цветом, за ним дышит тёплый свет.
-class _Hero extends StatefulWidget {
-  final bool on;
-  final bool connecting;
-  final VoidCallback onTap;
-  const _Hero({
-    required this.on,
-    required this.connecting,
-    required this.onTap,
-  });
-
-  @override
-  State<_Hero> createState() => _HeroState();
-}
-
-class _HeroState extends State<_Hero> with TickerProviderStateMixin {
-  late final idle = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 3600),
-  )..repeat();
-  late final intro = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..forward();
-  late final hop = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 460),
-  );
-
-  @override
-  void didUpdateWidget(_Hero old) {
-    super.didUpdateWidget(old);
-    if (widget.on && !old.on) hop.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    idle.dispose();
-    intro.dispose();
-    hop.dispose();
-    super.dispose();
-  }
-
-  /// Насыщенность s и яркость v одной матрицей.
-  static List<double> _matrix(double s, double v) {
-    const r = 0.2126, g = 0.7152, b = 0.0722;
-    final i = 1 - s;
-    return [
-      (r * i + s) * v, g * i * v, b * i * v, 0, 0, //
-      r * i * v, (g * i + s) * v, b * i * v, 0, 0,
-      r * i * v, g * i * v, (b * i + s) * v, 0, 0,
-      0, 0, 0, 1, 0,
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final awake = widget.on ? 1.0 : (widget.connecting ? 0.45 : 0.0);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final size = math
-            .min(c.maxHeight, c.maxWidth * 1.05)
-            .clamp(140.0, 420.0);
-        return Center(
-          child: GestureDetector(
-            onTap: widget.onTap,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: awake),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeInOutCubic,
-                builder: (context, w, _) => AnimatedBuilder(
-                  animation: Listenable.merge([idle, intro, hop]),
-                  builder: (context, _) {
-                    final a = idle.value * 2 * math.pi;
-                    final rise = Curves.easeOutCubic.transform(intro.value);
-                    final jump = math.sin(hop.value * math.pi);
-                    // Спящий дышит медленно и низко, проснувшийся парит.
-                    final float = math.sin(a) * (2 + 4 * w);
-                    return Opacity(
-                      opacity: rise,
-                      child: Transform.translate(
-                        offset: Offset(0, float + (1 - rise) * 24 - jump * 16),
-                        child: SizedBox(
-                          width: size,
-                          height: size,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Opacity(
-                                opacity: w * (0.8 + 0.2 * math.sin(a)),
-                                child: Container(
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: RadialGradient(
-                                      colors: [
-                                        Color(0x40F97316),
-                                        Color(0x00F97316),
-                                      ],
-                                      stops: [0, 0.72],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              ShaderMask(
-                                blendMode: BlendMode.dstIn,
-                                shaderCallback: (r) => const LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.white,
-                                    Colors.white,
-                                    Color(0x00FFFFFF),
-                                  ],
-                                  stops: [0, 0.76, 0.97],
-                                ).createShader(r),
-                                child: Opacity(
-                                  opacity: 0.45 + 0.55 * w,
-                                  child: ColorFiltered(
-                                    colorFilter: ColorFilter.matrix(
-                                      _matrix(w, 0.95 + 0.05 * w),
-                                    ),
-                                    child: Image.asset(
-                                      'assets/bunny_hoodie.webp',
-                                      width: size * 0.82,
-                                      height: size * 0.82,
-                                      filterQuality: FilterQuality.medium,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Крупный пиксельный статус и строка под ним.
-class _StatusLine extends StatelessWidget {
-  final VpnState state;
-  final String detail;
-  const _StatusLine({required this.state, required this.detail});
-
-  @override
-  Widget build(BuildContext context) {
-    final (word, color) = switch (state) {
-      VpnState.connected => ('Защищён', hood),
-      VpnState.connecting => ('Просыпается', ink),
-      VpnState.error => ('Не вышло', bad),
-      VpnState.disconnected => ('Спит', muted),
-    };
-    return Column(
-      children: [
-        Text(
-          word.toUpperCase(),
-          style: TextStyle(
-            fontFamily: pixel,
-            fontSize: 40,
-            height: 1,
-            color: color,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          detail,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 14,
-            height: 20 / 14,
-            color: muted,
-            fontFeatures: [FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Большая кнопка как .btn.primary на сайте.
 class _PixelBar extends StatelessWidget {
   final String label;
@@ -1174,289 +1046,590 @@ class _PixelBar extends StatelessWidget {
   }
 }
 
-/// Круглая кнопка подключения: бледная, пока выключено; при подключении
-/// внутри крутится звёздочка и слетаются точки; включено: оранжевая
-/// «жидкость» с волнами по краям и белая кнопка питания.
-class _PowerOrb extends StatefulWidget {
-  final VpnState state;
-  final VoidCallback onTap;
-  const _PowerOrb({required this.state, required this.onTap});
+/// Белая плитка с тонкой рамкой, как на сайте.
+class _Tile extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+  const _Tile({
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 16),
+  });
 
   @override
-  State<_PowerOrb> createState() => _PowerOrbState();
+  Widget build(BuildContext context) => Material(
+    color: surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(26),
+      side: const BorderSide(color: line),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(padding: padding, child: child),
+    ),
+  );
 }
 
-class _PowerOrbState extends State<_PowerOrb>
-    with SingleTickerProviderStateMixin {
-  late final loop = AnimationController(
+class _Label extends StatelessWidget {
+  final String text;
+  final Color color;
+  final Widget? lead;
+  const _Label(this.text, {this.color = muted, this.lead});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (lead != null) ...[lead!, const SizedBox(width: 7)],
+      Text(
+        text.toUpperCase(),
+        style: TextStyle(
+          fontFamily: mono,
+          fontSize: 10.5,
+          height: 1.2,
+          letterSpacing: 1.2,
+          color: color,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Главная плитка: статус пиксельным шрифтом, Батон целиком и тумблер.
+/// Выключено: белая, Батон серый и «спит». Включено: оранжевая, Батон в цвете.
+class _StatusTile extends StatefulWidget {
+  final VpnState state;
+  final String? error;
+  final String? word;
+  final VoidCallback? onTap;
+  const _StatusTile({
+    required this.state,
+    this.error,
+    this.word,
+    required this.onTap,
+  });
+
+  @override
+  State<_StatusTile> createState() => _StatusTileState();
+}
+
+class _StatusTileState extends State<_StatusTile>
+    with TickerProviderStateMixin {
+  late final idle = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 6),
+    duration: const Duration(milliseconds: 3600),
   )..repeat();
-  bool pressed = false;
+  late final hop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+  );
+
+  @override
+  void didUpdateWidget(_StatusTile old) {
+    super.didUpdateWidget(old);
+    if (widget.state == VpnState.connected && old.state != VpnState.connected) {
+      hop.forward(from: 0);
+    }
+  }
 
   @override
   void dispose() {
-    loop.dispose();
+    idle.dispose();
+    hop.dispose();
     super.dispose();
+  }
+
+  /// Насыщенность s и яркость v одной матрицей.
+  static List<double> _matrix(double s, double v) {
+    const r = 0.2126, g = 0.7152, b = 0.0722;
+    final i = 1 - s;
+    return [
+      (r * i + s) * v, g * i * v, b * i * v, 0, 0, //
+      r * i * v, (g * i + s) * v, b * i * v, 0, 0,
+      r * i * v, g * i * v, (b * i + s) * v, 0, 0,
+      0, 0, 0, 1, 0,
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
+    final on = s == VpnState.connected;
     final busy = s == VpnState.connecting;
-    return Semantics(
-      button: true,
-      label: switch (s) {
-        VpnState.connected => 'Выключить',
-        VpnState.connecting => 'Подключаем',
-        VpnState.error => 'Ещё раз',
-        VpnState.disconnected => 'Включить',
-      },
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => pressed = true),
-        onTapCancel: () => setState(() => pressed = false),
-        onTapUp: (_) => setState(() => pressed = false),
-        onTap: busy ? null : widget.onTap,
-        child: MouseRegion(
-          cursor: busy ? MouseCursor.defer : SystemMouseCursors.click,
-          child: AnimatedScale(
-            scale: pressed ? 0.95 : 1,
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOut,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: s == VpnState.connected ? 1.0 : 0.0),
-              duration: const Duration(milliseconds: 1100),
-              curve: Curves.easeInOutCubic,
-              builder: (context, on, _) => TweenAnimationBuilder<double>(
-                tween: Tween(end: busy ? 1.0 : 0.0),
-                duration: const Duration(milliseconds: 500),
-                curve: Curves.easeOut,
-                builder: (context, wait, _) => AnimatedBuilder(
-                  animation: loop,
-                  builder: (context, _) => CustomPaint(
-                    size: const Size.square(230),
-                    painter: _OrbPainter(
-                      t: loop.value,
-                      on: on,
-                      wait: wait,
-                      error: s == VpnState.error,
-                    ),
-                  ),
-                ),
+    final word =
+        widget.word ??
+        switch (s) {
+          VpnState.connected => 'Защищён',
+          VpnState.connecting => 'Просыпается',
+          VpnState.error => 'Не вышло',
+          VpnState.disconnected => 'Спит',
+        };
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: on ? 1.0 : (busy ? 0.4 : 0.0)),
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.easeInOutCubic,
+      builder: (context, w, _) {
+        final fg = Color.lerp(ink, Colors.white, w)!;
+        final wordColor = switch (s) {
+          VpnState.error => bad,
+          VpnState.disconnected => dim,
+          VpnState.connecting => ink,
+          VpnState.connected => fg,
+        };
+        return Material(
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(26),
+            side: BorderSide(color: line.withValues(alpha: 1 - w)),
+          ),
+          color: surface,
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(surface, const Color(0xFFFF9A4D), w)!,
+                  Color.lerp(surface, hood, w)!,
+                  Color.lerp(surface, const Color(0xFFE2560B), w)!,
+                ],
+                stops: const [0, 0.55, 1],
+              ),
+            ),
+            child: InkWell(
+              onTap: busy ? null : widget.onTap,
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final bunny = math.min(c.maxHeight * 0.74, c.maxWidth * 0.6);
+                  return Stack(
+                    children: [
+                      Positioned(
+                        right: 4,
+                        bottom: 4,
+                        child: AnimatedBuilder(
+                          animation: Listenable.merge([idle, hop]),
+                          builder: (context, child) {
+                            final a = idle.value * 2 * math.pi;
+                            final jump = math.sin(hop.value * math.pi);
+                            return Transform.translate(
+                              offset: Offset(
+                                0,
+                                math.sin(a) * (1.5 + 3 * w) - jump * 14,
+                              ),
+                              child: child,
+                            );
+                          },
+                          child: Opacity(
+                            opacity: 0.5 + 0.5 * w,
+                            child: ColorFiltered(
+                              colorFilter: ColorFilter.matrix(
+                                _matrix(w, 1.02 - 0.02 * w),
+                              ),
+                              child: Image.asset(
+                                'assets/bunny_hoodie.webp',
+                                width: bunny,
+                                height: bunny,
+                                filterQuality: FilterQuality.medium,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Label(
+                              'Статус',
+                              color: Color.lerp(
+                                muted,
+                                Colors.white.withValues(alpha: 0.85),
+                                w,
+                              )!,
+                              lead: _StatusDot(state: s),
+                            ),
+                            const SizedBox(height: 12),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                word.toUpperCase(),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontFamily: pixel,
+                                  fontSize: 48,
+                                  height: 1,
+                                  color: wordColor,
+                                ),
+                              ),
+                            ),
+                            if (s == VpnState.error && widget.error != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: SizedBox(
+                                  width: c.maxWidth * 0.5,
+                                  child: Text(
+                                    widget.error!,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      height: 18 / 13,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            const Spacer(),
+                            if (widget.onTap != null)
+                              _BentoSwitch(on: on, busy: busy, w: w),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
-        ),
+        );
+      },
+    );
+  }
+}
+
+class _StatusDot extends StatelessWidget {
+  final VpnState state;
+  const _StatusDot({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = switch (state) {
+      VpnState.connected => const Color(0xFF7CF0A9),
+      VpnState.connecting => const Color(0xFFFFE0C2),
+      VpnState.error => bad,
+      VpnState.disconnected => const Color(0xFFC9C5BF),
+    };
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: c,
+        shape: BoxShape.circle,
+        boxShadow: [
+          if (state == VpnState.connected)
+            BoxShadow(color: c.withValues(alpha: 0.35), spreadRadius: 4),
+        ],
       ),
     );
   }
 }
 
-class _OrbPainter extends CustomPainter {
-  final double t; // 0..1, по кругу
-  final double on; // 0 выключено, 1 включено
-  final double wait; // 1 пока подключаемся
-  final bool error;
-  _OrbPainter({
-    required this.t,
-    required this.on,
-    required this.wait,
-    required this.error,
-  });
-
-  static const paleA = Color(0xFFFCEEE6);
-  static const paleB = Color(0xFFF8E3E3);
-  static const liquidTop = Color(0xFFFB9A4B);
-  static const liquidBottom = Color(0xFFF26B0F);
+/// Большой тумблер внизу главной плитки.
+class _BentoSwitch extends StatelessWidget {
+  final bool on;
+  final bool busy;
+  final double w;
+  const _BentoSwitch({required this.on, required this.busy, required this.w});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width * 0.34;
-    final a = t * 2 * math.pi;
-    final idle = 1 - wait;
-
-    // Мягкие кольца вокруг: дышат при подключении, тёплое свечение когда включено.
-    for (var i = 2; i >= 1; i--) {
-      final grow = 1 + 0.17 * i + 0.03 * math.sin(a * 3 - i);
-      canvas.drawCircle(
-        c,
-        r * grow,
-        Paint()
-          ..color = Color.lerp(
-            const Color(0xFFECEAE6),
-            const Color(0xFFFFD9BC),
-            on,
-          )!.withValues(alpha: (0.25 + 0.35 * wait + 0.3 * on) / i),
-      );
-    }
-
-    // Летающие точки при подключении.
-    if (wait > 0.01) {
-      final rnd = math.Random(7);
-      for (var i = 0; i < 12; i++) {
-        final speed = 0.6 + rnd.nextDouble() * 0.8;
-        final ang =
-            rnd.nextDouble() * 2 * math.pi + a * speed * (i.isEven ? 1 : -1);
-        final dist =
-            r *
-            (1.3 + 0.32 * rnd.nextDouble()) *
-            (1 + 0.06 * math.sin(a * 4 + i));
-        final p = c + Offset(math.cos(ang), math.sin(ang)) * dist;
-        canvas.drawCircle(
-          p,
-          2 + rnd.nextDouble() * 4.5,
-          Paint()
-            ..color = ink.withValues(
-              alpha: wait * (0.35 + 0.5 * rnd.nextDouble()),
+  Widget build(BuildContext context) {
+    const width = 112.0, height = 58.0, knob = 48.0;
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(99),
+        color: Color.lerp(
+          const Color(0xFFECEAE6),
+          Colors.white.withValues(alpha: 0.28),
+          w,
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35 * w)),
+      ),
+      child: Stack(
+        children: [
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutBack,
+            left: on ? width - knob - 7 : (busy ? (width - knob) / 2 - 1 : 4),
+            top: (height - knob) / 2 - 1,
+            child: Container(
+              width: knob,
+              height: knob,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x26000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: hood,
+                        ),
+                      )
+                    : AnimatedOpacity(
+                        opacity: on ? 1 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const PixelIcon(
+                          PixelIcons.check,
+                          size: 16,
+                          color: hood,
+                        ),
+                      ),
+              ),
             ),
-        );
-      }
-    }
-
-    // Сам круг.
-    final circle = Rect.fromCircle(center: c, radius: r);
-    canvas.drawCircle(
-      c + const Offset(0, 6),
-      r,
-      Paint()
-        ..color = const Color(0x22141216)
-            .withValues(alpha: 0.10 * wait + 0.12 * on)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
+          ),
+        ],
+      ),
     );
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(
-              Color.lerp(paleA, Colors.white, wait),
-              const Color(0xFFFFEBDC),
-              on,
-            )!,
-            Color.lerp(
-              Color.lerp(paleB, Colors.white, wait),
-              const Color(0xFFFDE0CA),
-              on,
-            )!,
-          ],
-        ).createShader(circle),
-    );
+  }
+}
 
-    // Оранжевая «жидкость» с волнистыми краями.
-    if (on > 0.01) {
-      canvas.save();
-      canvas.clipPath(Path()..addOval(circle));
-      for (var layer = 0; layer < 3; layer++) {
-        final half = r * (0.15 + 0.85 * on) * (0.82 - 0.17 * layer);
-        final amp = r * (0.10 + 0.04 * layer) * on;
-        final ph = a * (layer.isEven ? 1 : -1) + layer * 1.7;
-        Offset edge(double y, double side) => Offset(
-          c.dx +
-              side *
-                  (half +
-                      amp * math.sin(y / r * 2.4 + ph + (side > 0 ? 1.3 : 0))),
-          y,
-        );
-        final path = Path();
-        const steps = 32;
-        for (var i = 0; i <= steps; i++) {
-          final y = c.dy - r + 2 * r * i / steps;
-          final p = edge(y, -1);
-          i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-        }
-        for (var i = steps; i >= 0; i--) {
-          final y = c.dy - r + 2 * r * i / steps;
-          final p = edge(y, 1);
-          path.lineTo(p.dx, p.dy);
-        }
-        path.close();
-        final paint = Paint();
-        if (layer == 2) {
-          paint.shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [liquidTop, liquidBottom],
-          ).createShader(circle);
-          paint.color = Colors.white.withValues(alpha: on);
-        } else {
-          paint.color = hood.withValues(alpha: (0.16 + 0.14 * layer) * on);
-        }
-        // Внутренний слой самый узкий: рисуем широкие первыми.
-        canvas.drawPath(path, paint);
-      }
-      // Пузырьки поднимаются.
-      for (var i = 0; i < 5; i++) {
-        final k = (t * (0.8 + i * 0.13) + i / 5) % 1;
-        final p = Offset(
-          c.dx + r * 0.35 * math.sin(i * 2.1 + a),
-          c.dy + r * 0.8 - k * r * 1.6,
-        );
-        canvas.drawCircle(
-          p,
-          1.6 + (i % 3),
-          Paint()
-            ..color = Colors.white.withValues(
-              alpha: on * 0.7 * math.sin(k * math.pi),
-            ),
-        );
-      }
-      canvas.restore();
-    }
+/// Плитка «Маршрут»: карта точками и дуга от вас до сервера.
+class _RouteTile extends StatefulWidget {
+  final bool on;
+  final bool busy;
+  final String server;
+  final String? ip;
+  final VoidCallback? onTap;
+  const _RouteTile({
+    required this.on,
+    required this.busy,
+    required this.server,
+    required this.ip,
+    required this.onTap,
+  });
 
-    // Значок питания (тает при подключении) и крутящаяся звёздочка.
-    final iconR = r * 0.24;
-    final iconAlpha = idle;
-    if (iconAlpha > 0.01) {
-      final rect = Rect.fromCircle(center: c, radius: iconR);
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 0.075
-        ..strokeCap = StrokeCap.round;
-      if (on > 0.5) {
-        paint.color = Colors.white.withValues(alpha: iconAlpha);
-      } else {
-        paint.shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: error ? [bad, bad] : [const Color(0xFF8C868F), hood],
-        ).createShader(rect);
-        paint.color = Colors.white.withValues(alpha: iconAlpha);
-      }
-      canvas.drawArc(
-        rect,
-        -math.pi / 2 + 0.75,
-        2 * math.pi - 1.5,
-        false,
-        paint,
-      );
-      canvas.drawLine(
-        c - Offset(0, iconR * 1.25),
-        c - Offset(0, iconR * 0.25),
-        paint,
-      );
-    }
-    if (wait > 0.01) {
-      canvas.save();
-      canvas.translate(c.dx, c.dy);
-      canvas.rotate(a * 2);
-      final k = r * 0.24 * wait;
-      final star = Path()
-        ..moveTo(0, -k)
-        ..quadraticBezierTo(k * 0.12, -k * 0.12, k, 0)
-        ..quadraticBezierTo(k * 0.12, k * 0.12, 0, k)
-        ..quadraticBezierTo(-k * 0.12, k * 0.12, -k, 0)
-        ..quadraticBezierTo(-k * 0.12, -k * 0.12, 0, -k)
-        ..close();
-      canvas.drawPath(star, Paint()..color = ink.withValues(alpha: wait));
-      canvas.restore();
-    }
+  @override
+  State<_RouteTile> createState() => _RouteTileState();
+}
+
+class _RouteTileState extends State<_RouteTile>
+    with SingleTickerProviderStateMixin {
+  late final flow = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    flow.dispose();
+    super.dispose();
   }
 
   @override
-  bool shouldRepaint(_OrbPainter o) =>
-      o.t != t || o.on != on || o.wait != wait || o.error != error;
+  Widget build(BuildContext context) {
+    return _Tile(
+      onTap: widget.onTap,
+      padding: EdgeInsets.zero,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: widget.on ? 1.0 : (widget.busy ? 0.5 : 0.0)),
+            duration: const Duration(milliseconds: 700),
+            builder: (context, w, _) => AnimatedBuilder(
+              animation: flow,
+              builder: (context, _) => CustomPaint(
+                painter: _RoutePainter(
+                  w: w,
+                  t: flow.value,
+                  server: widget.server.toUpperCase(),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 18,
+            top: 16,
+            right: 18,
+            child: Row(
+              children: [
+                const _Label('Маршрут'),
+                const Spacer(),
+                if (widget.ip != null)
+                  Text(
+                    widget.ip!,
+                    style: const TextStyle(
+                      fontFamily: mono,
+                      fontSize: 11,
+                      color: muted,
+                    ),
+                  ),
+                if (widget.onTap != null)
+                  const PixelIcon(PixelIcons.chevron, size: 12, color: muted),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
+
+class _RoutePainter extends CustomPainter {
+  final double w; // 0 выключено, 1 включено
+  final double t; // бег штрихов по дуге
+  final String server;
+  _RoutePainter({required this.w, required this.t, required this.server});
+
+  /// Форма «материка»: эллипс с волнистым краем.
+  static bool _land(double x, double y) {
+    final a = math.atan2(y, x);
+    final r = 1 + 0.12 * math.sin(a * 3 + 0.6) + 0.07 * math.cos(a * 5);
+    return x * x + y * y < r * r;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final top = 34.0;
+    final area = Rect.fromLTRB(18, top, size.width - 18, size.height - 10);
+    final c = area.center;
+    final rx = area.width / 2, ry = area.height / 2;
+    const step = 9.0;
+    final dot = Paint()..color = const Color(0xFFDAD6D0);
+    for (var y = area.top; y <= area.bottom; y += step) {
+      for (var x = area.left; x <= area.right; x += step) {
+        if (_land((x - c.dx) / rx, (y - c.dy) / ry)) {
+          canvas.drawCircle(Offset(x, y), 1.8, dot);
+        }
+      }
+    }
+
+    final me = Offset(area.left + area.width * 0.78, c.dy + ry * 0.25);
+    final srv = Offset(area.left + area.width * 0.3, c.dy - ry * 0.05);
+    final ctrl = Offset((me.dx + srv.dx) / 2, area.top - ry * 0.35);
+    final arc = Path()
+      ..moveTo(me.dx, me.dy)
+      ..quadraticBezierTo(ctrl.dx, ctrl.dy, srv.dx, srv.dy);
+    final arcColor = Color.lerp(const Color(0xFFB9B4AE), hood, w)!;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..color = arcColor.withValues(alpha: 0.5 + 0.5 * w);
+    // Штрихи бегут от вас к серверу, когда VPN работает.
+    for (final m in arc.computeMetrics()) {
+      const dash = 5.0, gap = 5.0;
+      var d = -((t * (dash + gap) * w) % (dash + gap)) + (dash + gap);
+      d = d % (dash + gap) - (dash + gap);
+      for (; d < m.length; d += dash + gap) {
+        final a = math.max(0.0, d), b = math.min(m.length, d + dash);
+        if (b > a) canvas.drawPath(m.extractPath(a, b), stroke);
+      }
+    }
+
+    canvas.drawCircle(me, 6, Paint()..color = ink);
+    canvas.drawCircle(
+      srv,
+      11,
+      Paint()..color = hood.withValues(alpha: 0.2 * w),
+    );
+    canvas.drawCircle(
+      srv,
+      6,
+      Paint()..color = Color.lerp(const Color(0xFFB9B4AE), hood, w)!,
+    );
+
+    void label(String text, Offset at, Color color) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            fontFamily: mono,
+            fontSize: 10,
+            letterSpacing: 0.8,
+            color: color,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final box = Rect.fromLTWH(
+        at.dx - tp.width / 2 - 6,
+        at.dy - 3,
+        tp.width + 12,
+        tp.height + 6,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(6)),
+        Paint()..color = surface,
+      );
+      tp.paint(canvas, at - Offset(tp.width / 2, 0));
+    }
+
+    label('ВЫ', me + const Offset(0, 12), muted);
+    if (server.isNotEmpty) label(server, srv + const Offset(0, 14), ink);
+  }
+
+  @override
+  bool shouldRepaint(_RoutePainter o) =>
+      o.w != w || o.t != t || o.server != server;
+}
+
+/// Маленькая плитка: подпись и одно значение.
+class _SmallTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final String? hint;
+  final bool mono;
+  final bool faded;
+  const _SmallTile({
+    required this.label,
+    required this.value,
+    this.hint,
+    this.mono = false,
+    this.faded = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => _Tile(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Label(label),
+        const Spacer(),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: TextStyle(
+              fontFamily: mono ? _mono : sans,
+              fontSize: 22,
+              height: 1.1,
+              fontWeight: FontWeight.w600,
+              letterSpacing: mono ? -0.5 : -0.5,
+              color: faded ? const Color(0xFFB9B4AE) : ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        if (hint != null) ...[
+          const SizedBox(height: 3),
+          Text(
+            hint!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: muted),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+const _mono = mono;
