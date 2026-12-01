@@ -76,9 +76,9 @@ flutter:
       fonts:
         - asset: assets/fonts/GeistMono-Medium.ttf
           weight: 500
-    - family: PressStart2P
+    - family: Tiny5
       fonts:
-        - asset: assets/fonts/PressStart2P-Regular.ttf
+        - asset: assets/fonts/Tiny5-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

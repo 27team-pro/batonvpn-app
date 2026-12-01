@@ -32,7 +32,7 @@ const bad = Color(0xFFB42318);
 
 const sans = 'Geist';
 const mono = 'GeistMono';
-const pixel = 'PressStart2P';
+const pixel = 'Tiny5';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -500,7 +500,7 @@ class _HomePageState extends State<HomePage>
               },
               child: const Text(
                 'Сохранить',
-                style: TextStyle(fontFamily: pixel, fontSize: 12),
+                style: TextStyle(fontFamily: pixel, fontSize: 24),
               ),
             ),
           ],
@@ -1097,8 +1097,8 @@ class _StatusLine extends StatelessWidget {
           word.toUpperCase(),
           style: TextStyle(
             fontFamily: pixel,
-            fontSize: 24,
-            height: 1.2,
+            fontSize: 40,
+            height: 1,
             color: color,
           ),
         ),
@@ -1160,8 +1160,8 @@ class _PixelBar extends StatelessWidget {
                   key: ValueKey(label),
                   style: TextStyle(
                     fontFamily: pixel,
-                    fontSize: 13,
-                    height: 1.2,
+                    fontSize: 24,
+                    height: 1,
                     color: dark ? onDark : onHood,
                   ),
                 ),
