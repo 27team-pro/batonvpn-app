@@ -23,7 +23,6 @@ const ink = Color(0xFF141216);
 const muted = Color(0xFF6F6A72);
 const dim = Color(0xFF8C868F);
 const btnDark = Color(0xFF141216);
-const btnDarkHover = Color(0xFF2A262C);
 const onDark = Color(0xFFF3F2F0);
 const hood = Color(0xFFF97316);
 const hoodHover = Color(0xFFFF8A33);
@@ -610,6 +609,10 @@ class _HomePageState extends State<HomePage>
       if (account != null) account!.periodText,
     ].where((s) => s.isNotEmpty).join(', ');
     return [
+      Center(
+        child: _PowerOrb(state: state, onTap: _toggle),
+      ),
+      const SizedBox(height: 18),
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 350),
         transitionBuilder: (child, a) => FadeTransition(
@@ -627,8 +630,6 @@ class _HomePageState extends State<HomePage>
           child: _StatusLine(state: state, detail: detail),
         ),
       ),
-      const SizedBox(height: 28),
-      _BigButton(state: state, onTap: _toggle),
       const SizedBox(height: 14),
       GestureDetector(
         onTap: canPick ? () => _pickServer(context) : null,
@@ -1124,8 +1125,7 @@ class _StatusLine extends StatelessWidget {
 class _PixelBar extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
-  final bool dark;
-  const _PixelBar({required this.label, this.onTap, this.dark = false});
+  const _PixelBar({required this.label, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1133,7 +1133,7 @@ class _PixelBar extends StatelessWidget {
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeOut,
       decoration: BoxDecoration(
-        color: dark ? btnDark : hood,
+        color: hood,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Material(
@@ -1141,7 +1141,7 @@ class _PixelBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          hoverColor: dark ? btnDarkHover : hoodHover,
+          hoverColor: hoodHover,
           onTap: onTap,
           child: SizedBox(
             height: 56,
@@ -1162,7 +1162,7 @@ class _PixelBar extends StatelessWidget {
                     fontFamily: pixel,
                     fontSize: 24,
                     height: 1,
-                    color: dark ? onDark : onHood,
+                    color: onHood,
                   ),
                 ),
               ),
@@ -1174,20 +1174,289 @@ class _PixelBar extends StatelessWidget {
   }
 }
 
-class _BigButton extends StatelessWidget {
+/// Круглая кнопка подключения: бледная, пока выключено; при подключении
+/// внутри крутится звёздочка и слетаются точки; включено: оранжевая
+/// «жидкость» с волнами по краям и белая кнопка питания.
+class _PowerOrb extends StatefulWidget {
   final VpnState state;
   final VoidCallback onTap;
-  const _BigButton({required this.state, required this.onTap});
+  const _PowerOrb({required this.state, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => _PixelBar(
-    label: switch (state) {
-      VpnState.connected => 'Выключить',
-      VpnState.connecting => 'Подключаем…',
-      VpnState.error => 'Ещё раз',
-      VpnState.disconnected => 'Включить',
-    },
-    dark: state == VpnState.connected,
-    onTap: state == VpnState.connecting ? null : onTap,
-  );
+  State<_PowerOrb> createState() => _PowerOrbState();
+}
+
+class _PowerOrbState extends State<_PowerOrb>
+    with SingleTickerProviderStateMixin {
+  late final loop = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  )..repeat();
+  bool pressed = false;
+
+  @override
+  void dispose() {
+    loop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.state;
+    final busy = s == VpnState.connecting;
+    return Semantics(
+      button: true,
+      label: switch (s) {
+        VpnState.connected => 'Выключить',
+        VpnState.connecting => 'Подключаем',
+        VpnState.error => 'Ещё раз',
+        VpnState.disconnected => 'Включить',
+      },
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => pressed = true),
+        onTapCancel: () => setState(() => pressed = false),
+        onTapUp: (_) => setState(() => pressed = false),
+        onTap: busy ? null : widget.onTap,
+        child: MouseRegion(
+          cursor: busy ? MouseCursor.defer : SystemMouseCursors.click,
+          child: AnimatedScale(
+            scale: pressed ? 0.95 : 1,
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: s == VpnState.connected ? 1.0 : 0.0),
+              duration: const Duration(milliseconds: 1100),
+              curve: Curves.easeInOutCubic,
+              builder: (context, on, _) => TweenAnimationBuilder<double>(
+                tween: Tween(end: busy ? 1.0 : 0.0),
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeOut,
+                builder: (context, wait, _) => AnimatedBuilder(
+                  animation: loop,
+                  builder: (context, _) => CustomPaint(
+                    size: const Size.square(230),
+                    painter: _OrbPainter(
+                      t: loop.value,
+                      on: on,
+                      wait: wait,
+                      error: s == VpnState.error,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OrbPainter extends CustomPainter {
+  final double t; // 0..1, по кругу
+  final double on; // 0 выключено, 1 включено
+  final double wait; // 1 пока подключаемся
+  final bool error;
+  _OrbPainter({
+    required this.t,
+    required this.on,
+    required this.wait,
+    required this.error,
+  });
+
+  static const paleA = Color(0xFFFCEEE6);
+  static const paleB = Color(0xFFF8E3E3);
+  static const liquidTop = Color(0xFFFB9A4B);
+  static const liquidBottom = Color(0xFFF26B0F);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width * 0.34;
+    final a = t * 2 * math.pi;
+    final idle = 1 - wait;
+
+    // Мягкие кольца вокруг: дышат при подключении, тёплое свечение когда включено.
+    for (var i = 2; i >= 1; i--) {
+      final grow = 1 + 0.17 * i + 0.03 * math.sin(a * 3 - i);
+      canvas.drawCircle(
+        c,
+        r * grow,
+        Paint()
+          ..color = Color.lerp(
+            const Color(0xFFECEAE6),
+            const Color(0xFFFFD9BC),
+            on,
+          )!.withValues(alpha: (0.25 + 0.35 * wait + 0.3 * on) / i),
+      );
+    }
+
+    // Летающие точки при подключении.
+    if (wait > 0.01) {
+      final rnd = math.Random(7);
+      for (var i = 0; i < 12; i++) {
+        final speed = 0.6 + rnd.nextDouble() * 0.8;
+        final ang =
+            rnd.nextDouble() * 2 * math.pi + a * speed * (i.isEven ? 1 : -1);
+        final dist =
+            r *
+            (1.3 + 0.32 * rnd.nextDouble()) *
+            (1 + 0.06 * math.sin(a * 4 + i));
+        final p = c + Offset(math.cos(ang), math.sin(ang)) * dist;
+        canvas.drawCircle(
+          p,
+          2 + rnd.nextDouble() * 4.5,
+          Paint()
+            ..color = ink.withValues(
+              alpha: wait * (0.35 + 0.5 * rnd.nextDouble()),
+            ),
+        );
+      }
+    }
+
+    // Сам круг.
+    final circle = Rect.fromCircle(center: c, radius: r);
+    canvas.drawCircle(
+      c + const Offset(0, 6),
+      r,
+      Paint()
+        ..color = const Color(0x22141216)
+            .withValues(alpha: 0.10 * wait + 0.12 * on)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
+    );
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(
+              Color.lerp(paleA, Colors.white, wait),
+              const Color(0xFFFFEBDC),
+              on,
+            )!,
+            Color.lerp(
+              Color.lerp(paleB, Colors.white, wait),
+              const Color(0xFFFDE0CA),
+              on,
+            )!,
+          ],
+        ).createShader(circle),
+    );
+
+    // Оранжевая «жидкость» с волнистыми краями.
+    if (on > 0.01) {
+      canvas.save();
+      canvas.clipPath(Path()..addOval(circle));
+      for (var layer = 0; layer < 3; layer++) {
+        final half = r * (0.15 + 0.85 * on) * (0.82 - 0.17 * layer);
+        final amp = r * (0.10 + 0.04 * layer) * on;
+        final ph = a * (layer.isEven ? 1 : -1) + layer * 1.7;
+        Offset edge(double y, double side) => Offset(
+          c.dx +
+              side *
+                  (half +
+                      amp * math.sin(y / r * 2.4 + ph + (side > 0 ? 1.3 : 0))),
+          y,
+        );
+        final path = Path();
+        const steps = 32;
+        for (var i = 0; i <= steps; i++) {
+          final y = c.dy - r + 2 * r * i / steps;
+          final p = edge(y, -1);
+          i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+        }
+        for (var i = steps; i >= 0; i--) {
+          final y = c.dy - r + 2 * r * i / steps;
+          final p = edge(y, 1);
+          path.lineTo(p.dx, p.dy);
+        }
+        path.close();
+        final paint = Paint();
+        if (layer == 2) {
+          paint.shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [liquidTop, liquidBottom],
+          ).createShader(circle);
+          paint.color = Colors.white.withValues(alpha: on);
+        } else {
+          paint.color = hood.withValues(alpha: (0.16 + 0.14 * layer) * on);
+        }
+        // Внутренний слой самый узкий: рисуем широкие первыми.
+        canvas.drawPath(path, paint);
+      }
+      // Пузырьки поднимаются.
+      for (var i = 0; i < 5; i++) {
+        final k = (t * (0.8 + i * 0.13) + i / 5) % 1;
+        final p = Offset(
+          c.dx + r * 0.35 * math.sin(i * 2.1 + a),
+          c.dy + r * 0.8 - k * r * 1.6,
+        );
+        canvas.drawCircle(
+          p,
+          1.6 + (i % 3),
+          Paint()
+            ..color = Colors.white.withValues(
+              alpha: on * 0.7 * math.sin(k * math.pi),
+            ),
+        );
+      }
+      canvas.restore();
+    }
+
+    // Значок питания (тает при подключении) и крутящаяся звёздочка.
+    final iconR = r * 0.24;
+    final iconAlpha = idle;
+    if (iconAlpha > 0.01) {
+      final rect = Rect.fromCircle(center: c, radius: iconR);
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.075
+        ..strokeCap = StrokeCap.round;
+      if (on > 0.5) {
+        paint.color = Colors.white.withValues(alpha: iconAlpha);
+      } else {
+        paint.shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: error ? [bad, bad] : [const Color(0xFF8C868F), hood],
+        ).createShader(rect);
+        paint.color = Colors.white.withValues(alpha: iconAlpha);
+      }
+      canvas.drawArc(
+        rect,
+        -math.pi / 2 + 0.75,
+        2 * math.pi - 1.5,
+        false,
+        paint,
+      );
+      canvas.drawLine(
+        c - Offset(0, iconR * 1.25),
+        c - Offset(0, iconR * 0.25),
+        paint,
+      );
+    }
+    if (wait > 0.01) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(a * 2);
+      final k = r * 0.24 * wait;
+      final star = Path()
+        ..moveTo(0, -k)
+        ..quadraticBezierTo(k * 0.12, -k * 0.12, k, 0)
+        ..quadraticBezierTo(k * 0.12, k * 0.12, 0, k)
+        ..quadraticBezierTo(-k * 0.12, k * 0.12, -k, 0)
+        ..quadraticBezierTo(-k * 0.12, -k * 0.12, 0, -k)
+        ..close();
+      canvas.drawPath(star, Paint()..color = ink.withValues(alpha: wait));
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_OrbPainter o) =>
+      o.t != t || o.on != on || o.wait != wait || o.error != error;
 }
