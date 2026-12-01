@@ -16,17 +16,19 @@ import 'core/vpn_engine.dart';
 const brandName = 'БатонVPN';
 // Тема «Студия», как на сайте batonvpn.com: светлый тёплый фон,
 // белые карточки с тонкой рамкой, оранжевый цвет худи Батона.
-const bg = Color(0xFF141216);
-const surface = Color(0xFF1F1C21);
-const line = Color(0xFF2E2A31);
-const ink = Color(0xFFF3F2F0); // светлый текст на тёмном
-const muted = Color(0xFF8C868F);
-const dim = Color(0xFF5E5962);
-const btnDark = Color(0xFF2A262C);
+const bg = Color(0xFFF3F2F0);
+const surface = Color(0xFFFFFFFF);
+const line = Color(0xFFE1DFDB);
+const ink = Color(0xFF141216);
+const muted = Color(0xFF6F6A72);
+const dim = Color(0xFF8C868F);
+const btnDark = Color(0xFF141216);
+const btnDarkHover = Color(0xFF2A262C);
+const onDark = Color(0xFFF3F2F0);
 const hood = Color(0xFFF97316);
 const hoodHover = Color(0xFFFF8A33);
 const onHood = Color(0xFF1B0D05);
-const bad = Color(0xFFFF6B5B);
+const bad = Color(0xFFB42318);
 
 const sans = 'Geist';
 const mono = 'GeistMono';
@@ -48,21 +50,22 @@ class BatonApp extends StatelessWidget {
       title: brandName,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         scaffoldBackgroundColor: bg,
         colorScheme: ColorScheme.fromSeed(
           seedColor: hood,
           primary: ink,
           surface: surface,
-          brightness: Brightness.dark,
+          brightness: Brightness.light,
         ),
-        textTheme: ThemeData.dark().textTheme.apply(
+        textTheme: ThemeData.light().textTheme.apply(
           fontFamily: sans,
           bodyColor: ink,
           displayColor: ink,
         ),
         snackBarTheme: const SnackBarThemeData(
           backgroundColor: btnDark,
+          contentTextStyle: TextStyle(fontFamily: sans, color: onDark),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(8)),
@@ -765,7 +768,7 @@ class _HomePageState extends State<HomePage>
     tooltip: 'Меню',
     color: surface,
     elevation: 6,
-    shadowColor: const Color(0x223A1934),
+    shadowColor: const Color(0x22141216),
     offset: const Offset(0, 48),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
@@ -925,7 +928,7 @@ class _PixelPainter extends CustomPainter {
       old.color != color || old.rects != rects;
 }
 
-/// «Ночь»: Батон спит в темноте (тусклый и бесцветный), а при включении
+/// Батон спит (бледный и бесцветный), а при включении
 /// просыпается: подпрыгивает, загорается цветом, за ним дышит тёплый свет.
 class _Hero extends StatefulWidget {
   final bool on;
@@ -1023,7 +1026,7 @@ class _HeroState extends State<_Hero> with TickerProviderStateMixin {
                                     shape: BoxShape.circle,
                                     gradient: RadialGradient(
                                       colors: [
-                                        Color(0x66F97316),
+                                        Color(0x40F97316),
                                         Color(0x00F97316),
                                       ],
                                       stops: [0, 0.72],
@@ -1044,10 +1047,10 @@ class _HeroState extends State<_Hero> with TickerProviderStateMixin {
                                   stops: [0, 0.76, 0.97],
                                 ).createShader(r),
                                 child: Opacity(
-                                  opacity: 0.3 + 0.7 * w,
+                                  opacity: 0.45 + 0.55 * w,
                                   child: ColorFiltered(
                                     colorFilter: ColorFilter.matrix(
-                                      _matrix(w, 0.7 + 0.3 * w),
+                                      _matrix(w, 0.95 + 0.05 * w),
                                     ),
                                     child: Image.asset(
                                       'assets/bunny_hoodie.webp',
@@ -1138,7 +1141,7 @@ class _PixelBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          hoverColor: dark ? const Color(0xFF353038) : hoodHover,
+          hoverColor: dark ? btnDarkHover : hoodHover,
           onTap: onTap,
           child: SizedBox(
             height: 56,
@@ -1159,7 +1162,7 @@ class _PixelBar extends StatelessWidget {
                     fontFamily: pixel,
                     fontSize: 13,
                     height: 1.2,
-                    color: dark ? ink : onHood,
+                    color: dark ? onDark : onHood,
                   ),
                 ),
               ),
