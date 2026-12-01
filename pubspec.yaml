@@ -62,7 +62,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - assets/baton_icon.png
+    - assets/bunny_hoodie.webp
   fonts:
     - family: Geist
       fonts:

@@ -486,39 +486,27 @@ class _HomePageState extends State<HomePage>
   Widget build(BuildContext context) {
     final on = state == VpnState.connected;
     final connecting = state == VpnState.connecting;
-    final isError = state == VpnState.error;
-    final title = switch (state) {
-      VpnState.connected => 'Всё под защитой',
-      VpnState.connecting => 'Подключаемся…',
-      VpnState.disconnected => 'Не подключено',
-      VpnState.error => 'Не получилось',
-    };
-    final subtitle = on
-        ? '$_timer · IP ${ip ?? '—'}'
-        : (error ??
-              (account == null && servers.isEmpty
-                  ? 'Нажмите, чтобы попробовать бесплатно'
-                  : 'Нажмите, чтобы подключиться'));
+    final has = servers.isNotEmpty;
+    final fresh = account == null && !has;
+    final canPick =
+        has &&
+        servers.length > 1 &&
+        (state == VpnState.disconnected || state == VpnState.error);
+    final (_, serverName) = has
+        ? _splitLabel(serverLabels[selected])
+        : ('', '');
+    final showBuy =
+        account != null && (account!.trial || !account!.isActiveNow);
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Шапка как на сайте: иконка с кроликом, название, меню
               Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/baton_icon.png',
-                      width: 32,
-                      height: 32,
-                      filterQuality: FilterQuality.medium,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
                   const Text(
                     brandName,
                     style: TextStyle(
@@ -531,100 +519,103 @@ class _HomePageState extends State<HomePage>
                   _menu(),
                 ],
               ),
+              // Как на сайте: огромное пиксельное BATON, кролик поверх.
               Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Column(
+                child: _Hero(
+                  on: on,
+                  connecting: connecting,
+                  pulse: pulse,
+                  onTap: _toggle,
+                ),
+              ),
+              _StatusLine(state: state, timer: _timer, error: error),
+              const SizedBox(height: 16),
+              _BigButton(state: state, fresh: fresh, onTap: _toggle),
+              const SizedBox(height: 12),
+              // Панель как «Вот что о вас видит любой сайт»
+              _Panel(
+                rows: [
+                  _Row(
+                    label: 'Ваш IP',
+                    child: on
+                        ? _Pill(ip ?? '—', hidden: true)
+                        : const _Pill('Виден всем', hidden: false),
+                  ),
+                  _Row(
+                    label: 'Сервер',
+                    onTap: canPick ? () => _pickServer(context) : null,
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _StatusChip(on: on, connecting: connecting),
-                        const SizedBox(height: 20),
-                        _PowerButton(
-                          on: on,
-                          connecting: connecting,
-                          pulse: pulse,
-                          onTap: _toggle,
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 30,
-                            height: 1.1,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: -0.9,
-                            color: ink,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            subtitle,
-                            textAlign: TextAlign.center,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              height: 20 / 14,
-                              color: isError ? bad : muted,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ),
+                        _Mono(has ? serverName : 'Подберём сами'),
+                        if (canPick) ...[
+                          const SizedBox(width: 8),
+                          const PixelIcon(PixelIcons.chevron, size: 12),
+                        ],
                       ],
                     ),
                   ),
-                ),
-              ),
-              // Плитки, как панель «Мой IP» на сайте
-              Row(
-                children: [
-                  const Expanded(
-                    child: _Tile(
-                      icon: PixelIcons.lock,
-                      label: 'Шифрование',
-                      child: _Value('Reality'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _Tile(
-                      icon: PixelIcons.eye,
-                      label: 'Ваш IP',
-                      child: on
-                          ? _Pill(ip ?? '—', hidden: true)
-                          : const _Pill('Виден всем', hidden: false),
+                  _Row(
+                    label: 'Доступ',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: _Mono(
+                            account?.periodText ?? '3 месяца бесплатно',
+                          ),
+                        ),
+                        if (showBuy) ...[
+                          const SizedBox(width: 10),
+                          _SmallButton(label: 'Купить', onTap: _openPay),
+                        ],
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              _ServerCard(
-                labels: serverLabels,
-                trialHint: account == null && servers.isEmpty,
-                servers: servers,
-                selected: selected,
-                period: account?.periodText,
-                showBuy:
-                    account != null &&
-                    (account!.trial || !account!.isActiveNow),
-                onBuy: _openPay,
-                enabled:
-                    state == VpnState.disconnected || state == VpnState.error,
-                onAdd: _toggle,
-                onSelect: (i) async {
-                  setState(() => selected = i);
-                  final prefs = await SharedPreferences.getInstance();
-                  await prefs.setInt('selected', i);
-                },
-              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// «🇳🇱  Нидерланды» -> флаг и название отдельно (флаги Windows не рисует).
+  (String, String) _splitLabel(String label) {
+    final i = label.indexOf('  ');
+    if (i > 0 && i <= 4) return (label.substring(0, i), label.substring(i + 2));
+    return ('', label);
+  }
+
+  void _pickServer(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        children: [
+          for (var i = 0; i < servers.length; i++)
+            ListTile(
+              title: Text(
+                _splitLabel(serverLabels[i]).$2,
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+              trailing: i == selected
+                  ? const PixelIcon(PixelIcons.check, size: 16, color: hood)
+                  : null,
+              onTap: () async {
+                Navigator.pop(ctx);
+                setState(() => selected = i);
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setInt('selected', i);
+              },
+            ),
+        ],
       ),
     );
   }
@@ -803,24 +794,6 @@ class _PixelPainter extends CustomPainter {
       old.color != color || old.rects != rects;
 }
 
-/// Белая карточка с тонкой рамкой, как .panel / .col на сайте.
-class _Card extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  const _Card({required this.child, this.padding = const EdgeInsets.all(16)});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: padding,
-    decoration: BoxDecoration(
-      color: surface,
-      border: Border.all(color: line),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: child,
-  );
-}
-
 /// Подпись моноширинным капсом, как dt в панели «Мой IP».
 class _Caption extends StatelessWidget {
   final String text;
@@ -839,25 +812,6 @@ class _Caption extends StatelessWidget {
       fontWeight: FontWeight.w500,
       letterSpacing: 0.9,
       color: color,
-    ),
-  );
-}
-
-class _Value extends StatelessWidget {
-  final String text;
-  const _Value(this.text);
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: const TextStyle(
-      fontFamily: mono,
-      fontSize: 14,
-      height: 20 / 14,
-      fontWeight: FontWeight.w500,
-      color: ink,
     ),
   );
 }
@@ -890,330 +844,315 @@ class _Pill extends StatelessWidget {
   );
 }
 
-class _StatusChip extends StatelessWidget {
-  final bool on;
-  final bool connecting;
-  const _StatusChip({required this.on, required this.connecting});
-
-  @override
-  Widget build(BuildContext context) {
-    final text = on ? 'Защищено' : (connecting ? 'Подключаемся' : 'Отключено');
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: on ? ink : surface,
-        border: Border.all(color: on ? ink : line),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            color: on ? hood : (connecting ? hood : muted),
-          ),
-          const SizedBox(width: 8),
-          _Caption(text, color: on ? Colors.white : ink),
-        ],
-      ),
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  final List<List<int>> icon;
-  final String label;
-  final Widget child;
-  const _Tile({required this.icon, required this.label, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return _Card(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              PixelIcon(icon, size: 12, color: muted),
-              const SizedBox(width: 8),
-              Flexible(child: _Caption(label)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 24,
-            child: Align(alignment: Alignment.centerLeft, child: child),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Оранжевая кнопка с пиксельным шрифтом, как .btn.primary на сайте.
-class _PixelButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _PixelButton({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: hood,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        hoverColor: hoodHover,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontFamily: pixel,
-              fontSize: 10,
-              height: 1.2,
-              color: onHood,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Большая круглая кнопка: белая, когда выключено,
-/// оранжевая «худи» со свечением, когда включено.
-class _PowerButton extends StatelessWidget {
+/// Герой как на сайте: «VPN», огромное пиксельное BATON и кролик в худи.
+/// Выключено: кролик бесцветный. Включено: цветной, с оранжевым свечением.
+class _Hero extends StatelessWidget {
   final bool on;
   final bool connecting;
   final AnimationController pulse;
   final VoidCallback onTap;
-
-  const _PowerButton({
+  const _Hero({
     required this.on,
     required this.connecting,
     required this.pulse,
     required this.onTap,
   });
 
-  static const size = 196.0;
+  static List<double> _saturation(double s) {
+    const r = 0.2126, g = 0.7152, b = 0.0722;
+    final i = 1 - s;
+    return [
+      r * i + s, g * i, b * i, 0, 0, //
+      r * i, g * i + s, b * i, 0, 0,
+      r * i, g * i, b * i + s, 0, 0,
+      0, 0, 0, 1, 0,
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: pulse,
-      builder: (context, _) {
-        final t = pulse.value;
-        return GestureDetector(
-          onTap: onTap,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: SizedBox(
-              width: size + 64,
-              height: size + 64,
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth;
+        final word = (w / 5.1).clamp(40.0, 84.0); // 5 пиксельных букв
+        final mascot = (c.maxHeight - word * 0.3 - 30).clamp(120.0, 300.0);
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: word * 5,
+              child: const Text(
+                'VPN',
+                style: TextStyle(fontFamily: pixel, fontSize: 11, color: ink),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: mascot + word * 0.3,
               child: Stack(
-                alignment: Alignment.center,
+                alignment: Alignment.topCenter,
+                clipBehavior: Clip.none,
                 children: [
-                  // Оранжевое свечение, как за кроликом на сайте
-                  AnimatedOpacity(
-                    duration: const Duration(milliseconds: 400),
-                    opacity: on ? 1 : (connecting ? 0.5 : 0),
-                    child: Container(
-                      width: size + 64,
-                      height: size + 64,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [Color(0x66F97316), Color(0x00F97316)],
-                          stops: [0.45, 1],
-                        ),
-                      ),
+                  Text(
+                    'BATON',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: pixel,
+                      fontSize: word,
+                      height: 1,
+                      letterSpacing: -word * 0.04,
+                      color: ink,
                     ),
                   ),
-                  if (connecting)
-                    Transform.rotate(
-                      angle: t * 6.283,
-                      child: const SizedBox(
-                        width: size + 16,
-                        height: size + 16,
-                        child: CircularProgressIndicator(
-                          value: 0.25,
-                          strokeWidth: 3,
-                          strokeCap: StrokeCap.butt,
-                          color: hood,
+                  Positioned(
+                    top: word * 0.3,
+                    child: GestureDetector(
+                      onTap: onTap,
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: AnimatedBuilder(
+                          animation: pulse,
+                          builder: (context, _) {
+                            // Во время подключения кролик «загорается».
+                            final sat = on
+                                ? 1.0
+                                : connecting
+                                ? 0.35 + 0.5 * pulse.value
+                                : 0.0;
+                            return Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                AnimatedOpacity(
+                                  duration: const Duration(milliseconds: 500),
+                                  opacity: on ? 1 : 0,
+                                  child: Container(
+                                    width: mascot,
+                                    height: mascot,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: RadialGradient(
+                                        colors: [
+                                          Color(0x4DF97316),
+                                          Color(0x00F97316),
+                                        ],
+                                        stops: [0, 0.7],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                ColorFiltered(
+                                  colorFilter: ColorFilter.matrix(
+                                    _saturation(sat),
+                                  ),
+                                  child: Opacity(
+                                    opacity: on || connecting ? 1 : 0.85,
+                                    child: Image.asset(
+                                      'assets/bunny_hoodie.webp',
+                                      width: mascot,
+                                      height: mascot,
+                                      filterQuality: FilterQuality.medium,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
-                    ),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 350),
-                    width: size,
-                    height: size,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: on ? hood : surface,
-                      border: Border.all(color: on ? hood : line, width: 1),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x0F3A1934),
-                          blurRadius: 24,
-                          offset: Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: PixelIcon(
-                      PixelIcons.power,
-                      size: 72,
-                      color: on ? onHood : ink,
                     ),
                   ),
                 ],
               ),
             ),
-          ),
+          ],
         );
       },
     );
   }
 }
 
-class _ServerCard extends StatelessWidget {
-  final List<VlessServer> servers;
-  final List<String> labels;
-  final bool trialHint;
-  final int selected;
-  final String? period;
-  final bool showBuy;
-  final VoidCallback onBuy;
-  final bool enabled;
-  final VoidCallback onAdd;
-  final ValueChanged<int> onSelect;
-
-  const _ServerCard({
-    required this.servers,
-    required this.labels,
-    required this.trialHint,
-    required this.selected,
-    required this.period,
-    required this.showBuy,
-    required this.onBuy,
-    required this.enabled,
-    required this.onAdd,
-    required this.onSelect,
-  });
-
-  /// «🇳🇱  Нидерланды» -> флаг и название отдельно.
-  (String, String) _split(String label) {
-    final i = label.indexOf('  ');
-    if (i > 0 && i <= 4) return (label.substring(0, i), label.substring(i + 2));
-    return ('', label);
-  }
+/// Одна строка состояния моноширинным капсом.
+class _StatusLine extends StatelessWidget {
+  final VpnState state;
+  final String timer;
+  final String? error;
+  const _StatusLine({required this.state, required this.timer, this.error});
 
   @override
   Widget build(BuildContext context) {
-    final has = servers.isNotEmpty;
-    final (_, name) = has
-        ? _split(labels[selected])
-        : ('', trialHint ? '3 месяца бесплатно' : 'Нет серверов');
-    final canPick = has && enabled && servers.length > 1;
-    final caption = period ?? (has ? 'Сервер' : 'Без карты и регистрации');
+    if (state == VpnState.error) {
+      return Text(
+        error ?? 'Не получилось подключиться',
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 14, height: 20 / 14, color: bad),
+      );
+    }
+    final (text, dot) = switch (state) {
+      VpnState.connected => ('Защищено · $timer', hood),
+      VpnState.connecting => ('Подключаемся', hood),
+      _ => ('Отключено', muted),
+    };
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(width: 6, height: 6, color: dot),
+        const SizedBox(width: 8),
+        _Caption(text, color: state == VpnState.connected ? ink : muted),
+      ],
+    );
+  }
+}
+
+/// Большая кнопка как .btn.primary на сайте.
+class _BigButton extends StatelessWidget {
+  final VpnState state;
+  final bool fresh;
+  final VoidCallback onTap;
+  const _BigButton({
+    required this.state,
+    required this.fresh,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final on = state == VpnState.connected;
+    final label = switch (state) {
+      VpnState.connected => 'Выключить',
+      VpnState.connecting => 'Подключаем…',
+      VpnState.error => 'Ещё раз',
+      VpnState.disconnected => fresh ? 'Включить бесплатно' : 'Включить',
+    };
     return Material(
-      color: surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: line),
-      ),
+      color: on ? ink : hood,
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: !has ? onAdd : (canPick ? () => _pick(context) : null),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: PixelIcon(
-                  has ? PixelIcons.globe : PixelIcons.gift,
-                  size: 20,
-                ),
+        borderRadius: BorderRadius.circular(8),
+        hoverColor: on ? const Color(0xFF2A262C) : hoodHover,
+        onTap: state == VpnState.connecting ? null : onTap,
+        child: SizedBox(
+          height: 56,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: pixel,
+                fontSize: 13,
+                height: 1.2,
+                color: on ? Colors.white : onHood,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _Caption(caption),
-                    const SizedBox(height: 2),
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        height: 22 / 16,
-                        fontWeight: FontWeight.w500,
-                        color: ink,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (showBuy)
-                _PixelButton(label: 'Купить', onTap: onBuy)
-              else if (!has && trialHint)
-                _PixelButton(label: 'Начать', onTap: onAdd)
-              else if (canPick)
-                const Padding(
-                  padding: EdgeInsets.only(right: 6),
-                  child: PixelIcon(PixelIcons.chevron, size: 14),
-                ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
 
-  void _pick(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+/// Маленькая кнопка с рамкой, как «Скачать для Mac» в шапке сайта.
+class _SmallButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _SmallButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: ink),
       ),
-      builder: (ctx) => ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        children: [
-          for (var i = 0; i < servers.length; i++)
-            ListTile(
-              leading: PixelIcon(
-                PixelIcons.globe,
-                size: 18,
-                color: i == selected ? ink : muted,
-              ),
-              title: Text(
-                labels[i],
-                style: const TextStyle(fontWeight: FontWeight.w500),
-              ),
-              trailing: i == selected
-                  ? const PixelIcon(PixelIcons.check, size: 16, color: hood)
-                  : null,
-              onTap: () {
-                Navigator.pop(ctx);
-                onSelect(i);
-              },
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Text(
+            'Купить',
+            style: TextStyle(
+              fontSize: 13,
+              height: 18 / 13,
+              fontWeight: FontWeight.w500,
+              color: ink,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Mono extends StatelessWidget {
+  final String text;
+  const _Mono(this.text);
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textAlign: TextAlign.right,
+    style: const TextStyle(
+      fontFamily: mono,
+      fontSize: 13,
+      height: 20 / 13,
+      fontWeight: FontWeight.w500,
+      color: ink,
+    ),
+  );
+}
+
+class _Row {
+  final String label;
+  final Widget child;
+  final VoidCallback? onTap;
+  const _Row({required this.label, required this.child, this.onTap});
+}
+
+/// Белая панель со строками, как проверка IP на сайте.
+class _Panel extends StatelessWidget {
+  final List<_Row> rows;
+  const _Panel({required this.rows});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: surface,
+        border: Border.all(color: line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(height: 1, thickness: 1, color: line),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: rows[i].onTap,
+              child: SizedBox(
+                height: 48,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      _Caption(rows[i].label),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: rows[i].child,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
