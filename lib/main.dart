@@ -94,6 +94,8 @@ class _HomePageState extends State<HomePage>
   int selected = 0;
   Account? account;
   bool busyAccount = false;
+  final codeCtrl = TextEditingController();
+  String? codeError;
   Timer? refresher;
   String? subscriptionUrl;
   String? ip;
@@ -133,6 +135,7 @@ class _HomePageState extends State<HomePage>
     ticker?.cancel();
     refresher?.cancel();
     pulse.dispose();
+    codeCtrl.dispose();
     super.dispose();
   }
 
@@ -144,6 +147,11 @@ class _HomePageState extends State<HomePage>
 
   void _demo(String mode) {
     if (mode == 'fresh') return;
+    if (mode == 'code-error') {
+      codeCtrl.text = 'BATON-7K2P-Q9XW';
+      codeError = 'Такого кода нет. Проверьте, нет ли опечатки';
+      return;
+    }
     const link =
         'vless://00000000-0000-0000-0000-000000000000@95.179.151.68:443'
         '?security=reality#Amsterdam';
@@ -194,7 +202,18 @@ class _HomePageState extends State<HomePage>
       );
     });
     if (subscriptionUrl != null) unawaited(_refreshSubscription(silent: true));
+    // Переустановили приложение: сервер узнает компьютер и вернёт доступ.
+    if (servers.isEmpty) {
+      try {
+        _applyAccount(await AccountApi.register());
+      } catch (_) {}
+    }
   }
+
+  /// Нужен бонусный код: аккаунта нет или доступ закончился.
+  bool get needsCode =>
+      (account == null && servers.isEmpty) ||
+      (account != null && !account!.isActiveNow);
 
   void _applyAccount(Account acc, [int? sel]) {
     final list = acc.servers.where((s) => s.server != null).toList();
@@ -223,22 +242,29 @@ class _HomePageState extends State<HomePage>
     }
   }
 
-  /// Кнопка «Попробовать бесплатно»: создаём аккаунт и сразу подключаемся.
-  Future<bool> _startTrial() async {
-    setState(() => busyAccount = true);
+  /// Ввод бонусного кода: создаём аккаунт (или продлеваем) и подключаемся.
+  Future<void> _activate(String code) async {
+    code = code.trim();
+    if (code.isEmpty || busyAccount) return;
+    setState(() {
+      busyAccount = true;
+      codeError = null;
+    });
     try {
-      final acc = await AccountApi.register();
+      final acc = account == null
+          ? await AccountApi.register(code)
+          : await AccountApi.redeem(code);
       _applyAccount(acc, 0);
-      return true;
+      codeCtrl.clear();
     } catch (e) {
-      setState(() {
-        state = VpnState.error;
-        error = '$e';
-      });
-      return false;
+      setState(() => codeError = '$e');
+      return;
     } finally {
       if (mounted) setState(() => busyAccount = false);
     }
+    state = VpnState.disconnected;
+    error = null;
+    await _toggle();
   }
 
   Future<void> _openPay() async {
@@ -320,14 +346,13 @@ class _HomePageState extends State<HomePage>
     }
     if (busyAccount) return;
     if (account == null && servers.isEmpty) {
-      // Первый запуск: выдаём пробный период без регистрации.
-      if (!await _startTrial()) return;
+      return; // сначала бонусный код
     } else if (account != null) {
       await _refreshAccount(silent: true);
       if (!account!.isActiveNow) {
         setState(() {
           state = VpnState.error;
-          error = 'Подписка закончилась. Продлите её, чтобы подключиться.';
+          error = 'Доступ закончился. Введите новый код.';
         });
         return;
       }
@@ -486,99 +511,136 @@ class _HomePageState extends State<HomePage>
   Widget build(BuildContext context) {
     final on = state == VpnState.connected;
     final connecting = state == VpnState.connecting;
-    final has = servers.isNotEmpty;
-    final fresh = account == null && !has;
-    final canPick =
-        has &&
-        servers.length > 1 &&
-        (state == VpnState.disconnected || state == VpnState.error);
-    final (_, serverName) = has
-        ? _splitLabel(serverLabels[selected])
-        : ('', '');
-    final showBuy =
-        account != null && (account!.trial || !account!.isActiveNow);
+    final code = needsCode;
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  const Text(
-                    brandName,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: ink,
-                    ),
-                  ),
-                  const Spacer(),
-                  _menu(),
-                ],
-              ),
+              Align(alignment: Alignment.centerRight, child: _menu()),
               // Как на сайте: огромное пиксельное BATON, кролик поверх.
               Expanded(
                 child: _Hero(
                   on: on,
-                  connecting: connecting,
+                  connecting: connecting || busyAccount,
                   pulse: pulse,
-                  onTap: _toggle,
+                  onTap: code ? () {} : _toggle,
                 ),
               ),
-              _StatusLine(state: state, timer: _timer, error: error),
-              const SizedBox(height: 16),
-              _BigButton(state: state, fresh: fresh, onTap: _toggle),
-              const SizedBox(height: 12),
-              // Панель как «Вот что о вас видит любой сайт»
-              _Panel(
-                rows: [
-                  _Row(
-                    label: 'Ваш IP',
-                    child: on
-                        ? _Pill(ip ?? '—', hidden: true)
-                        : const _Pill('Виден всем', hidden: false),
-                  ),
-                  _Row(
-                    label: 'Сервер',
-                    onTap: canPick ? () => _pickServer(context) : null,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _Mono(has ? serverName : 'Подберём сами'),
-                        if (canPick) ...[
-                          const SizedBox(width: 8),
-                          const PixelIcon(PixelIcons.chevron, size: 12),
-                        ],
-                      ],
-                    ),
-                  ),
-                  _Row(
-                    label: 'Доступ',
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: _Mono(
-                            account?.periodText ?? '3 месяца бесплатно',
-                          ),
-                        ),
-                        if (showBuy) ...[
-                          const SizedBox(width: 10),
-                          _SmallButton(label: 'Купить', onTap: _openPay),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              if (code) ..._codeView() else ..._mainView(),
             ],
           ),
         ),
       ),
     );
+  }
+
+  List<Widget> _mainView() {
+    final has = servers.isNotEmpty;
+    final canPick =
+        has &&
+        servers.length > 1 &&
+        (state == VpnState.disconnected || state == VpnState.error);
+    final server = has ? _splitLabel(serverLabels[selected]).$2 : '';
+    final info = [
+      if (state == VpnState.connected && ip != null) 'IP $ip' else server,
+      if (account != null) account!.periodText,
+    ].where((s) => s.isNotEmpty).join('  ·  ');
+    return [
+      _StatusLine(state: state, timer: _timer, error: error),
+      const SizedBox(height: 16),
+      _BigButton(state: state, onTap: _toggle),
+      const SizedBox(height: 16),
+      GestureDetector(
+        onTap: canPick ? () => _pickServer(context) : null,
+        child: MouseRegion(
+          cursor: canPick ? SystemMouseCursors.click : MouseCursor.defer,
+          child: _Caption(info, align: TextAlign.center),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _codeView() {
+    final expired = account != null;
+    return [
+      Text(
+        expired ? 'Доступ закончился' : 'Введите бонусный код',
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 24,
+          height: 1.15,
+          fontWeight: FontWeight.w500,
+          letterSpacing: -0.7,
+          color: ink,
+        ),
+      ),
+      if (expired) ...[
+        const SizedBox(height: 6),
+        const Text(
+          'Введите новый код, чтобы продолжить',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14, height: 20 / 14, color: muted),
+        ),
+      ],
+      const SizedBox(height: 20),
+      TextField(
+        controller: codeCtrl,
+        textAlign: TextAlign.center,
+        textCapitalization: TextCapitalization.characters,
+        autocorrect: false,
+        enableSuggestions: false,
+        onSubmitted: _activate,
+        style: const TextStyle(
+          fontFamily: mono,
+          fontSize: 17,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 1.5,
+          color: ink,
+        ),
+        decoration: InputDecoration(
+          hintText: 'BATON-XXXX-XXXX',
+          hintStyle: const TextStyle(color: Color(0xFFB4AFB6)),
+          filled: true,
+          fillColor: surface,
+          contentPadding: const EdgeInsets.symmetric(vertical: 18),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: codeError != null ? bad : line),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: codeError != null ? bad : ink),
+          ),
+        ),
+      ),
+      if (codeError != null) ...[
+        const SizedBox(height: 8),
+        Text(
+          codeError!,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, height: 20 / 14, color: bad),
+        ),
+      ],
+      const SizedBox(height: 12),
+      _PixelBar(
+        label: busyAccount ? 'Проверяем…' : 'Активировать',
+        onTap: busyAccount ? null : () => _activate(codeCtrl.text),
+      ),
+      if (expired && account!.payUrl.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Center(
+          child: TextButton(
+            onPressed: _openPay,
+            style: TextButton.styleFrom(foregroundColor: ink),
+            child: const Text('Купить доступ'),
+          ),
+        ),
+      ],
+    ];
   }
 
   /// «🇳🇱  Нидерланды» -> флаг и название отдельно (флаги Windows не рисует).
@@ -650,26 +712,11 @@ class _HomePageState extends State<HomePage>
         const PopupMenuItem(value: 'support', child: Text('Поддержка')),
       const PopupMenuItem(value: 'key', child: Text('Ввести ключ вручную')),
     ],
-    // Кнопка-бургер, как в мобильной шапке сайта
-    child: Container(
+    // Простая пиксельная иконка меню, без рамки
+    child: const SizedBox(
       width: 40,
       height: 40,
-      decoration: BoxDecoration(
-        border: Border.all(color: ink),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < 3; i++)
-            Container(
-              width: 18,
-              height: 2,
-              margin: EdgeInsets.only(top: i == 0 ? 0 : 4),
-              color: ink,
-            ),
-        ],
-      ),
+      child: Center(child: PixelIcon(PixelIcons.menu, size: 20)),
     ),
   );
 }
@@ -742,6 +789,11 @@ class PixelIcons {
     [2, 6, 2, 2],
     [0, 4, 2, 2],
   ];
+  static const menu = [
+    [1, 2, 10, 2],
+    [1, 5, 10, 2],
+    [1, 8, 10, 2],
+  ];
   static const chevron = [
     [3, 1, 2, 2],
     [5, 3, 2, 2],
@@ -798,11 +850,13 @@ class _PixelPainter extends CustomPainter {
 class _Caption extends StatelessWidget {
   final String text;
   final Color color;
-  const _Caption(this.text, {this.color = muted});
+  final TextAlign? align;
+  const _Caption(this.text, {this.color = muted, this.align});
 
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
+    textAlign: align,
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     style: TextStyle(
@@ -812,34 +866,6 @@ class _Caption extends StatelessWidget {
       fontWeight: FontWeight.w500,
       letterSpacing: 0.9,
       color: color,
-    ),
-  );
-}
-
-/// Плашка «открыт / скрыт», как на сайте в проверке IP.
-class _Pill extends StatelessWidget {
-  final String text;
-  final bool hidden;
-  const _Pill(this.text, {required this.hidden});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(
-      color: hidden ? okBg : badBg,
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontFamily: mono,
-        fontSize: 13,
-        height: 20 / 13,
-        fontWeight: FontWeight.w500,
-        color: hidden ? ok : bad,
-      ),
     ),
   );
 }
@@ -1006,32 +1032,21 @@ class _StatusLine extends StatelessWidget {
 }
 
 /// Большая кнопка как .btn.primary на сайте.
-class _BigButton extends StatelessWidget {
-  final VpnState state;
-  final bool fresh;
-  final VoidCallback onTap;
-  const _BigButton({
-    required this.state,
-    required this.fresh,
-    required this.onTap,
-  });
+class _PixelBar extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+  final bool dark;
+  const _PixelBar({required this.label, this.onTap, this.dark = false});
 
   @override
   Widget build(BuildContext context) {
-    final on = state == VpnState.connected;
-    final label = switch (state) {
-      VpnState.connected => 'Выключить',
-      VpnState.connecting => 'Подключаем…',
-      VpnState.error => 'Ещё раз',
-      VpnState.disconnected => fresh ? 'Включить бесплатно' : 'Включить',
-    };
     return Material(
-      color: on ? ink : hood,
+      color: dark ? ink : hood,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        hoverColor: on ? const Color(0xFF2A262C) : hoodHover,
-        onTap: state == VpnState.connecting ? null : onTap,
+        hoverColor: dark ? const Color(0xFF2A262C) : hoodHover,
+        onTap: onTap,
         child: SizedBox(
           height: 56,
           child: Center(
@@ -1041,7 +1056,7 @@ class _BigButton extends StatelessWidget {
                 fontFamily: pixel,
                 fontSize: 13,
                 height: 1.2,
-                color: on ? Colors.white : onHood,
+                color: dark ? Colors.white : onHood,
               ),
             ),
           ),
@@ -1051,110 +1066,20 @@ class _BigButton extends StatelessWidget {
   }
 }
 
-/// Маленькая кнопка с рамкой, как «Скачать для Mac» в шапке сайта.
-class _SmallButton extends StatelessWidget {
-  final String label;
+class _BigButton extends StatelessWidget {
+  final VpnState state;
   final VoidCallback onTap;
-  const _SmallButton({required this.label, required this.onTap});
+  const _BigButton({required this.state, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: const BorderSide(color: ink),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: onTap,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Text(
-            'Купить',
-            style: TextStyle(
-              fontSize: 13,
-              height: 18 / 13,
-              fontWeight: FontWeight.w500,
-              color: ink,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Mono extends StatelessWidget {
-  final String text;
-  const _Mono(this.text);
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    textAlign: TextAlign.right,
-    style: const TextStyle(
-      fontFamily: mono,
-      fontSize: 13,
-      height: 20 / 13,
-      fontWeight: FontWeight.w500,
-      color: ink,
-    ),
+  Widget build(BuildContext context) => _PixelBar(
+    label: switch (state) {
+      VpnState.connected => 'Выключить',
+      VpnState.connecting => 'Подключаем…',
+      VpnState.error => 'Ещё раз',
+      VpnState.disconnected => 'Включить',
+    },
+    dark: state == VpnState.connected,
+    onTap: state == VpnState.connecting ? null : onTap,
   );
-}
-
-class _Row {
-  final String label;
-  final Widget child;
-  final VoidCallback? onTap;
-  const _Row({required this.label, required this.child, this.onTap});
-}
-
-/// Белая панель со строками, как проверка IP на сайте.
-class _Panel extends StatelessWidget {
-  final List<_Row> rows;
-  const _Panel({required this.rows});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: surface,
-        border: Border.all(color: line),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: line),
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: rows[i].onTap,
-              child: SizedBox(
-                height: 48,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      _Caption(rows[i].label),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: rows[i].child,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }

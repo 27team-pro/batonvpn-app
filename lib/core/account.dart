@@ -62,22 +62,14 @@ class Account {
 
   bool get isActiveNow => active && expiresAt.isAfter(DateTime.now());
 
-  /// «Бесплатно до 28.02.2027» / «осталось 2 дн.» / «Подписка до 29.12.2026»
+  /// «Доступ до 28.02.2027» / «Осталось 2 дн.» / «Доступ закончился»
   String get periodText {
     final left = expiresAt.difference(DateTime.now());
-    if (left.isNegative) return 'Подписка закончилась';
-    if (trial) {
-      if (left.inHours < 24) {
-        return 'Пробный период: осталось ${left.inHours} ч';
-      }
-    }
+    if (left.isNegative || !active) return 'Доступ закончился';
+    if (left.inHours < 24) return 'Осталось ${left.inHours} ч';
+    if (left.inDays < 7) return 'Осталось ${(left.inHours / 24).round()} дн.';
     String two(int n) => n.toString().padLeft(2, '0');
-    final date = '${two(expiresAt.day)}.${two(expiresAt.month)}.${expiresAt.year}';
-    if (trial) {
-      if (left.inDays > 14) return 'Бесплатно до $date';
-      return 'Пробный период: осталось ${(left.inHours / 24).round()} дн.';
-    }
-    return 'Подписка до $date';
+    return 'Доступ до ${two(expiresAt.day)}.${two(expiresAt.month)}.${expiresAt.year}';
   }
 }
 
@@ -105,16 +97,31 @@ class AccountApi {
     await prefs.setString(_kCache, jsonEncode(data));
   }
 
-  /// Первый запуск: создаёт аккаунт с пробным периодом.
-  /// На одном компьютере пробный период выдаётся один раз.
-  static Future<Account> register() async {
+  /// Первый запуск: создаёт аккаунт по бонусному коду.
+  /// Без кода сервер вернёт только уже существующий аккаунт этого компьютера.
+  static Future<Account> register([String code = '']) async {
     final data = await _call(
       'POST',
       '/api/v1/register',
       body: {
         'device_id': await deviceId(),
         'platform': Platform.operatingSystem,
+        if (code.isNotEmpty) 'code': code,
       },
+    );
+    await _store(data);
+    return Account(data);
+  }
+
+  /// Ввод нового кода в существующий аккаунт (продление).
+  static Future<Account> redeem(String code) async {
+    final t = await token();
+    if (t == null) return register(code);
+    final data = await _call(
+      'POST',
+      '/api/v1/redeem',
+      token: t,
+      body: {'code': code},
     );
     await _store(data);
     return Account(data);
@@ -203,6 +210,21 @@ class ApiException implements Exception {
   final int code;
   final String message;
   ApiException(this.code, this.message);
+
+  /// Ответ сервера вида {"error": "code_invalid"}.
+  String get error {
+    try {
+      return (jsonDecode(message) as Map)['error'] as String? ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   @override
-  String toString() => code == 0 ? message : 'Ошибка сервера ($code)';
+  String toString() => switch (error) {
+    'code_required' => 'Введите бонусный код',
+    'code_invalid' => 'Такого кода нет. Проверьте, нет ли опечатки',
+    'code_used' => 'Этот код уже использован',
+    _ => code == 0 ? message : 'Ошибка сервера ($code)',
+  };
 }
