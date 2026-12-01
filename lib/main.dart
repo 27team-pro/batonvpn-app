@@ -16,18 +16,17 @@ import 'core/vpn_engine.dart';
 const brandName = 'БатонVPN';
 // Тема «Студия», как на сайте batonvpn.com: светлый тёплый фон,
 // белые карточки с тонкой рамкой, оранжевый цвет худи Батона.
-const bg = Color(0xFFF3F2F0);
-const surface = Color(0xFFFFFFFF);
-const line = Color(0xFFE1DFDB);
-const ink = Color(0xFF141216);
-const muted = Color(0xFF6F6A72);
+const bg = Color(0xFF141216);
+const surface = Color(0xFF1F1C21);
+const line = Color(0xFF2E2A31);
+const ink = Color(0xFFF3F2F0); // светлый текст на тёмном
+const muted = Color(0xFF8C868F);
+const dim = Color(0xFF5E5962);
+const btnDark = Color(0xFF2A262C);
 const hood = Color(0xFFF97316);
 const hoodHover = Color(0xFFFF8A33);
 const onHood = Color(0xFF1B0D05);
-const ok = Color(0xFF0F7B5F);
-const okBg = Color(0xFFDCF3EA);
-const bad = Color(0xFFB42318);
-const badBg = Color(0xFFFDE4E1);
+const bad = Color(0xFFFF6B5B);
 
 const sans = 'Geist';
 const mono = 'GeistMono';
@@ -49,21 +48,21 @@ class BatonApp extends StatelessWidget {
       title: brandName,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.light,
+        brightness: Brightness.dark,
         scaffoldBackgroundColor: bg,
         colorScheme: ColorScheme.fromSeed(
           seedColor: hood,
           primary: ink,
           surface: surface,
-          brightness: Brightness.light,
+          brightness: Brightness.dark,
         ),
-        textTheme: ThemeData.light().textTheme.apply(
+        textTheme: ThemeData.dark().textTheme.apply(
           fontFamily: sans,
           bodyColor: ink,
           displayColor: ink,
         ),
         snackBarTheme: const SnackBarThemeData(
-          backgroundColor: ink,
+          backgroundColor: btnDark,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(8)),
@@ -553,7 +552,7 @@ class _HomePageState extends State<HomePage>
                   _menu(),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
               // Как на сайте: огромное пиксельное BATON, кролик поверх.
               Expanded(
                 child: _Hero(
@@ -597,21 +596,37 @@ class _HomePageState extends State<HomePage>
         servers.length > 1 &&
         (state == VpnState.disconnected || state == VpnState.error);
     final server = has ? _splitLabel(serverLabels[selected]).$2 : '';
+    final detail = switch (state) {
+      VpnState.connected => 'IP ${ip ?? '—'}, $_timer',
+      VpnState.connecting => 'Пара секунд',
+      VpnState.error => error ?? 'Попробуйте ещё раз',
+      VpnState.disconnected => 'Нажмите, чтобы разбудить Батона',
+    };
     final info = [
-      if (state == VpnState.connected && ip != null) 'IP $ip' else server,
+      server,
       if (account != null) account!.periodText,
     ].where((s) => s.isNotEmpty).join(', ');
     return [
       AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 350),
+        transitionBuilder: (child, a) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 0.15),
+              end: Offset.zero,
+            ).animate(a),
+            child: child,
+          ),
+        ),
         child: KeyedSubtree(
           key: ValueKey(state),
-          child: _StatusLine(state: state, timer: _timer, error: error),
+          child: _StatusLine(state: state, detail: detail),
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 28),
       _BigButton(state: state, onTap: _toggle),
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       GestureDetector(
         onTap: canPick ? () => _pickServer(context) : null,
         child: MouseRegion(
@@ -621,7 +636,7 @@ class _HomePageState extends State<HomePage>
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, height: 20 / 14, color: muted),
+            style: const TextStyle(fontSize: 13, height: 18 / 13, color: dim),
           ),
         ),
       ),
@@ -667,7 +682,7 @@ class _HomePageState extends State<HomePage>
         ),
         decoration: InputDecoration(
           hintText: 'BATON-XXXX-XXXX',
-          hintStyle: const TextStyle(color: Color(0xFFB4AFB6)),
+          hintStyle: const TextStyle(color: dim),
           filled: true,
           fillColor: surface,
           contentPadding: const EdgeInsets.symmetric(vertical: 18),
@@ -910,10 +925,8 @@ class _PixelPainter extends CustomPainter {
       old.color != color || old.rects != rects;
 }
 
-/// Герой как на сайте: «VPN», огромное пиксельное BATON и кролик в худи.
-/// Выключено: кролик бесцветный. Включено: плавно загорается цветом,
-/// за ним «дышит» оранжевое свечение. Кролик всё время слегка покачивается,
-/// буквы BATON при запуске выпадают по очереди.
+/// «Ночь»: Батон спит в темноте (тусклый и бесцветный), а при включении
+/// просыпается: подпрыгивает, загорается цветом, за ним дышит тёплый свет.
 class _Hero extends StatefulWidget {
   final bool on;
   final bool connecting;
@@ -929,20 +942,17 @@ class _Hero extends StatefulWidget {
 }
 
 class _HeroState extends State<_Hero> with TickerProviderStateMixin {
-  // Медленное «дыхание» кролика и свечения.
   late final idle = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3200),
+    duration: const Duration(milliseconds: 3600),
   )..repeat();
-  // Появление при запуске.
   late final intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: const Duration(milliseconds: 900),
   )..forward();
-  // Короткий «прыжок» кролика при нажатии.
   late final hop = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
+    duration: const Duration(milliseconds: 460),
   );
 
   @override
@@ -959,224 +969,147 @@ class _HeroState extends State<_Hero> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  static List<double> _saturation(double s) {
+  /// Насыщенность s и яркость v одной матрицей.
+  static List<double> _matrix(double s, double v) {
     const r = 0.2126, g = 0.7152, b = 0.0722;
     final i = 1 - s;
     return [
-      r * i + s, g * i, b * i, 0, 0, //
-      r * i, g * i + s, b * i, 0, 0,
-      r * i, g * i, b * i + s, 0, 0,
+      (r * i + s) * v, g * i * v, b * i * v, 0, 0, //
+      r * i * v, (g * i + s) * v, b * i * v, 0, 0,
+      r * i * v, g * i * v, (b * i + s) * v, 0, 0,
       0, 0, 0, 1, 0,
     ];
   }
 
-  Widget _word(double size) {
-    const letters = 'BATON';
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < letters.length; i++)
-          AnimatedBuilder(
-            animation: intro,
-            builder: (context, child) {
-              // Каждая буква падает сверху со своей задержкой.
-              final t = Curves.easeOutBack.transform(
-                ((intro.value - i * 0.09) / 0.55).clamp(0.0, 1.0),
-              );
-              return Opacity(
-                opacity: t.clamp(0.0, 1.0),
-                child: Transform.translate(
-                  offset: Offset(0, (1 - t) * -size * 0.5),
-                  child: child,
-                ),
-              );
-            },
-            child: SizedBox(
-              width: size * 0.96,
-              child: Text(
-                letters[i],
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: pixel,
-                  fontSize: size,
-                  height: 1,
-                  color: ink,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final target = widget.on ? 1.0 : (widget.connecting ? 0.5 : 0.0);
+    final awake = widget.on ? 1.0 : (widget.connecting ? 0.45 : 0.0);
     return LayoutBuilder(
       builder: (context, c) {
-        final w = c.maxWidth;
-        final word = (w / 5.1).clamp(40.0, 84.0); // 5 пиксельных букв
-        final mascot = math
-            .min(c.maxHeight - word * 0.3 - 30, w * 0.95)
-            .clamp(120.0, 380.0);
-        return Column(
-          children: [
-            SizedBox(
-              width: word * 4.8,
-              child: FadeTransition(
-                opacity: CurvedAnimation(
-                  parent: intro,
-                  curve: const Interval(0.5, 1),
-                ),
-                child: const Text(
-                  'VPN',
-                  style: TextStyle(fontFamily: pixel, fontSize: 11, color: ink),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: mascot + word * 0.3,
-              child: Stack(
-                alignment: Alignment.topCenter,
-                clipBehavior: Clip.none,
-                children: [
-                  _word(word),
-                  Positioned(
-                    top: word * 0.3,
-                    child: GestureDetector(
-                      onTap: widget.onTap,
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: AnimatedBuilder(
-                          animation: Listenable.merge([idle, intro, hop]),
-                          builder: (context, child) {
-                            final a = idle.value * 2 * math.pi;
-                            final rise = Curves.easeOutCubic.transform(
-                              ((intro.value - 0.25) / 0.75).clamp(0.0, 1.0),
-                            );
-                            final jump = math.sin(hop.value * math.pi);
-                            return Transform.translate(
-                              offset: Offset(
-                                0,
-                                math.sin(a) * 4 + (1 - rise) * 40 - jump * 14,
-                              ),
-                              child: Opacity(opacity: rise, child: child),
-                            );
-                          },
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(end: target),
-                            duration: const Duration(milliseconds: 700),
-                            curve: Curves.easeOut,
-                            builder: (context, sat, _) => Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                // Свечение «дышит», когда включено.
-                                AnimatedBuilder(
-                                  animation: idle,
-                                  builder: (context, _) => Opacity(
-                                    opacity:
-                                        sat *
-                                        (0.75 +
-                                            0.25 *
-                                                math.sin(
-                                                  idle.value * 2 * math.pi,
-                                                )),
-                                    child: Container(
-                                      width: mascot,
-                                      height: mascot,
-                                      decoration: const BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        gradient: RadialGradient(
-                                          colors: [
-                                            Color(0x55F97316),
-                                            Color(0x00F97316),
-                                          ],
-                                          stops: [0, 0.7],
-                                        ),
-                                      ),
+        final size = math
+            .min(c.maxHeight, c.maxWidth * 1.05)
+            .clamp(140.0, 420.0);
+        return Center(
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: awake),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeInOutCubic,
+                builder: (context, w, _) => AnimatedBuilder(
+                  animation: Listenable.merge([idle, intro, hop]),
+                  builder: (context, _) {
+                    final a = idle.value * 2 * math.pi;
+                    final rise = Curves.easeOutCubic.transform(intro.value);
+                    final jump = math.sin(hop.value * math.pi);
+                    // Спящий дышит медленно и низко, проснувшийся парит.
+                    final float = math.sin(a) * (2 + 4 * w);
+                    return Opacity(
+                      opacity: rise,
+                      child: Transform.translate(
+                        offset: Offset(0, float + (1 - rise) * 24 - jump * 16),
+                        child: SizedBox(
+                          width: size,
+                          height: size,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Opacity(
+                                opacity: w * (0.8 + 0.2 * math.sin(a)),
+                                child: Container(
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      colors: [
+                                        Color(0x66F97316),
+                                        Color(0x00F97316),
+                                      ],
+                                      stops: [0, 0.72],
                                     ),
                                   ),
                                 ),
-                                // Низ картинки мягко растворяется в фоне,
-                                // чтобы кролик не выглядел обрезанным.
-                                ShaderMask(
-                                  blendMode: BlendMode.dstIn,
-                                  shaderCallback: (r) => const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.white,
-                                      Colors.white,
-                                      Color(0x00FFFFFF),
-                                    ],
-                                    stops: [0, 0.74, 0.98],
-                                  ).createShader(r),
+                              ),
+                              ShaderMask(
+                                blendMode: BlendMode.dstIn,
+                                shaderCallback: (r) => const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.white,
+                                    Colors.white,
+                                    Color(0x00FFFFFF),
+                                  ],
+                                  stops: [0, 0.76, 0.97],
+                                ).createShader(r),
+                                child: Opacity(
+                                  opacity: 0.3 + 0.7 * w,
                                   child: ColorFiltered(
                                     colorFilter: ColorFilter.matrix(
-                                      _saturation(sat),
+                                      _matrix(w, 0.7 + 0.3 * w),
                                     ),
                                     child: Image.asset(
                                       'assets/bunny_hoodie.webp',
-                                      width: mascot,
-                                      height: mascot,
+                                      width: size * 0.82,
+                                      height: size * 0.82,
                                       filterQuality: FilterQuality.medium,
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
+                    );
+                  },
+                ),
               ),
             ),
-          ],
+          ),
         );
       },
     );
   }
 }
 
-/// Одна строка состояния.
+/// Крупный пиксельный статус и строка под ним.
 class _StatusLine extends StatelessWidget {
   final VpnState state;
-  final String timer;
-  final String? error;
-  const _StatusLine({required this.state, required this.timer, this.error});
+  final String detail;
+  const _StatusLine({required this.state, required this.detail});
 
   @override
   Widget build(BuildContext context) {
-    if (state == VpnState.error) {
-      return Text(
-        error ?? 'Не получилось подключиться',
-        textAlign: TextAlign.center,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 14, height: 20 / 14, color: bad),
-      );
-    }
-    final (text, dot) = switch (state) {
-      VpnState.connected => ('Защищено $timer', hood),
-      VpnState.connecting => ('Подключаемся', hood),
-      _ => ('Отключено', muted),
+    final (word, color) = switch (state) {
+      VpnState.connected => ('Защищён', hood),
+      VpnState.connecting => ('Просыпается', ink),
+      VpnState.error => ('Не вышло', bad),
+      VpnState.disconnected => ('Спит', muted),
     };
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Column(
       children: [
-        Container(width: 6, height: 6, color: dot),
-        const SizedBox(width: 8),
         Text(
-          text,
+          word.toUpperCase(),
           style: TextStyle(
-            fontSize: 15,
-            height: 20 / 15,
-            fontWeight: FontWeight.w500,
-            color: state == VpnState.connected ? ink : muted,
-            fontFeatures: const [FontFeature.tabularFigures()],
+            fontFamily: pixel,
+            fontSize: 24,
+            height: 1.2,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          detail,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            height: 20 / 14,
+            color: muted,
+            fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -1197,7 +1130,7 @@ class _PixelBar extends StatelessWidget {
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeOut,
       decoration: BoxDecoration(
-        color: dark ? ink : hood,
+        color: dark ? btnDark : hood,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Material(
@@ -1205,7 +1138,7 @@ class _PixelBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          hoverColor: dark ? const Color(0xFF2A262C) : hoodHover,
+          hoverColor: dark ? const Color(0xFF353038) : hoodHover,
           onTap: onTap,
           child: SizedBox(
             height: 56,
@@ -1226,7 +1159,7 @@ class _PixelBar extends StatelessWidget {
                     fontFamily: pixel,
                     fontSize: 13,
                     height: 1.2,
-                    color: dark ? Colors.white : onHood,
+                    color: dark ? ink : onHood,
                   ),
                 ),
               ),
