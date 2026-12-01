@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/services.dart';
@@ -145,6 +146,9 @@ class _HomePageState extends State<HomePage>
     return AppExitResponse.exit;
   }
 
+  /// Для записи анимации дизайна в тестах.
+  void debugDemo(String mode) => setState(() => _demo(mode));
+
   void _demo(String mode) {
     if (mode == 'fresh') return;
     if (mode == 'code-error') {
@@ -179,6 +183,10 @@ class _HomePageState extends State<HomePage>
       case 'error':
         state = VpnState.error;
         error = 'Сервер не отвечает. Проверьте интернет.';
+      default:
+        state = VpnState.disconnected;
+        ip = null;
+        connectedAt = null;
     }
   }
 
@@ -520,17 +528,61 @@ class _HomePageState extends State<HomePage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(alignment: Alignment.centerRight, child: _menu()),
+              // Шапка как на сайте: иконка с кроликом, название, меню
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      'assets/baton_icon.png',
+                      width: 32,
+                      height: 32,
+                      filterQuality: FilterQuality.medium,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Text(
+                    brandName,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: ink,
+                    ),
+                  ),
+                  const Spacer(),
+                  _menu(),
+                ],
+              ),
+              const SizedBox(height: 20),
               // Как на сайте: огромное пиксельное BATON, кролик поверх.
               Expanded(
                 child: _Hero(
                   on: on,
                   connecting: connecting || busyAccount,
-                  pulse: pulse,
                   onTap: code ? () {} : _toggle,
                 ),
               ),
-              if (code) ..._codeView() else ..._mainView(),
+              // Плавная смена экрана «ввод кода» -> «кнопка».
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 450),
+                switchInCurve: Curves.easeOutCubic,
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, 0.08),
+                      end: Offset.zero,
+                    ).animate(a),
+                    child: child,
+                  ),
+                ),
+                child: Column(
+                  key: ValueKey(code),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: code ? _codeView() : _mainView(),
+                ),
+              ),
             ],
           ),
         ),
@@ -548,9 +600,15 @@ class _HomePageState extends State<HomePage>
     final info = [
       if (state == VpnState.connected && ip != null) 'IP $ip' else server,
       if (account != null) account!.periodText,
-    ].where((s) => s.isNotEmpty).join('  ·  ');
+    ].where((s) => s.isNotEmpty).join(', ');
     return [
-      _StatusLine(state: state, timer: _timer, error: error),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        child: KeyedSubtree(
+          key: ValueKey(state),
+          child: _StatusLine(state: state, timer: _timer, error: error),
+        ),
+      ),
       const SizedBox(height: 16),
       _BigButton(state: state, onTap: _toggle),
       const SizedBox(height: 16),
@@ -558,7 +616,13 @@ class _HomePageState extends State<HomePage>
         onTap: canPick ? () => _pickServer(context) : null,
         child: MouseRegion(
           cursor: canPick ? SystemMouseCursors.click : MouseCursor.defer,
-          child: _Caption(info, align: TextAlign.center),
+          child: Text(
+            info,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, height: 20 / 14, color: muted),
+          ),
         ),
       ),
     ];
@@ -846,43 +910,54 @@ class _PixelPainter extends CustomPainter {
       old.color != color || old.rects != rects;
 }
 
-/// Подпись моноширинным капсом, как dt в панели «Мой IP».
-class _Caption extends StatelessWidget {
-  final String text;
-  final Color color;
-  final TextAlign? align;
-  const _Caption(this.text, {this.color = muted, this.align});
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text.toUpperCase(),
-    textAlign: align,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: TextStyle(
-      fontFamily: mono,
-      fontSize: 11,
-      height: 16 / 11,
-      fontWeight: FontWeight.w500,
-      letterSpacing: 0.9,
-      color: color,
-    ),
-  );
-}
-
 /// Герой как на сайте: «VPN», огромное пиксельное BATON и кролик в худи.
-/// Выключено: кролик бесцветный. Включено: цветной, с оранжевым свечением.
-class _Hero extends StatelessWidget {
+/// Выключено: кролик бесцветный. Включено: плавно загорается цветом,
+/// за ним «дышит» оранжевое свечение. Кролик всё время слегка покачивается,
+/// буквы BATON при запуске выпадают по очереди.
+class _Hero extends StatefulWidget {
   final bool on;
   final bool connecting;
-  final AnimationController pulse;
   final VoidCallback onTap;
   const _Hero({
     required this.on,
     required this.connecting,
-    required this.pulse,
     required this.onTap,
   });
+
+  @override
+  State<_Hero> createState() => _HeroState();
+}
+
+class _HeroState extends State<_Hero> with TickerProviderStateMixin {
+  // Медленное «дыхание» кролика и свечения.
+  late final idle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3200),
+  )..repeat();
+  // Появление при запуске.
+  late final intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..forward();
+  // Короткий «прыжок» кролика при нажатии.
+  late final hop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+
+  @override
+  void didUpdateWidget(_Hero old) {
+    super.didUpdateWidget(old);
+    if (widget.on && !old.on) hop.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    idle.dispose();
+    intro.dispose();
+    hop.dispose();
+    super.dispose();
+  }
 
   static List<double> _saturation(double s) {
     const r = 0.2126, g = 0.7152, b = 0.0722;
@@ -895,21 +970,68 @@ class _Hero extends StatelessWidget {
     ];
   }
 
+  Widget _word(double size) {
+    const letters = 'BATON';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < letters.length; i++)
+          AnimatedBuilder(
+            animation: intro,
+            builder: (context, child) {
+              // Каждая буква падает сверху со своей задержкой.
+              final t = Curves.easeOutBack.transform(
+                ((intro.value - i * 0.09) / 0.55).clamp(0.0, 1.0),
+              );
+              return Opacity(
+                opacity: t.clamp(0.0, 1.0),
+                child: Transform.translate(
+                  offset: Offset(0, (1 - t) * -size * 0.5),
+                  child: child,
+                ),
+              );
+            },
+            child: SizedBox(
+              width: size * 0.96,
+              child: Text(
+                letters[i],
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: pixel,
+                  fontSize: size,
+                  height: 1,
+                  color: ink,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final target = widget.on ? 1.0 : (widget.connecting ? 0.5 : 0.0);
     return LayoutBuilder(
       builder: (context, c) {
         final w = c.maxWidth;
         final word = (w / 5.1).clamp(40.0, 84.0); // 5 пиксельных букв
-        final mascot = (c.maxHeight - word * 0.3 - 30).clamp(120.0, 300.0);
+        final mascot = math
+            .min(c.maxHeight - word * 0.3 - 30, w * 0.95)
+            .clamp(120.0, 380.0);
         return Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(
-              width: word * 5,
-              child: const Text(
-                'VPN',
-                style: TextStyle(fontFamily: pixel, fontSize: 11, color: ink),
+              width: word * 4.8,
+              child: FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: intro,
+                  curve: const Interval(0.5, 1),
+                ),
+                child: const Text(
+                  'VPN',
+                  style: TextStyle(fontFamily: pixel, fontSize: 11, color: ink),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -919,59 +1041,81 @@ class _Hero extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 clipBehavior: Clip.none,
                 children: [
-                  Text(
-                    'BATON',
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontFamily: pixel,
-                      fontSize: word,
-                      height: 1,
-                      letterSpacing: -word * 0.04,
-                      color: ink,
-                    ),
-                  ),
+                  _word(word),
                   Positioned(
                     top: word * 0.3,
                     child: GestureDetector(
-                      onTap: onTap,
+                      onTap: widget.onTap,
                       child: MouseRegion(
                         cursor: SystemMouseCursors.click,
                         child: AnimatedBuilder(
-                          animation: pulse,
-                          builder: (context, _) {
-                            // Во время подключения кролик «загорается».
-                            final sat = on
-                                ? 1.0
-                                : connecting
-                                ? 0.35 + 0.5 * pulse.value
-                                : 0.0;
-                            return Stack(
+                          animation: Listenable.merge([idle, intro, hop]),
+                          builder: (context, child) {
+                            final a = idle.value * 2 * math.pi;
+                            final rise = Curves.easeOutCubic.transform(
+                              ((intro.value - 0.25) / 0.75).clamp(0.0, 1.0),
+                            );
+                            final jump = math.sin(hop.value * math.pi);
+                            return Transform.translate(
+                              offset: Offset(
+                                0,
+                                math.sin(a) * 4 + (1 - rise) * 40 - jump * 14,
+                              ),
+                              child: Opacity(opacity: rise, child: child),
+                            );
+                          },
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(end: target),
+                            duration: const Duration(milliseconds: 700),
+                            curve: Curves.easeOut,
+                            builder: (context, sat, _) => Stack(
                               alignment: Alignment.center,
                               children: [
-                                AnimatedOpacity(
-                                  duration: const Duration(milliseconds: 500),
-                                  opacity: on ? 1 : 0,
-                                  child: Container(
-                                    width: mascot,
-                                    height: mascot,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: RadialGradient(
-                                        colors: [
-                                          Color(0x4DF97316),
-                                          Color(0x00F97316),
-                                        ],
-                                        stops: [0, 0.7],
+                                // Свечение «дышит», когда включено.
+                                AnimatedBuilder(
+                                  animation: idle,
+                                  builder: (context, _) => Opacity(
+                                    opacity:
+                                        sat *
+                                        (0.75 +
+                                            0.25 *
+                                                math.sin(
+                                                  idle.value * 2 * math.pi,
+                                                )),
+                                    child: Container(
+                                      width: mascot,
+                                      height: mascot,
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: RadialGradient(
+                                          colors: [
+                                            Color(0x55F97316),
+                                            Color(0x00F97316),
+                                          ],
+                                          stops: [0, 0.7],
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                                ColorFiltered(
-                                  colorFilter: ColorFilter.matrix(
-                                    _saturation(sat),
-                                  ),
-                                  child: Opacity(
-                                    opacity: on || connecting ? 1 : 0.85,
+                                // Низ картинки мягко растворяется в фоне,
+                                // чтобы кролик не выглядел обрезанным.
+                                ShaderMask(
+                                  blendMode: BlendMode.dstIn,
+                                  shaderCallback: (r) => const LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.white,
+                                      Colors.white,
+                                      Color(0x00FFFFFF),
+                                    ],
+                                    stops: [0, 0.74, 0.98],
+                                  ).createShader(r),
+                                  child: ColorFiltered(
+                                    colorFilter: ColorFilter.matrix(
+                                      _saturation(sat),
+                                    ),
                                     child: Image.asset(
                                       'assets/bunny_hoodie.webp',
                                       width: mascot,
@@ -981,8 +1125,8 @@ class _Hero extends StatelessWidget {
                                   ),
                                 ),
                               ],
-                            );
-                          },
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -997,7 +1141,7 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// Одна строка состояния моноширинным капсом.
+/// Одна строка состояния.
 class _StatusLine extends StatelessWidget {
   final VpnState state;
   final String timer;
@@ -1016,7 +1160,7 @@ class _StatusLine extends StatelessWidget {
       );
     }
     final (text, dot) = switch (state) {
-      VpnState.connected => ('Защищено · $timer', hood),
+      VpnState.connected => ('Защищено $timer', hood),
       VpnState.connecting => ('Подключаемся', hood),
       _ => ('Отключено', muted),
     };
@@ -1025,7 +1169,16 @@ class _StatusLine extends StatelessWidget {
       children: [
         Container(width: 6, height: 6, color: dot),
         const SizedBox(width: 8),
-        _Caption(text, color: state == VpnState.connected ? ink : muted),
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: 15,
+            height: 20 / 15,
+            fontWeight: FontWeight.w500,
+            color: state == VpnState.connected ? ink : muted,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
       ],
     );
   }
@@ -1040,23 +1193,42 @@ class _PixelBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: dark ? ink : hood,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+      decoration: BoxDecoration(
+        color: dark ? ink : hood,
         borderRadius: BorderRadius.circular(8),
-        hoverColor: dark ? const Color(0xFF2A262C) : hoodHover,
-        onTap: onTap,
-        child: SizedBox(
-          height: 56,
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: pixel,
-                fontSize: 13,
-                height: 1.2,
-                color: dark ? Colors.white : onHood,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: dark ? const Color(0xFF2A262C) : hoodHover,
+          onTap: onTap,
+          child: SizedBox(
+            height: 56,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: ScaleTransition(
+                    scale: Tween(begin: 0.92, end: 1.0).animate(a),
+                    child: child,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  key: ValueKey(label),
+                  style: TextStyle(
+                    fontFamily: pixel,
+                    fontSize: 13,
+                    height: 1.2,
+                    color: dark ? Colors.white : onHood,
+                  ),
+                ),
               ),
             ),
           ),

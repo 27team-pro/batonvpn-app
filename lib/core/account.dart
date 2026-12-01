@@ -62,14 +62,31 @@ class Account {
 
   bool get isActiveNow => active && expiresAt.isAfter(DateTime.now());
 
-  /// «Доступ до 28.02.2027» / «Осталось 2 дн.» / «Доступ закончился»
+  static const _months = [
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
+  ];
+
+  /// «до 28 февраля» / «осталось 2 дн.» / «доступ закончился»
   String get periodText {
     final left = expiresAt.difference(DateTime.now());
-    if (left.isNegative || !active) return 'Доступ закончился';
-    if (left.inHours < 24) return 'Осталось ${left.inHours} ч';
-    if (left.inDays < 7) return 'Осталось ${(left.inHours / 24).round()} дн.';
-    String two(int n) => n.toString().padLeft(2, '0');
-    return 'Доступ до ${two(expiresAt.day)}.${two(expiresAt.month)}.${expiresAt.year}';
+    if (left.isNegative || !active) return 'доступ закончился';
+    if (left.inHours < 24) return 'осталось ${left.inHours} ч';
+    if (left.inDays < 7) return 'осталось ${(left.inHours / 24).round()} дн.';
+    final year = expiresAt.year == DateTime.now().year
+        ? ''
+        : ' ${expiresAt.year}';
+    return 'до ${expiresAt.day} ${_months[expiresAt.month - 1]}$year';
   }
 }
 
