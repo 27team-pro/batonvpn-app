@@ -62,21 +62,25 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - assets/logo_square.png
-    - assets/bunny.png
-    - assets/logo_lav.png
+    - assets/baton_icon.png
+    - assets/bunny_hoodie.webp
+    - assets/baton_lock.webp
+    - assets/wordmark.png
   fonts:
-    - family: Inter
+    - family: Geist
       fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-Medium.ttf
+        - asset: assets/fonts/Geist-Regular.ttf
+        - asset: assets/fonts/Geist-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
+        - asset: assets/fonts/Geist-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Inter-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/Inter-ExtraBold.ttf
-          weight: 800
+    - family: GeistMono
+      fonts:
+        - asset: assets/fonts/GeistMono-Medium.ttf
+          weight: 500
+    - family: Tiny5
+      fonts:
+        - asset: assets/fonts/Tiny5-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
