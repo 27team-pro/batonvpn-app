@@ -19,6 +19,8 @@ const brandName = 'БатонVPN';
 const bg = Color(0xFFF3F2F0);
 const surface = Color(0xFFFFFFFF);
 const line = Color(0xFFE1DFDB);
+// Обводка плиток: тонкая и светлая, без теней.
+const tileLine = Color(0xFFE6E3DE);
 const ink = Color(0xFF141216);
 const muted = Color(0xFF6F6A72);
 const dim = Color(0xFF8C868F);
@@ -453,15 +455,15 @@ class _HomePageState extends State<HomePage>
                 filled: true,
                 fillColor: bg,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(14),
                   borderSide: const BorderSide(color: line),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(14),
                   borderSide: const BorderSide(color: line),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(14),
                   borderSide: const BorderSide(color: ink),
                 ),
               ),
@@ -473,7 +475,7 @@ class _HomePageState extends State<HomePage>
                 side: const BorderSide(color: ink),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               onPressed: () async {
@@ -490,7 +492,7 @@ class _HomePageState extends State<HomePage>
                 foregroundColor: onHood,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               onPressed: () {
@@ -499,7 +501,7 @@ class _HomePageState extends State<HomePage>
               },
               child: const Text(
                 'Сохранить',
-                style: TextStyle(fontFamily: pixel, fontSize: 24),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -703,7 +705,7 @@ class _HomePageState extends State<HomePage>
         Expanded(
           child: _StatusTile(
             state: VpnState.disconnected,
-            word: expired ? 'Пауза' : 'Привет',
+            word: expired ? 'Пауза' : 'Спит',
             onTap: null,
           ),
         ),
@@ -749,11 +751,11 @@ class _HomePageState extends State<HomePage>
             fillColor: surface,
             contentPadding: const EdgeInsets.symmetric(vertical: 18),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(color: codeError != null ? bad : line),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(color: codeError != null ? bad : ink),
             ),
           ),
@@ -827,7 +829,7 @@ class _HomePageState extends State<HomePage>
   Widget _menu() => PopupMenuButton<String>(
     tooltip: 'Меню',
     color: surface,
-    elevation: 6,
+    elevation: 0,
     shadowColor: const Color(0x22141216),
     offset: const Offset(0, 48),
     shape: RoundedRectangleBorder(
@@ -1000,13 +1002,13 @@ class _PixelBar extends StatelessWidget {
       curve: Curves.easeOut,
       decoration: BoxDecoration(
         color: hood,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
           hoverColor: hoodHover,
           onTap: onTap,
           child: SizedBox(
@@ -1024,10 +1026,11 @@ class _PixelBar extends StatelessWidget {
                 child: Text(
                   label,
                   key: ValueKey(label),
-                  style: TextStyle(
-                    fontFamily: pixel,
-                    fontSize: 24,
+                  style: const TextStyle(
+                    fontFamily: sans,
+                    fontSize: 16,
                     height: 1,
+                    fontWeight: FontWeight.w600,
                     color: onHood,
                   ),
                 ),
@@ -1055,8 +1058,8 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: surface,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(26),
-      side: const BorderSide(color: line),
+      borderRadius: BorderRadius.circular(20),
+      side: const BorderSide(color: tileLine),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -1175,8 +1178,8 @@ class _StatusTileState extends State<_StatusTile>
         return Material(
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(26),
-            side: BorderSide(color: line.withValues(alpha: 1 - w)),
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: tileLine.withValues(alpha: 1 - w)),
           ),
           color: surface,
           child: Ink(
@@ -1309,14 +1312,7 @@ class _StatusDot extends StatelessWidget {
       duration: const Duration(milliseconds: 300),
       width: 8,
       height: 8,
-      decoration: BoxDecoration(
-        color: c,
-        shape: BoxShape.circle,
-        boxShadow: [
-          if (state == VpnState.connected)
-            BoxShadow(color: c.withValues(alpha: 0.35), spreadRadius: 4),
-        ],
-      ),
+      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
     );
   }
 }
@@ -1356,13 +1352,7 @@ class _BentoSwitch extends StatelessWidget {
               decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x26000000),
-                    blurRadius: 10,
-                    offset: Offset(0, 4),
-                  ),
-                ],
+                border: Border.fromBorderSide(BorderSide(color: tileLine)),
               ),
               child: Center(
                 child: busy
