@@ -100,7 +100,7 @@ html.nointro .intro{display:none}
 html.nobar{--bar:0px}
 html.nobar .bar{display:none}
 .hdr{display:flex;align-items:center;justify-content:space-between;padding:clamp(14px,2.1vw,30px) var(--pad);position:relative;z-index:2}
-.hdr::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 40px);z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+.hdr::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 70px);z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(#000 0%,rgba(0,0,0,.8) 35%,rgba(0,0,0,.35) 70%,transparent);mask:linear-gradient(#000 0%,rgba(0,0,0,.8) 35%,rgba(0,0,0,.35) 70%,transparent)}
 .logo{position:relative;display:block;height:clamp(28px,2.9vw,46px)}
 .logo img{height:100%;width:auto;transition:opacity .3s}
 .logo .ld{position:absolute;left:0;top:0;opacity:0}
@@ -140,7 +140,7 @@ html.nobar .bar{display:none}
 .scene.off .stk{opacity:0;transform:translateY(40vh) scale(.6) rotate(-20deg)}
 .scene.off .stk:nth-child(2n){transform:translateY(-40vh) scale(.6) rotate(20deg)}
 .stk:nth-child(2){transition-delay:.04s}.stk:nth-child(3){transition-delay:.08s}.stk:nth-child(4){transition-delay:.12s}.stk:nth-child(5){transition-delay:.16s}.stk:nth-child(6){transition-delay:.2s}.stk:nth-child(7){transition-delay:.24s}
-.baton{position:fixed;left:50%;top:54%;height:92vh;width:60vh;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
+.baton{position:fixed;left:50%;top:58%;height:102vh;width:67vh;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
 .baton .b{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transform:scale(.85) translateY(6%);transition:opacity .35s,transform .6s var(--spring)}
 html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;transform:none}
 .baton .in{position:absolute;inset:0;transform-origin:50% 55%}
@@ -152,7 +152,7 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 .stk.near{filter:blur(5px);z-index:4}
 .baton .b{filter:drop-shadow(0 3vh 4vh rgba(40,80,140,.28)) saturate(.88)}
 .cta-hero{position:fixed;left:0;right:0;bottom:clamp(22px,4.5vh,56px);display:flex;justify-content:center;z-index:2}
-.cta-hero::before{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * clamp(22px,4.5vh,56px));height:26vh;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(to top,#000 45%,transparent);mask:linear-gradient(to top,#000 45%,transparent);background:linear-gradient(to top,rgba(120,150,230,.22),rgba(120,150,230,0))}
+.cta-hero::before{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * clamp(22px,4.5vh,56px));height:34vh;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask:linear-gradient(to top,#000 0%,rgba(0,0,0,.85) 25%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.12) 80%,transparent);mask:linear-gradient(to top,#000 0%,rgba(0,0,0,.85) 25%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.12) 80%,transparent);background:linear-gradient(to top,rgba(255,255,255,.18),rgba(255,255,255,0) 70%)}
 .glass{display:flex;align-items:center;gap:18px;padding:10px 26px 10px 10px;border-radius:999px;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--ink);box-shadow:0 16px 40px rgba(40,80,140,.16),inset 0 1px 0 rgba(255,255,255,.8);font-size:var(--fs-h5)}
 .glass .go-btn{display:block;background:var(--ink);color:#fff;border-radius:999px;padding:0 clamp(22px,2.2vw,34px);line-height:clamp(48px,4.4vw,64px);font-size:inherit;transition:transform .3s var(--spring)}
 .glass:hover .go-btn{transform:scale(1.04)}
@@ -434,10 +434,8 @@ d.dataset.theme="mac";})();
     <h1 class="sr">БатонVPN: VPN для Mac и Windows в одну кнопку. 90 дней бесплатно, без регистрации</h1>
     <div class="glow" aria-hidden="true"></div>
     <div class="scene" data-scene="mac" aria-hidden="true">
-      <div class="stk mid" style="right:9vw;top:19vh;width:16vw"><img data-sp="0.35" src="/img/mana/v/i-cloudlock.webp" alt=""></div>
-      <div class="stk mid sh" style="left:17vw;top:24vh;width:20vw"><img data-sp="0.6" src="/img/mana/v/i-shield.webp" alt=""></div>
-      <div class="stk mid" style="right:16vw;top:41vh;width:13vw"><img data-sp="0.8" src="/img/mana/v/i-plane.webp" alt=""></div>
-      <div class="stk far" style="right:4vw;top:52vh;width:6vw"><img data-sp="0.3" src="/img/mana/v/i-cube.webp" alt=""></div>
+      <div class="stk mid sh" style="left:14vw;top:21vh;width:20vw"><img data-sp="0.6" src="/img/mana/v/i-shield.webp" alt=""></div>
+      <div class="stk mid" style="right:13vw;top:23vh;width:15vw"><img data-sp="0.8" src="/img/mana/v/i-plane.webp" alt=""></div>
     </div>
   </div>
   <div class="baton" id="baton" aria-hidden="true"><div class="in">
