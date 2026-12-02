@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show AppExitResponse;
+import 'dart:ui' show AppExitResponse, ImageFilter;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -530,55 +530,60 @@ class _HomePageState extends State<HomePage>
     final code = needsCode;
     return Scaffold(
       backgroundColor: bg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Шапка: логотип-надпись «Батон VPN» и аватарка-меню.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 4, 4, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Image.asset(
-                          'assets/wordmark.png',
-                          height: 38,
-                          semanticLabel: 'Батон VPN',
+      body: Stack(
+        children: [
+          const Positioned.fill(child: _GlassBlobs()),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Шапка: логотип-надпись «Батон VPN» и аватарка-меню.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 4, 4, 0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Image.asset(
+                              'assets/wordmark.png',
+                              height: 38,
+                              semanticLabel: 'Батон VPN',
+                            ),
+                          ),
+                        ),
+                        _menu(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 450),
+                      switchInCurve: Curves.easeOutCubic,
+                      transitionBuilder: (child, a) => FadeTransition(
+                        opacity: a,
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: const Offset(0, 0.04),
+                            end: Offset.zero,
+                          ).animate(a),
+                          child: child,
                         ),
                       ),
-                    ),
-                    _menu(),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 450),
-                  switchInCurve: Curves.easeOutCubic,
-                  transitionBuilder: (child, a) => FadeTransition(
-                    opacity: a,
-                    child: SlideTransition(
-                      position: Tween(
-                        begin: const Offset(0, 0.04),
-                        end: Offset.zero,
-                      ).animate(a),
-                      child: child,
+                      child: KeyedSubtree(
+                        key: ValueKey(code),
+                        child: code ? _codeView() : _mainView(),
+                      ),
                     ),
                   ),
-                  child: KeyedSubtree(
-                    key: ValueKey(code),
-                    child: code ? _codeView() : _mainView(),
-                  ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1119,16 +1124,68 @@ class _Tile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: surface,
-    shape: RoundedRectangleBorder(
+  Widget build(BuildContext context) => Container(
+    // Снаружи едва заметная тёмная линия, внутри белая: край стекла.
+    foregroundDecoration: BoxDecoration(
       borderRadius: BorderRadius.circular(20),
-      side: const BorderSide(color: tileLine),
+      border: Border.all(color: ink.withValues(alpha: 0.06)),
     ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(padding: padding, child: child),
+    padding: const EdgeInsets.all(1),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(19),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.66),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(19),
+            side: BorderSide(color: Colors.white.withValues(alpha: 0.9)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Размытые цветные пятна на фоне, сквозь них просвечивают стеклянные плитки.
+class _GlassBlobs extends StatelessWidget {
+  const _GlassBlobs();
+
+  static Widget _blob(double w, double h, Color c) => ImageFiltered(
+    imageFilter: ImageFilter.blur(sigmaX: 50, sigmaY: 50),
+    child: Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          right: -90,
+          top: 300,
+          child: _blob(260, 260, hood.withValues(alpha: 0.42)),
+        ),
+        Positioned(
+          left: -80,
+          bottom: 40,
+          child: _blob(240, 200, const Color(0x59FDA05A)),
+        ),
+        Positioned(
+          right: -40,
+          bottom: -40,
+          child: _blob(200, 160, const Color(0x1FD12A76)),
+        ),
+      ],
     ),
   );
 }
@@ -1251,7 +1308,13 @@ class _StatusTileState extends State<_StatusTile>
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: tileLine.withValues(alpha: 1 - w)),
+            side: BorderSide(
+              color: Color.lerp(
+                tileLine,
+                Colors.white.withValues(alpha: 0.5),
+                w,
+              )!,
+            ),
           ),
           color: surface,
           child: Ink(
@@ -1414,6 +1477,17 @@ class _BentoSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const width = 112.0, height = 58.0, knob = 48.0;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(99),
+      child: BackdropFilter(
+        // Матовое стекло на оранжевой плитке.
+        filter: ImageFilter.blur(sigmaX: 12 * w, sigmaY: 12 * w),
+        child: _switchBody(width, height, knob),
+      ),
+    );
+  }
+
+  Widget _switchBody(double width, double height, double knob) {
     return Container(
       width: width,
       height: height,
@@ -1421,10 +1495,10 @@ class _BentoSwitch extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
         color: Color.lerp(
           const Color(0xFFECEAE6),
-          Colors.white.withValues(alpha: 0.28),
+          Colors.white.withValues(alpha: 0.18),
           w,
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.35 * w)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.6 * w)),
       ),
       child: Stack(
         children: [
@@ -1818,7 +1892,7 @@ class _AccessTile extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 builder: (_, v, _) => LinearProgressIndicator(
                   value: v,
-                  backgroundColor: const Color(0xFFEFEDEA),
+                  backgroundColor: ink.withValues(alpha: 0.06),
                   color: hood,
                 ),
               ),
