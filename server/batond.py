@@ -13,7 +13,6 @@ Master обычно запускается вместе с node на перво�
 Настройки — в /etc/batonvpn/batond.env (см. install.sh).
 """
 import base64
-import hashlib
 import hmac
 import json
 import os
@@ -38,12 +37,6 @@ NODE_TOKEN = ENV("BATON_NODE_TOKEN", "")
 TRIAL_DAYS = float(ENV("BATON_TRIAL_DAYS", "90"))
 PAY_URL = ENV("BATON_PAY_URL", "")
 SUPPORT_URL = ENV("BATON_SUPPORT_URL", "")
-# Бонусные коды: в репозитории лежат только их хеши (server/codes.json).
-CODES_URL = ENV(
-    "BATON_CODES_URL",
-    "https://raw.githubusercontent.com/27team-pro/batonvpn-app/main/server/codes.json",
-)
-CODES_PATH = ENV("BATON_CODES", "/etc/batonvpn/codes.json")
 
 MASTER_URL = ENV("BATON_MASTER_URL", "http://127.0.0.1:8080")
 XRAY_CONFIG = ENV("BATON_XRAY_CONFIG", "/usr/local/etc/xray/config.json")
@@ -95,12 +88,6 @@ def db_init():
             trial_used  INTEGER NOT NULL DEFAULT 1,
             note        TEXT,
             blocked     INTEGER NOT NULL DEFAULT 0
-        );
-        CREATE TABLE IF NOT EXISTS code_uses (
-            hash        TEXT NOT NULL,
-            account_id  INTEGER NOT NULL,
-            created_at  REAL NOT NULL,
-            UNIQUE(hash, account_id)
         );
         CREATE TABLE IF NOT EXISTS payments (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -183,79 +170,12 @@ def account_view(acc) -> dict:
     }
 
 
-# ---------------------------------------------------------------- бонусные коды
-
-_codes = {"at": 0.0, "items": {}}
-
-
-def code_hash(code: str) -> str:
-    """Медленный хеш: по хешам из публичного репозитория коды не подобрать."""
-    norm = "".join(ch for ch in str(code).upper() if ch.isalnum())
-    return hashlib.pbkdf2_hmac("sha256", norm.encode(), b"batonvpn-code-v1", 200_000).hex()
-
-
-def load_codes() -> dict:
-    """{hash: {days, uses, note}} из GitHub (раз в 5 минут) или из файла."""
-    if now() - _codes["at"] < 300 and _codes["items"]:
-        return _codes["items"]
-    data = None
-    if CODES_URL:
-        try:
-            with urllib.request.urlopen(CODES_URL + "?t=" + str(int(now())), timeout=10) as r:
-                data = json.loads(r.read())
-            os.makedirs(os.path.dirname(CODES_PATH), exist_ok=True)
-            with open(CODES_PATH, "w") as f:
-                json.dump(data, f)
-        except Exception as e:  # noqa
-            log("codes fetch failed", repr(e))
-    if data is None:
-        try:
-            with open(CODES_PATH) as f:
-                data = json.load(f)
-        except Exception:
-            data = []
-    _codes["items"] = {c["hash"]: c for c in data if c.get("hash")}
-    _codes["at"] = now()
-    return _codes["items"]
-
-
-class CodeError(Exception):
-    pass
-
-
-def check_code(code: str):
-    if not str(code or "").strip():
-        raise CodeError("code_required")
-    h = code_hash(code)
-    c = load_codes().get(h)
-    if not c:
-        raise CodeError("code_invalid")
-    used = q("SELECT COUNT(*) c FROM code_uses WHERE hash=?", (h,), one=True)["c"]
-    if used >= int(c.get("uses", 1)):
-        raise CodeError("code_used")
-    return h, c
-
-
-def redeem(acc, h: str, c: dict):
-    if q("SELECT 1 FROM code_uses WHERE hash=? AND account_id=?", (h, acc["id"]), one=True):
-        raise CodeError("code_used")
-    q("INSERT INTO code_uses(hash, account_id, created_at) VALUES (?,?,?)", (h, acc["id"], now()))
-    return extend(acc["id"], float(c.get("days", 90)), "", "code:" + str(c.get("note", "")))
-
-
-def register(device_id: str, platform: str, code: str = ""):
+def register(device_id: str, platform: str):
     device_id = (device_id or "").strip()[:128]
-    acc = None
     if device_id:
         acc = q("SELECT * FROM accounts WHERE device_id=?", (device_id,), one=True)
-    # Без кода: только вернуть уже существующий аккаунт этого компьютера.
-    if not str(code or "").strip():
         if acc:
             return acc, False
-        raise CodeError("code_required")
-    h, c = check_code(code)
-    if acc:
-        return redeem(acc, h, c), False
     token = secrets.token_urlsafe(24)
     q(
         "INSERT INTO accounts(token, uuid, device_id, platform, created_at, expires_at)"
@@ -266,11 +186,10 @@ def register(device_id: str, platform: str, code: str = ""):
             device_id or None,
             (platform or "")[:32],
             now(),
-            now(),
+            now() + TRIAL_DAYS * 86400,
         ),
     )
-    acc = q("SELECT * FROM accounts WHERE token=?", (token,), one=True)
-    return redeem(acc, h, c), True
+    return q("SELECT * FROM accounts WHERE token=?", (token,), one=True), True
 
 
 def extend(acc_id: int, days: float, amount="", source="admin"):
@@ -376,24 +295,9 @@ class Api(BaseHTTPRequestHandler):
         body = self._json()
         try:
             if path == "/api/v1/register":
-                try:
-                    acc, created = register(
-                        body.get("device_id", ""), body.get("platform", ""), body.get("code", "")
-                    )
-                except CodeError as e:
-                    return self._send(400, {"error": str(e)})
+                acc, created = register(body.get("device_id", ""), body.get("platform", ""))
                 if created:
                     log("new account", acc["id"], acc["platform"])
-                return self._send(200, account_view(acc))
-            if path == "/api/v1/redeem":
-                acc = q("SELECT * FROM accounts WHERE token=?", (self._bearer(),), one=True)
-                if not acc:
-                    return self._send(401, {"error": "unknown_token"})
-                try:
-                    acc = redeem(acc, *check_code(body.get("code", "")))
-                except CodeError as e:
-                    return self._send(400, {"error": str(e)})
-                log("code redeemed", acc["id"])
                 return self._send(200, account_view(acc))
             if path == "/admin/extend":
                 if not self._is(ADMIN_TOKEN):
