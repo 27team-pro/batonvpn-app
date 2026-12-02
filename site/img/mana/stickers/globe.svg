@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520">
+<style>
+@keyframes globe-bob{from{transform:translateY(-9px) rotate(-2deg)}to{transform:translateY(9px) rotate(2deg)}}@media (prefers-reduced-motion:no-preference){.globe-bob{transform-box:fill-box;transform-origin:50% 50%;animation:globe-bob 5.5s ease-in-out infinite alternate}}
+</style>
+<defs>
+<clipPath id="globe-clip"><path d="M260,76 A182,182 0 1 1 260,440 A182,182 0 1 1 260,76 Z"/></clipPath>
+<linearGradient id="globe-band" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="498" y2="0"><stop offset="0" stop-color="#FFB938"/><stop offset="1" stop-color="#FF6A13"/></linearGradient>
+</defs>
+<g class="globe-bob">
+<path fill="none" stroke="#E14E00" stroke-width="30" stroke-linecap="round" transform="rotate(-18 260 258)" d="M22,258 A238,66 0 0 1 498,258"/>
+<path fill="#A8C5F0" d="M260,76 A182,182 0 1 1 260,440 A182,182 0 1 1 260,76 Z"/>
+<g clip-path="url(#globe-clip)">
+<path fill="#2F7A4D" d="M110,150 C122.3,138 149,121.7 170,118 C191,114.3 221.7,118.3 236,128 C250.3,137.7 259,161.7 256,176 C253,190.3 228,198.7 218,214 C208,229.3 209,256.7 196,268 C183,279.3 156,287.3 140,282 C124,276.7 107.3,251.3 100,236 C92.7,220.7 94.3,204.3 96,190 C97.7,175.7 97.7,162 110,150 Z"/>
+<path fill="#9AD1A3" d="M300,104 C307.3,94.7 341,102.7 360,112 C379,121.3 401.3,142 414,160 C426.7,178 439,207 436,220 C433,233 410.3,239 396,238 C381.7,237 363.3,225.7 350,214 C336.7,202.3 324.3,186.3 316,168 C307.7,149.7 292.7,113.3 300,104 Z"/>
+<path fill="#2F7A4D" d="M270,268 C282.3,256 311,250.3 330,254 C349,257.7 376,273.7 384,290 C392,306.3 387,334.3 378,352 C369,369.7 346.7,391 330,396 C313.3,401 290.3,393.7 278,382 C265.7,370.3 257.3,345 256,326 C254.7,307 257.7,280 270,268 Z"/>
+<path fill="#9AD1A3" d="M132,330 C142.7,321 168.3,314.3 182,318 C195.7,321.7 211.7,338.7 214,352 C216.3,365.3 206.7,389.3 196,398 C185.3,406.7 163,408.3 150,404 C137,399.7 121,384.3 118,372 C115,359.7 121.3,339 132,330 Z"/>
+<path fill="none" stroke="#FFFFFF" stroke-width="6.2" stroke-linecap="round" stroke-dasharray="0.1 16" d="M226,214 C250,226 268,236 284,252"/>
+</g>
+<g transform="rotate(-18 260 258)">
+<path fill="none" stroke="url(#globe-band)" stroke-width="34" stroke-linecap="round" d="M498,258 A238,66 0 0 1 22,258"/>
+</g>
+</g>
+</svg>

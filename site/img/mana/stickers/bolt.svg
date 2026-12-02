@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 460">
+<style>
+@keyframes bolt-move{from{transform:translateY(-10px) rotate(-2deg)}to{transform:translateY(10px) rotate(2deg)}}
+@media (prefers-reduced-motion:no-preference){
+.bolt-move{transform-box:fill-box;transform-origin:50% 50%;animation:bolt-move 5s ease-in-out infinite alternate}
+}
+</style>
+<g class="bolt-move">
+<path fill="#FFB938" d="M170,22 L244,22 Q262,22 255.4,38.7 L200.9,176.6 Q198,184 206,184 L254,184 Q272,184 261.8,198.8 L104.5,427.9 Q92,446 97.7,424.7 L137.9,273.7 Q140,266 132,266 L70,266 Q52,266 58.7,249.3 L142.5,40.6 Q150,22 170,22 Z"/>
+<path fill="#FF6A13" d="M214,184 L254,184 Q272,184 261.8,198.8 L104.5,427.9 Q92,446 100.2,425.6 L173.8,243.6 Q176,238 179.1,232.8 L204.9,189.2 Q208,184 214,184 Z"/>
+</g>
+</svg>

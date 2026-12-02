@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480">
+<style>
+@keyframes badge-flower-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@media (prefers-reduced-motion:no-preference){.badge-flower-spin{transform-box:fill-box;transform-origin:50% 50%;animation:badge-flower-spin 22s linear infinite}}
+</style>
+<g class="badge-flower-spin">
+<path fill="#3A1934" d="M307,137.6 A68,68 0 1 1 369,245 A68,68 0 1 1 307,352.4 A68,68 0 1 1 183,352.4 A68,68 0 1 1 121,245 A68,68 0 1 1 183,137.6 A68,68 0 1 1 307,137.6 Z"/>
+<path fill="#FFC9A3" d="M296,126.6 A68,68 0 1 1 358,234 A68,68 0 1 1 296,341.4 A68,68 0 1 1 172,341.4 A68,68 0 1 1 110,234 A68,68 0 1 1 172,126.6 A68,68 0 1 1 296,126.6 Z"/>
+</g>
+</svg>

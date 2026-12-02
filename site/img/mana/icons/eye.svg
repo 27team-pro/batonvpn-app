@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+<style>
+#eye-open{transform-origin:120px 120px}
+#eye-lid{opacity:0}
+@media (prefers-reduced-motion: no-preference){
+#eye-open{animation:eye-blink 4s ease-in-out infinite}
+#eye-lid{animation:eye-lid 4s ease-in-out infinite}
+}
+@keyframes eye-blink{0%,58%{transform:scaleY(1);opacity:1}63%{opacity:1}64%{transform:scaleY(.1);opacity:0}72%{transform:scaleY(.1);opacity:0}73%{opacity:1}96%,100%{transform:scaleY(1);opacity:1}}
+@keyframes eye-lid{0%,62%{opacity:0}63%,73%{opacity:1}75%,100%{opacity:0}}
+</style>
+<g id="eye-open">
+<path d="M24 120Q120 0 216 120Q120 240 24 120Z" fill="#FF6A13" stroke="#FF6A13" stroke-width="14" stroke-linejoin="round"/>
+<circle cx="120" cy="120" r="40" fill="#FFF"/>
+<circle cx="120" cy="120" r="22" fill="#FF6A13"/>
+</g>
+<path id="eye-lid" d="M36 106Q120 170 204 106" fill="none" stroke="#FF6A13" stroke-width="26" stroke-linecap="round"/>
+</svg>

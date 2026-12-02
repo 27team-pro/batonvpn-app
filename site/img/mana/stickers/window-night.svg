@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 640">
+<style>
+@keyframes window-night-drift{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+.window-night-a,.window-night-b{transform-box:fill-box;transform-origin:50% 50%}
+@media (prefers-reduced-motion:no-preference){
+.window-night-a{animation:window-night-drift 7s ease-in-out infinite alternate}
+.window-night-b{animation:window-night-drift 9s ease-in-out infinite alternate-reverse}
+}
+</style>
+<defs>
+<clipPath id="window-night-ca"><path d="M206 330A18 18 0 0 1 205.4 294A36 36 0 0 1 245.8 248.5A52 52 0 0 1 344.9 244.3A38 38 0 0 1 388 282.1A24 24 0 0 1 386 330Z"/></clipPath>
+<clipPath id="window-night-cb"><path d="M34 552A26 26 0 0 1 32.4 500A44 44 0 0 1 78.3 450.1A70 70 0 0 1 212.5 446A48 48 0 0 1 261.9 496.3A28 28 0 0 1 258 552Z"/></clipPath>
+</defs>
+<ellipse cx="210" cy="320" rx="152" ry="294" transform="rotate(-3 210 320)" fill="#FF6A13"/>
+<path d="M150.9 72.8A84 84 0 1 0 249.9 202.1A11 11 0 0 0 237.8 184.9A64 64 0 0 1 164.5 88.9A11 11 0 0 0 150.9 72.8Z" fill="#FFB938"/>
+<g class="window-night-a" clip-path="url(#window-night-ca)">
+<rect x="186" y="208" width="226" height="90" fill="#FBF4E9"/>
+<rect x="186" y="296" width="226" height="36" fill="#FFC9A3"/>
+</g>
+<g class="window-night-b" clip-path="url(#window-night-cb)">
+<rect x="6" y="396" width="282" height="116" fill="#FBF4E9"/>
+<rect x="6" y="510" width="282" height="44" fill="#FFC9A3"/>
+</g>
+</svg>

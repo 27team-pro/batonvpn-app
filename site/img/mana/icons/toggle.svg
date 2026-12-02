@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+<style>
+@media (prefers-reduced-motion: no-preference){
+#toggle-knob{animation:toggle-slide 4s ease-in-out infinite}
+}
+@keyframes toggle-slide{0%,12%{transform:translateX(0)}38%,62%{transform:translateX(90px)}88%,100%{transform:translateX(0)}}
+</style>
+<rect x="20" y="65" width="200" height="110" rx="55" fill="#FF6A13"/>
+<circle id="toggle-knob" cx="75" cy="120" r="33" fill="#FFF"/>
+</svg>

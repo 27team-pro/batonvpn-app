@@ -1,0 +1,56 @@
+/* BatonVPN footer mini-game. Every selector is scoped under .bg-game. */
+.bg-game{position:relative;overflow:hidden;background:transparent;color:#1B1214;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;--bg-gy:74%;--bg-sh:46%;--bg-hx:50%;--bg-word:16.2vw}
+.bg-game *{box-sizing:border-box}
+
+/* layers */
+.bg-game .bg-sky,.bg-game .bg-items,.bg-game .bg-wordbox{position:absolute;inset:0;pointer-events:none}
+.bg-game .bg-sky{z-index:1}
+.bg-game .bg-cloud{position:absolute;left:0;top:0;display:block;height:auto;will-change:transform}
+.bg-game .bg-hill{position:absolute;left:0;top:0;z-index:1;pointer-events:none;will-change:transform;overflow:visible}
+.bg-game .bg-hill path{fill:none;stroke:#1B1214;stroke-width:1px;vector-effect:non-scaling-stroke}
+.bg-game .bg-ground{position:absolute;left:0;right:0;top:var(--bg-gy);height:0;border-top:1px solid #1B1214;z-index:2;pointer-events:none}
+.bg-game .bg-wordbox{z-index:3;display:flex;align-items:center;justify-content:center}
+.bg-game .bg-items{z-index:4}
+/* narrow roots: the word would hide behind the mascot, so it is centred in the sky above his ears */
+.bg-game.is-narrow .bg-wordbox{bottom:auto;height:calc(var(--bg-gy) - var(--bg-sh) * .82)}
+.bg-game .bg-item{position:absolute;left:0;top:0;display:block;will-change:transform}
+
+/* giant flash word */
+.bg-game .bg-word{margin:0;font-weight:300;text-transform:uppercase;font-size:var(--bg-word);line-height:.85;letter-spacing:-.01em;color:#1B1214;white-space:nowrap}
+.bg-game .bg-word span{display:inline-block;opacity:0;transform-origin:50% 60%;animation:bg-letter 1150ms linear both}
+@keyframes bg-letter{
+  0%{opacity:0;transform:scale(.8);color:var(--bg-c);animation-timing-function:cubic-bezier(.2,.9,.3,1.25)}
+  12%{opacity:1;transform:scale(1);color:var(--bg-c)}
+  21.6%{color:var(--bg-c)}
+  21.8%{color:#1B1214}
+  84%{opacity:1;transform:scale(1);color:#1B1214}
+  100%{opacity:0;transform:scale(.9);color:#1B1214}
+}
+
+/* mascot */
+.bg-game .bg-hero{position:absolute;left:var(--bg-hx);bottom:calc(100% - var(--bg-gy));z-index:5;width:0;height:0;pointer-events:none;will-change:transform}
+.bg-game .bg-hero-in{position:absolute;left:0;bottom:0;height:var(--bg-sh);aspect-ratio:512/640;transform:translate(-47.852%,calc(2.656% + 1px))}
+.bg-game .bg-hero-pose{position:absolute;inset:0;transform-origin:47.852% 97.344%}
+.bg-game .bg-breathe{position:absolute;inset:0;transform-origin:47.852% 97.344%}
+.bg-game.is-idle .bg-breathe{animation:bg-breathe 3s ease-in-out infinite}
+@keyframes bg-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.008,1.018)}}
+.bg-game .bg-sprite{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;visibility:hidden}
+.bg-game .bg-sprite.is-on{opacity:1;visibility:visible}
+
+/* key-cap button */
+.bg-game .bg-keywrap{position:absolute;left:0;right:0;top:calc(var(--bg-gy) + var(--bg-keygap,18px));z-index:6;display:flex;justify-content:center;pointer-events:none}
+.bg-game .bg-key{pointer-events:auto}
+.bg-game .bg-key{position:relative;display:inline-block;border:0;padding:0;background:none;cursor:pointer;font:inherit;font-size:clamp(18px,1.72vw,30px);color:#1B1214;-webkit-tap-highlight-color:transparent}
+.bg-game .bg-key span{display:block;position:relative;z-index:1;padding:0 1.3em;line-height:2.8;border-radius:.5em;background:#FFB938;border:1px solid #1B1214;transition:transform .1s}
+.bg-game .bg-key::after{content:"";position:absolute;inset:0;border-radius:.5em;background:#1B1214;transform:translateY(.22em)}
+.bg-game .bg-key:active span,.bg-game .bg-key.is-pressed span{transform:translateY(.16em)}
+.bg-game .bg-key:focus{outline:none}
+.bg-game .bg-key:focus-visible span{outline:2px solid #1B1214;outline-offset:3px}
+
+/* screen-reader only */
+.bg-game .bg-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+@media (prefers-reduced-motion:reduce){
+  .bg-game.is-idle .bg-breathe{animation:none}
+  .bg-game .bg-key span{transition:none}
+}

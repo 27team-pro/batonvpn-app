@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 520">
+<style>
+@keyframes carrot-move{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:no-preference){
+.carrot-move{transform-box:fill-box;transform-origin:59.9% 37.4%;animation:carrot-move 5s ease-in-out infinite alternate}
+}
+</style>
+<defs><linearGradient id="carrot-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.08" stop-color="#FF6A13"/><stop offset="0.95" stop-color="#FFB938"/></linearGradient><mask id="carrot-bite" maskUnits="userSpaceOnUse" x="-200" y="-200" width="400" height="700"><rect x="-200" y="-200" width="400" height="700" fill="#FFFFFF"/><circle cx="78" cy="122" r="30" fill="#000000"/><circle cx="90" cy="158" r="32" fill="#000000"/><circle cx="80" cy="194" r="29" fill="#000000"/></mask></defs>
+<g class="carrot-move">
+<g transform="translate(276 200) rotate(36) scale(0.8)">
+<path fill="#2F7A4D" d="M-14,-4 C-60,-24 -118,-52 -132,-120 C-72,-136 -26,-84 -4,-12 Z"/>
+<path fill="#2F7A4D" d="M12,-4 C58,-20 116,-40 136,-104 C76,-126 28,-80 4,-12 Z"/>
+<path fill="#9AD1A3" d="M0,-6 C-46,-56 -52,-132 -4,-190 C42,-134 40,-58 0,-6 Z"/>
+<path fill="none" stroke="#2F7A4D" stroke-width="5" stroke-linecap="round" d="M-2,-34 C-6,-74 -6,-114 -4,-148"/>
+<g mask="url(#carrot-bite)">
+<path fill="url(#carrot-fade)" d="M-82,22 C-84,-4 -50,-14 0,-14 C52,-14 86,-6 84,22 C80,120 42,280 8,372 C4,381 -6,381 -10,372 C-42,280 -80,120 -82,22 Z"/>
+<path fill="none" stroke="#E14E00" stroke-width="6" stroke-linecap="round" d="M-62,78 C-50,82 -38,82 -26,78 M14,168 C26,172 38,171 48,166 M-34,252 C-26,256 -16,256 -8,252"/>
+</g>
+</g>
+</g>
+</svg>
