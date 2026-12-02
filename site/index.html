@@ -124,12 +124,21 @@ html.nobar .bar{display:none}
 .scene.off .stk{opacity:0;transform:translateY(40vh) scale(.6) rotate(-20deg)}
 .scene.off .stk:nth-child(2n){transform:translateY(-40vh) scale(.6) rotate(20deg)}
 .stk:nth-child(2){transition-delay:.04s}.stk:nth-child(3){transition-delay:.08s}.stk:nth-child(4){transition-delay:.12s}.stk:nth-child(5){transition-delay:.16s}.stk:nth-child(6){transition-delay:.2s}.stk:nth-child(7){transition-delay:.24s}
-.baton{position:fixed;left:50%;top:47%;height:66vh;width:66vh;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
+.baton{position:fixed;left:50%;top:54%;height:72vh;width:72vh;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
 .baton .b{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transform:scale(.85) translateY(6%);transition:opacity .35s,transform .6s var(--spring)}
 html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;transform:none}
 .baton .in{position:absolute;inset:0;transform-origin:50% 55%}
-.switch{position:absolute;left:0;right:0;bottom:clamp(20px,3.4vw,48px);display:flex;justify-content:center;align-items:center;gap:clamp(24px,7vw,110px);z-index:3}
-.switch .rnd{width:clamp(48px,4.9vw,71px);height:clamp(48px,4.9vw,71px)}
+.glow{position:absolute;left:50%;top:52%;width:80vh;height:80vh;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,138,42,.55),rgba(255,106,19,.18) 55%,rgba(255,106,19,0));pointer-events:none}
+.stk.far{filter:blur(3px);opacity:.75}
+.stk.mid img{filter:drop-shadow(0 2.2vw 2.4vw rgba(10,2,8,.45))}
+.stk.near{filter:blur(9px);z-index:4}
+.baton .b{filter:drop-shadow(0 4vh 4vh rgba(10,2,8,.5))}
+.cta-hero{position:absolute;left:0;right:0;bottom:clamp(22px,4.5vh,56px);display:flex;justify-content:center;z-index:3}
+.glass{display:flex;align-items:center;gap:18px;padding:10px 26px 10px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:var(--cream);box-shadow:0 20px 60px rgba(10,2,8,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.glass .go-btn{display:block;background:var(--orange);color:var(--ink);border-radius:999px;padding:0 clamp(22px,2.2vw,34px);line-height:clamp(48px,4.4vw,64px);font-size:var(--fs-h5);box-shadow:0 10px 30px rgba(255,106,19,.55),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .3s var(--spring)}
+.glass:hover .go-btn{transform:scale(1.04)}
+.glass:hover .t i:first-child{transform:translateY(-110%)}.glass:hover .t i+i{transform:none}
+.glass .cap{font-size:var(--fs-s);opacity:.85;white-space:nowrap}
 .lip-hero>span{background:var(--pill);color:var(--pill-ink);line-height:clamp(48px,4.9vw,71px);padding:0 clamp(22px,2.2vw,34px);transition:background .5s,color .5s,transform .12s}
 
 /* ===== Колесо ===== */
@@ -265,6 +274,10 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 .sheet h4{margin:28px 0 6px;font-weight:400;font-size:14px;text-transform:uppercase;opacity:.6}
 
 @media (max-width:760px){
+  .glass .cap{display:none}
+  .glass{padding:8px}
+  .glow{width:110vw;height:110vw}
+  .stk.near{width:40vw!important;left:-12vw!important;top:72svh!important}
   :root{--pad:16px;--ui:44px;--bar:38px}
   .bar{font-size:11px;line-height:1.25;padding:0 40px}
   .nav .pill,.nav .rnd:not(.burger){display:none}
@@ -275,7 +288,7 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
   .intro-t .fl{position:static;display:block;font-size:4.2vw;transform:none;margin:.6em 0}
   .hero{height:100svh}
   .hero .stage{position:relative;height:100svh}
-  .baton{position:absolute;height:44svh;top:47%}
+  .baton{position:absolute;height:58svh;width:58svh;top:61%}
   .stk{transform-origin:center;scale:1.6}
   .stk:nth-child(4),.stk:nth-child(6){display:none}
   .about{margin-top:0;height:auto;background:var(--hero)}
@@ -345,7 +358,7 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 (function(){var d=document.documentElement,q=location.search;
 try{if(sessionStorage.getItem("seenIntro")||/nointro/.test(q)||matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("nointro");sessionStorage.setItem("seenIntro","1")}catch(e){}
 try{if(localStorage.getItem("barClosed"))d.classList.add("nobar")}catch(e){}
-var w=/Windows/i.test(navigator.userAgent)||/[?&]os=win/.test(q);d.dataset.theme=w?"win":"mac";})();
+d.dataset.theme="mac";})();
 </script>
 </head>
 <body>
@@ -406,33 +419,19 @@ var w=/Windows/i.test(navigator.userAgent)||/[?&]os=win/.test(q);d.dataset.theme
 <section class="hero" id="hero" data-tone="hero">
   <div class="stage">
     <h1 class="sr">БатонVPN: VPN для Mac и Windows в одну кнопку. 90 дней бесплатно, без регистрации</h1>
+    <div class="glow" aria-hidden="true"></div>
     <div class="scene" data-scene="mac" aria-hidden="true">
-      <div class="stk" style="left:4vw;top:16vh;width:15vw"><img data-sp="0.55" src="/img/mana/v/shield.webp" alt=""></div>
-      <div class="stk" style="left:15vw;top:60vh;width:14vw"><img data-sp="0.9" src="/img/mana/v/tunnel.webp" alt=""></div>
-      <div class="stk" style="right:5vw;top:14vh;width:12vw"><img data-sp="0.4" src="/img/mana/v/wifi.webp" alt=""></div>
-      <div class="stk" style="right:20vw;top:42vh;width:7vw"><img data-sp="0.75" src="/img/mana/v/pin.webp" alt=""></div>
-      <div class="stk" style="right:4vw;top:64vh;width:13vw"><img data-sp="1.05" src="/img/mana/v/key.webp" alt=""></div>
-      <div class="stk" style="left:27vw;top:9vh;width:8vw"><img data-sp="0.3" src="/img/mana/v/rocket.webp" alt=""></div>
-      <div class="stk" style="left:-2vw;top:72vh;width:12vw"><img data-sp="0.65" src="/img/mana/v/padlock.webp" alt=""></div>
+      <div class="stk far" style="right:13vw;top:15vh;width:8vw"><img data-sp="0.25" src="/img/mana/v/wifi.webp" alt=""></div>
+      <div class="stk mid" style="left:7vw;top:17vh;width:15vw"><img data-sp="0.5" src="/img/mana/v/shield.webp" alt=""></div>
+      <div class="stk mid" style="right:6vw;top:52vh;width:14vw"><img data-sp="0.8" src="/img/mana/v/key.webp" alt=""></div>
+      <div class="stk near" style="left:-4vw;top:66vh;width:24vw"><img data-sp="1.4" src="/img/mana/v/padlock.webp" alt=""></div>
     </div>
-    <div class="scene" data-scene="win" aria-hidden="true">
-      <div class="stk" style="left:4vw;top:14vh;width:14vw"><img data-sp="0.5" src="/img/mana/v/server.webp" alt=""></div>
-      <div class="stk" style="left:14vw;top:60vh;width:14vw"><img data-sp="0.9" src="/img/mana/v/globe.webp" alt=""></div>
-      <div class="stk" style="right:5vw;top:13vh;width:13vw"><img data-sp="0.4" src="/img/mana/v/incognito.webp" alt=""></div>
-      <div class="stk" style="right:21vw;top:46vh;width:8vw"><img data-sp="0.75" src="/img/mana/v/padlock.webp" alt=""></div>
-      <div class="stk" style="right:3vw;top:66vh;width:15vw"><img data-sp="1.05" src="/img/mana/v/toggle.webp" alt=""></div>
-      <div class="stk" style="left:28vw;top:9vh;width:10vw"><img data-sp="0.3" src="/img/mana/v/router.webp" alt=""></div>
-      <div class="stk" style="left:-2vw;top:76vh;width:11vw"><img data-sp="0.65" src="/img/mana/v/eye.webp" alt=""></div>
-    </div>
-    <div class="switch">
-      <button class="rnd" type="button" data-step="-1" aria-label="Другая версия"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5m6-6l-6 6 6 6"/></svg></button>
-      <a class="lip lip-hero" id="heroCta" data-dl="theme" href="#"><span><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span></a>
-      <button class="rnd" type="button" data-step="1" aria-label="Другая версия"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></button>
+    <div class="cta-hero">
+      <a class="glass" id="heroCta" data-dl="auto" href="#"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span><span class="cap">90 дней · без регистрации · Mac и Windows</span></a>
     </div>
   </div>
   <div class="baton" id="baton" aria-hidden="true"><div class="in">
     <img class="b bm" src="/img/mana/v/b-laptop.webp" alt="">
-    <img class="b bw" src="/img/mana/v/b-desk.webp" alt="">
   </div></div>
 </section>
 
@@ -603,8 +602,6 @@ $("#faqSheet").innerHTML=FAQ.map(function(f){return "<details><summary>"+f[0]+"<
 var top=$("#top"), baton=$("#baton"), hop=null;
 function jumpAnim(){}
 function scenes(){ var th=R.dataset.theme; $$(".scene").forEach(function(s){s.classList.toggle("off",s.dataset.scene!==th)}); }
-function setTheme(th){ R.dataset.theme=th; scenes(); links(); tone(); jumpAnim(); $('meta[name="theme-color"]').content=th==="win"?"#1F4A3A":"#3A1934"; }
-$$("[data-step]").forEach(function(b){b.addEventListener("click",function(){setTheme(R.dataset.theme==="win"?"mac":"win")})});
 scenes(); links();
 
 /* полоса */
@@ -662,7 +659,7 @@ function startIntro(){
 
 /* прокрутка */
 var hero=$("#hero"), about=$("#about"), wheel=$("#wheel"), peek=$("#peek"), inn=$(".in",baton);
-var stk=$$(".stk img"), par=$$("[data-par]"), parT=$$("[data-par-t]"), sw=$(".switch");
+var stk=$$(".stk img"), par=$$("[data-par]"), parT=$$("[data-par-t]"), sw=$(".cta-hero");
 var head=$(".heading h2"), headDone=false;
 var vh=innerHeight, scrollS=0, sy=scrollY, ty=scrollY, aTop=0, aH=1;
 var STOPS=[0,-25,-50,-75,-100,-130];
