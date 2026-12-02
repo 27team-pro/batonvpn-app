@@ -24,7 +24,7 @@
 @font-face{font-family:"Geist Mono";src:url(/fonts/GeistMono-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
 
 :root{
-  --cream:#f6f1ee; --white:#fff; --peach:#ffd9c4; --peach-2:#ffe6d8; --peach-3:#ffcbae;
+  --cream:#f6f1ee; --white:#fff; --peach:#ffd9c4; --peach-2:#ffe3d3; --peach-3:#ffcbae;
   --orange:#ff6a13; --orange-ink:#e2550a; --night:#180811; --ink:#1b1214;
   --disp:SofiaXC,"Arial Narrow",Impact,sans-serif;
   --sans:Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -44,12 +44,15 @@ button{font:inherit;color:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip{position:absolute;left:-999px;top:8px;z-index:90;background:var(--night);color:#fff;padding:8px 12px;border-radius:8px}
 .skip:focus{left:16px}
-.d{font-family:var(--disp);font-weight:800;text-transform:uppercase;letter-spacing:-.005em;line-height:.86}
+.d{font-family:var(--disp);font-weight:800;text-transform:uppercase;letter-spacing:-.005em;line-height:.84}
 .cap{font-family:var(--sans);font-weight:500;font-size:12px;line-height:16px;text-transform:uppercase;letter-spacing:.02em}
 .arrow{display:block;width:12px;height:12px;margin:16px auto 0}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.eyes{opacity:0;transition:opacity .35s var(--ease)}
+.eyes.on{opacity:1}
 
 /* Кнопка-пилюля с двумя точками по краям */
-.pill{display:inline-flex;align-items:center;gap:16px;height:52px;padding:0 20px;border-radius:999px;background:var(--orange);color:var(--cream);font-family:var(--disp);font-weight:800;font-size:24px;line-height:1;text-transform:uppercase;letter-spacing:.01em;border:0;cursor:pointer;white-space:nowrap;transition:background-color .3s var(--ease),transform .5s var(--ease)}
+.pill{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;height:52px;padding:0 20px;border-radius:999px;background:var(--orange);color:var(--cream);font-family:var(--disp);font-weight:800;font-size:24px;line-height:1;text-transform:uppercase;letter-spacing:.01em;border:0;cursor:pointer;white-space:nowrap;transition:background-color .3s var(--ease),transform .5s var(--ease)}
 .pill::before,.pill::after{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.9;flex:none}
 .pill:hover{background:var(--orange-ink)}
 .pill:active{transform:scale(.97)}
@@ -80,107 +83,67 @@ html:not(.touch) .only-touch{display:none!important}
 .menu a:hover::after{transform:scaleX(1)}
 .tab{position:fixed;right:var(--pad);top:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;height:60px;padding:0 24px 20px;border-radius:0 0 20px 20px;background:var(--orange);color:var(--cream);transition:height .5s var(--ease),background-color .3s var(--ease)}
 .tab:hover{height:72px;background:var(--orange-ink)}
-.burger{display:none}
 
-/* Первый экран */
-.hero{position:relative;height:62.5vw}
+/* Общие детали */
+.hero{position:relative;z-index:3}
 .hero h1{position:static}
-.h-l,.h-r{position:absolute;font-size:12.92vw;line-height:.84;z-index:1}
-.h-l{left:var(--pad);top:8.33vw}
-.h-r{right:var(--pad);top:24vw;text-align:right}
-.h-note{position:absolute;right:var(--pad);top:19.5vw;z-index:3;text-align:right;max-width:170px}
-.hero-baton{position:absolute;left:0;top:0;width:100vw;height:auto;z-index:2;pointer-events:none;overflow:visible}
-.dl-dots{position:absolute;left:var(--pad);top:45.6vw;z-index:3;display:flex;gap:24px}
-.dot-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--orange);color:var(--cream);transition:transform .5s var(--ease),background-color .3s var(--ease)}
+.hero-clip{overflow:hidden;pointer-events:none}
+.hero-baton{display:block;overflow:visible}
+.dot-btn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--orange);color:var(--cream);transition:transform .5s var(--ease),background-color .3s var(--ease)}
 .dot-btn:hover{transform:scale(1.12);background:var(--orange-ink)}
-.dot-btn svg{width:20px;height:20px}
-
-/* Круги и фраза */
-.pile{position:relative;height:620px;z-index:3;margin-top:0}
+.dot-btn svg{width:18px;height:18px}
+.dl-dots{display:flex;gap:24px}
 .ball{position:absolute;border-radius:50%;background:var(--white);will-change:transform}
-.ball.p{background:var(--peach-3)}
-.pile .say{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);width:min(520px,calc(100% - 48px));text-align:center;font-size:34px;line-height:.98;z-index:2}
-
-/* Что внутри */
-.peachwrap{position:relative;background:var(--peach);overflow:clip;margin-top:-260px}
-.inside{position:relative;padding-bottom:120px;padding-top:330px}
-.ring{position:absolute;left:50%;border-radius:50%;transform:translateX(-50%);pointer-events:none}
-.ring.r1{width:1900px;height:1900px;top:620px;background:var(--peach-2)}
-.ring.r2{width:1180px;height:1180px;top:700px;background:var(--peach)}
-.giant{position:relative;white-space:nowrap;text-align:center;font-size:27vw;line-height:.8;padding:0 var(--pad)}
-.inside .to{position:relative;display:block;text-align:center;margin-top:8px}
-.feat{position:relative;height:620px;margin-top:24px}
-.feat-num{position:absolute;left:var(--pad);top:0;font-size:72px}
-.feat-circle{position:absolute;left:50%;top:10px;width:520px;height:520px;margin-left:-260px;border-radius:50%;background:var(--peach-2)}
-.feat-circle img{position:absolute;left:50%;bottom:6%;height:92%;width:auto;max-width:none;transform:translateX(-50%) translateY(24px);opacity:0;transition:opacity .5s var(--ease),transform .7s var(--ease)}
-.feat-circle img.on{opacity:1;transform:translateX(-50%)}
-.feat-copy{position:absolute;left:var(--pad);bottom:0;width:320px}
-.feat-copy::before{content:"";display:block;width:56px;height:1px;background:currentColor;margin-bottom:24px}
-.feat-copy h3{font-size:72px}
-.feat-copy p{margin-top:16px;color:var(--ink);font-size:15px;line-height:22px;max-width:300px}
-.feat-nav{position:absolute;right:var(--pad);top:120px;display:flex;flex-direction:column;align-items:flex-end;gap:20px}
-.feat-nav button{width:72px;height:72px;border-radius:50%;border:1px solid transparent;background:var(--cream);cursor:pointer;font-family:var(--disp);font-weight:800;font-size:26px;line-height:1;color:var(--orange);transition:transform .5s var(--ease),border-color .3s var(--ease),background-color .3s var(--ease)}
-.feat-nav button:nth-child(even){margin-right:72px}
+.round{display:grid;place-items:center;border-radius:50%;background:var(--peach-3);transition:background-color .3s var(--ease)}
+.round span{transform:rotate(-12deg);transition:transform .6s var(--ease)}
+.round:hover{background:var(--orange);color:var(--cream)}
+.round:hover span{transform:rotate(0)}
+.peachwrap{position:relative;background:var(--peach);overflow:clip}
+.giant{position:relative;white-space:nowrap;text-align:center;line-height:.8;padding:0 var(--pad)}
+.inside .to{position:relative;display:block;text-align:center}
+.ring{position:absolute;border-radius:50%;pointer-events:none}
+.feat{position:relative}
+.feat-circle{border-radius:50%;background:var(--peach-2);overflow:hidden}
+.feat-circle svg{display:block;width:100%;height:100%}
+.feat-copy p,.feat-text{color:var(--ink);font-size:15px;line-height:22px}
+.feat-nav button{display:grid;place-items:center;border-radius:50%;border:1px solid transparent;background:var(--cream);cursor:pointer;color:var(--orange);padding:0;transition:transform .5s var(--ease),border-color .3s var(--ease),background-color .3s var(--ease)}
+.feat-nav button svg{width:30%;height:30%}
 .feat-nav button:hover{transform:scale(1.08)}
 .feat-nav button[aria-pressed="true"]{background:none;border-color:var(--orange)}
-.feat .pill{position:absolute;left:calc(50% + 120px);bottom:36px}
-
-/* Как это работает: закреплённая сцена с карточками */
-.how{position:relative;height:340vh}
-.how-stick{position:sticky;top:0;height:100vh;overflow:hidden}
-.how-circle{position:absolute;left:50%;top:22%;width:max(1500px,110vw);aspect-ratio:1;border-radius:50%;background:var(--peach-2);transform:translateX(-50%)}
-.how-title{position:absolute;left:0;right:0;top:13vh;text-align:center;font-size:clamp(56px,6.4vw,104px)}
-.how-sub{position:absolute;left:50%;top:calc(13vh + clamp(56px,6.4vw,104px) + 12px);transform:translateX(-50%);width:300px;text-align:center}
-.cards{position:absolute;inset:0}
-.card{position:absolute;left:50%;top:54%;width:min(340px,26vw);margin-left:calc(min(340px,26vw)/-2);background:var(--cream);color:var(--ink);border-radius:6px;padding:20px 20px 0;text-align:center;overflow:hidden;will-change:transform}
-.card .tag{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--peach);color:var(--orange);font-family:var(--mono);font-size:11px;line-height:16px}
-.card h3{margin-top:12px;font-size:52px;color:var(--ink)}
-.card .n{font-size:52px;color:var(--orange);margin-top:8px}
-.card p{margin:8px auto 16px;font-size:13px;line-height:18px;max-width:240px}
-.card .shot{height:150px;border-radius:6px 6px 0 0;overflow:hidden;background:#f3f1ee}
+.card{background:var(--cream);color:var(--ink);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;will-change:transform}
+.card .tag{align-self:flex-start;padding:4px 10px;border-radius:999px;background:var(--peach);color:var(--orange);font-family:var(--mono);font-size:11px;line-height:16px}
+.card h3{color:var(--orange)}
+.card p{font-size:14px;line-height:20px}
+.card .shot{flex:1;min-height:0;border-radius:6px 6px 0 0;overflow:hidden;background:#f3f1ee}
 .card .shot img{width:100%;height:auto}
-.step-dots{position:absolute;right:var(--pad);top:50%;display:flex;flex-direction:column;gap:12px;transform:translateY(-50%)}
-.step-dots i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--cream);font:500 12px/1 var(--mono);font-style:normal;opacity:.5;transition:opacity .3s var(--ease),transform .5s var(--ease)}
-.step-dots i.on{opacity:1;transform:scale(1.2)}
-
-/* 90 дней и вопросы */
-.free{position:relative;padding:140px var(--pad) 0;text-align:center}
-.free .ring{width:1500px;height:1500px;top:60px;background:var(--peach-2)}
-.free h2{position:relative;font-size:clamp(72px,12.5vw,200px);max-width:6.2em;margin:24px auto 0;z-index:2}
-.free .cap{position:relative;display:block;max-width:230px;margin:0 auto}
-.free-balls{position:relative;height:420px;margin:0 calc(var(--pad) * -1)}
-.faq{position:relative;background:var(--night)}
-.faq-in{position:relative;background:var(--cream);border-radius:0 0 50% 50% / 0 0 340px 340px;padding:40px var(--pad) 200px;text-align:center;margin-top:-1px}
-.faq-in::before{content:"";position:absolute;left:0;right:0;top:-200px;height:201px;background:var(--cream);border-radius:50% 50% 0 0 / 200px 200px 0 0}
-.line{position:relative;display:flex;justify-content:space-between;margin:28px calc(var(--pad) * -1) 0;padding:0 var(--pad);border-top:1px solid var(--orange)}
-.line button{position:relative;flex:1;background:none;border:0;padding:16px 4px 0;cursor:pointer;font-family:var(--sans);font-weight:500;font-size:11px;line-height:14px;text-transform:uppercase;opacity:.55;transition:opacity .3s var(--ease)}
-.line button::before{content:"";position:absolute;left:50%;top:-4px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--orange);transition:transform .5s var(--ease)}
+.free{position:relative;text-align:center}
+.line button{position:relative;background:none;border:0;padding:16px 4px 0;cursor:pointer;font-family:var(--sans);font-weight:500;font-size:12px;line-height:16px;text-transform:uppercase;opacity:.55;transition:opacity .3s var(--ease)}
+.line button::before{content:"";position:absolute;left:50%;top:-4.5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--orange);transition:transform .5s var(--ease)}
 .line button b{display:block;font-weight:500}
 .line button[aria-selected="true"]{opacity:1}
 .line button[aria-selected="true"]::before{transform:scale(2)}
-.qa{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:24px;max-width:1100px;margin:72px auto 0;min-height:280px}
+.line-track{display:flex;border-top:1px solid var(--orange);transition:transform .8s var(--ease)}
 .qa .nav{width:48px;height:48px;border-radius:50%;border:0;background:none;cursor:pointer;display:grid;place-items:center;transition:transform .5s var(--ease)}
 .qa .nav:hover{transform:translateX(6px)}
 .qa .nav.prev:hover{transform:translateX(-6px)}
 .qa .nav svg{width:20px;height:20px}
 .qa-item{display:none}
 .qa-item.on{display:block;animation:rise .7s var(--ease)}
-.qa-item h3{font-size:clamp(40px,5.2vw,76px)}
 .qa-item p{margin:24px auto 0;max-width:560px;color:var(--ink);font-size:17px;line-height:26px}
 .qa-item a{text-decoration:underline;text-underline-offset:4px}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 
 /* Тёмный блок: IP и скачивание */
-.dark{position:relative;background:var(--night);color:var(--cream);padding:72px var(--pad) 0;text-align:center;overflow:hidden}
+.dark{position:relative;background:var(--night);color:var(--cream);padding:72px var(--pad) 160px;text-align:center;overflow:hidden}
 .fl{position:absolute;width:34px;height:34px;border-radius:50%;background:var(--orange);animation:bob 5s ease-in-out infinite alternate}
 .fl:nth-of-type(2n){animation-duration:6.5s;animation-delay:-2s}
 .fl:nth-of-type(3n){animation-duration:4.2s;animation-delay:-1s;width:22px;height:22px}
 @keyframes bob{from{transform:translateY(-14px)}to{transform:translateY(14px)}}
 .dark .cap{position:relative}
-.seen{position:relative;font-size:clamp(88px,19vw,300px);margin-top:20px}
+.seen{position:relative;font-size:clamp(88px,20.35vw,300px);line-height:.8;margin-top:20px}
 .ipline{position:relative;margin-top:24px;font-size:clamp(34px,4.6vw,68px);line-height:.95;color:var(--orange);font-variant-numeric:tabular-nums}
 .ipmeta{position:relative;margin:16px auto 32px;min-height:16px;opacity:.75}
-.dl-h{position:relative;margin-top:120px;font-size:clamp(56px,6.4vw,104px)}
+.dl-h{position:relative;margin-top:120px;font-size:clamp(56px,6.67vw,104px)}
 .dl-ico{position:relative;display:block;width:44px;height:22px;margin:120px auto -100px;border-radius:999px;background:var(--cream)}
 .dl-ico::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--orange)}
 .plans{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:40px;text-align:center;z-index:2}
@@ -192,7 +155,7 @@ html:not(.touch) .only-touch{display:none!important}
 .plan-card .note{margin-top:auto;font-size:11px;max-width:170px}
 .badge{position:absolute;right:0;top:0;padding:6px 10px;border-radius:0 6px 0 6px;background:var(--orange);color:var(--cream);font-family:var(--sans);font-weight:500;font-size:10px;line-height:12px;text-transform:uppercase;display:none}
 .plan.mine .badge{display:block}
-.plan .pill{justify-content:space-between;width:100%}
+.plan .pill{width:100%}
 .plan .pill[aria-disabled="true"]{opacity:.45;pointer-events:none}
 .plan-all{display:flex;flex-direction:column;align-items:center;min-height:330px;padding:44px 20px 32px;border-radius:6px;background:var(--orange);color:var(--cream);transition:background-color .3s var(--ease)}
 .plan-all h3{font-size:30px}
@@ -200,8 +163,7 @@ html:not(.touch) .only-touch{display:none!important}
 .plan-all:hover span{transform:scale(1.12)}
 .plan-all svg{width:24px;height:24px}
 .copied{display:block;min-height:20px;margin-top:16px;font-size:14px;line-height:20px;color:var(--orange)}
-.ears{position:relative;display:block;width:min(520px,60vw);margin:72px auto -210px;z-index:1}
-.dark{padding-bottom:160px}
+.ears{position:relative;display:block;width:min(560px,64vw);height:auto;margin:72px auto -200px;z-index:1;overflow:visible}
 
 /* Галерея */
 .wall{position:relative;z-index:2;background:var(--cream);border-radius:50% 50% 0 0 / 160px 160px 0 0;margin-top:-160px;padding:0 var(--pad) 120px;height:1000px}
@@ -211,7 +173,7 @@ html:not(.touch) .only-touch{display:none!important}
 .wall .mid .d{display:block;margin-top:48px;font-size:clamp(48px,5vw,80px)}
 .tile{position:absolute;border-radius:6px;overflow:hidden;will-change:transform}
 .tile img{width:100%;height:100%;object-fit:cover}
-.tile.pose img{object-fit:contain;object-position:center bottom;padding-top:10%}
+.tile svg{display:block;width:100%;height:100%}
 
 /* Подвал */
 .foot{position:relative;z-index:2;background:var(--cream);padding:0 var(--pad) 24px}
@@ -221,54 +183,122 @@ html:not(.touch) .only-touch{display:none!important}
 .foot a:hover{text-decoration:underline;text-underline-offset:4px}
 .foot-end{display:flex;justify-content:space-between;gap:16px;padding-top:20px}
 
+/* Компьютер: сетка референса, все размеры от ширины 1440 */
+@media (min-width:901px){
+  .hero{height:86.806vw}
+  .h-l,.h-r{position:absolute;font-size:12.917vw;z-index:1}
+  .h-l{left:2.222vw;top:8.333vw}
+  .h-r{right:2.222vw;top:23.958vw;text-align:right}
+  .h-note{position:absolute;right:2.222vw;top:19.583vw;z-index:3;text-align:right;max-width:170px}
+  .hero-clip{position:absolute;inset:0;z-index:2}
+  .hero-baton{position:absolute;left:0;top:0;width:100vw;height:auto}
+  .dl-dots{position:absolute;left:2.222vw;top:45.625vw;z-index:4}
+  .pile{position:absolute;inset:0;z-index:3;pointer-events:none}
+  .pile>*{pointer-events:auto}
+  .pile .say{position:absolute;left:29.861vw;top:89.167vw;width:40.278vw;text-align:center;font-size:2.5vw;line-height:.96;z-index:2}
+  .round{position:absolute;left:55vw;top:98.611vw;width:27.222vw;height:27.222vw;font-size:4.167vw;z-index:1}
+  .inside{position:relative;padding-top:44.444vw;height:113.542vw}
+  .giant{font-size:20.347vw}
+  .giant-ball{position:absolute;left:33.472vw;top:44.444vw;width:5.208vw;height:5.208vw}
+  .inside .to{position:absolute;left:0;right:0;top:61.806vw}
+  .feat{position:absolute;left:0;right:0;top:66.111vw;height:47.431vw}
+  .ring.big{left:-2.778vw;top:0;width:105.556vw;height:105.556vw;background:var(--peach-3);opacity:.55}
+  .feat-num{position:absolute;left:2.222vw;top:0;font-size:6.667vw}
+  .feat-text{position:absolute;left:2.222vw;top:7.639vw;width:18.75vw}
+  .feat-circle{position:absolute;left:26.319vw;top:0;width:47.431vw;height:47.431vw}
+  .feat-copy{position:absolute;left:2.222vw;top:32.986vw;width:23.611vw}
+  .feat-copy::before{content:"";display:block;width:5.833vw;height:1px;background:currentColor;margin-bottom:1.667vw}
+  .feat-copy h3{font-size:6.667vw;line-height:.8}
+  .feat-nav{position:absolute;left:84.167vw;top:10.486vw;width:13.611vw;height:26.389vw}
+  .feat-nav button{position:absolute;width:7.778vw;height:7.778vw}
+  .feat-nav button:nth-child(1){left:0;top:0}
+  .feat-nav button:nth-child(2){left:5.833vw;top:6.181vw}
+  .feat-nav button:nth-child(3){left:0;top:12.361vw}
+  .feat-nav button:nth-child(4){left:5.833vw;top:18.611vw}
+  .feat .pill{position:absolute;left:56.389vw;top:41.111vw;width:12.639vw;height:6.319vw;font-size:2.361vw;padding:0 1.528vw}
+
+  .how{position:relative;height:440vh}
+  .how-stick{position:sticky;top:0;height:100vh;overflow:hidden}
+  .how-circle{position:absolute;left:-2.778vw;top:22vh;width:105.556vw;height:105.556vw;border-radius:50%;background:var(--peach-2)}
+  .how-title{position:absolute;left:0;right:0;top:11vh;text-align:center;font-size:6.667vw}
+  .how-sub{position:absolute;left:50%;top:calc(11vh + 6.389vw);transform:translateX(-50%);width:300px;text-align:center}
+  .cards{position:absolute;inset:0}
+  .card{position:absolute;left:50%;top:calc(11vh + 11.806vw);width:31.25vw;height:min(36.111vw,calc(86vh - 11.806vw));margin-left:-15.625vw;padding:1.667vw 1.667vw 0}
+  .card h3{font-size:2.5vw;line-height:.9;margin-top:0.972vw}
+  .card p{margin:0.556vw 0 1.111vw;max-width:320px}
+
+  .free{height:140.625vw;background:linear-gradient(var(--peach) 0 87.5vw,var(--night) 87.5vw)}
+  .free .c1{left:-2.778vw;top:0;width:105.556vw;height:105.556vw;background:var(--peach-2)}
+  .free .c2{left:-2.778vw;top:34.722vw;width:105.556vw;height:105.556vw;background:var(--cream)}
+  .free .ball.b1{left:-5.764vw;top:11.042vw;width:26.181vw;height:26.181vw}
+  .free .ball.b2{left:79.167vw;top:17.361vw;width:16.667vw;height:16.667vw}
+  .free-cap{position:absolute;left:38.611vw;top:9.028vw;width:22.778vw;font-size:2.083vw;line-height:1}
+  .free .arrow{position:absolute;left:50%;top:15.972vw;margin:0 0 0 -6px}
+  .free>h2{position:absolute;left:12.569vw;top:22.431vw;width:74.861vw;font-size:12.917vw;z-index:2}
+  .faq{position:absolute;left:0;right:0;top:68.056vw}
+  .faq-h{font-size:2.083vw;line-height:1}
+  .line{margin-top:2.361vw;overflow:hidden;padding-top:6px}
+  .line button{flex:0 0 23.75vw}
+  .qa{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:24px;padding:0 2.083vw;margin-top:2.778vw;height:22.778vw}
+  .qa-item h3{font-size:6.667vw}
+}
+
 @media (max-width:900px){
   :root{--pad:16px}
   .menu{display:none}
   .head{height:60px}
   .head .logo img{height:20px}
   .tab{height:48px;padding:0 16px 14px;border-radius:0 0 14px 14px}
-  .hero{height:auto;min-height:0;max-height:none;padding-top:84px;overflow:hidden;display:flex;flex-direction:column}
+  .hero{padding-top:84px;overflow:hidden;display:flex;flex-direction:column}
   .hero h1{display:contents}
-  .h-l,.h-r{position:relative;left:auto;right:auto;top:auto;font-size:27vw;padding:0 var(--pad)}
-  .h-l{order:1}
-  .hero-baton{order:2;position:relative;left:auto;top:auto;height:auto;width:70vw;max-width:340px;transform:none;margin:-12vw auto 0}
-  .h-r{order:3;margin-top:-30vw;z-index:3}
-  .h-note{order:4;position:relative;right:auto;top:auto;max-width:none;text-align:left;padding:16px var(--pad) 0}
-  .dl-dots{position:relative;left:auto;bottom:auto;justify-content:flex-end;padding:16px var(--pad) 0}
-  .pile{height:400px;margin-top:24px}
-  .ball{scale:.55}
-  .pile .say{font-size:26px;bottom:120px}
-  .peachwrap{margin-top:-200px}
-  .inside{padding-top:250px;padding-bottom:72px}
-  .ring.r1{width:1100px;height:1100px;top:420px}
-  .ring.r2{display:none}
-  .feat{height:auto;display:flex;flex-direction:column;gap:24px;padding:0 var(--pad)}
-  .feat-num,.feat-circle,.feat-copy,.feat-nav,.feat .pill{position:relative;left:auto;right:auto;top:auto;bottom:auto;margin:0}
+  .h-l,.h-r{position:relative;font-size:27vw;padding:0 var(--pad)}
+  .h-l{order:1;z-index:1}
+  .hero-clip{order:2;position:relative;height:96vw;margin-top:-18vw;z-index:2}
+  .hero-baton{position:absolute;left:-40vw;top:0;width:180vw;height:auto}
+  .h-r{order:3;margin-top:-6vw;z-index:3;text-align:right}
+  .h-note{order:4;padding:16px var(--pad) 0}
+  .dl-dots{order:5;padding:16px var(--pad) 0}
+  .pile{order:6;position:relative;padding:56px var(--pad) 64px;background:var(--peach);margin-top:32px}
+  .pile .ball{display:none}
+  .pile .say{font-size:30px;line-height:.98;text-align:center;max-width:340px;margin:0 auto}
+  .round{width:180px;height:180px;margin:32px auto 0;font-size:34px}
+  .inside{padding:24px 0 72px}
+  .giant{font-size:22vw}
+  .giant-ball{display:none}
+  .ring.big{display:none}
+  .feat{display:flex;flex-direction:column;gap:20px;padding:24px var(--pad) 0}
+  .feat-nav{display:flex;gap:12px;order:-1}
+  .feat-nav button{width:60px;height:60px}
   .feat-num{font-size:56px}
+  .feat-text{min-height:66px}
   .feat-circle{width:min(320px,82vw);height:min(320px,82vw);align-self:center}
-  .feat-copy{width:auto;min-height:190px}
-  .feat-copy h3{font-size:52px}
-  .feat-nav{flex-direction:row;gap:12px;order:-1}
-  .feat-nav button{width:56px;height:56px;font-size:22px}
-  .feat-nav button:nth-child(even){margin-right:0}
+  .feat-copy::before{content:"";display:block;width:56px;height:1px;background:currentColor;margin-bottom:16px}
+  .feat-copy h3{font-size:56px;min-height:94px}
   .feat .pill{align-self:flex-start}
-  .how{height:auto;padding:72px 0 80px;overflow:hidden}
-  .how-stick{position:relative;height:auto;overflow:visible}
-  .how-circle{top:60px}
-  .how-title,.how-sub{position:relative;left:auto;top:auto;transform:none;margin:0 auto;padding:0 var(--pad)}
-  .how-sub{margin-top:12px}
-  .cards{position:relative;inset:auto;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:40px var(--pad) 8px;scrollbar-width:none}
+  .how{padding:72px 0 80px;overflow:hidden;position:relative}
+  .how-circle{position:absolute;left:50%;top:60px;width:1100px;height:1100px;margin-left:-550px;border-radius:50%;background:var(--peach-2)}
+  .how-stick{position:relative}
+  .how-title,.how-sub{position:relative;text-align:center;padding:0 var(--pad)}
+  .how-title{font-size:56px}
+  .how-sub{margin:12px auto 0;max-width:320px}
+  .cards{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:40px var(--pad) 8px;scrollbar-width:none}
   .cards::-webkit-scrollbar{display:none}
-  .card{position:relative;left:auto;top:auto;margin:0;flex:0 0 78vw;max-width:320px;width:auto;scroll-snap-align:center;transform:none!important}
-  .step-dots{display:none}
-  .free{padding-top:88px}
-  .free-balls{height:300px}
-  .faq-in{border-radius:0 0 50% 50% / 0 0 120px 120px;padding-bottom:120px}
-  .faq-in::before{top:-80px;height:81px;border-radius:50% 50% 0 0 / 80px 80px 0 0}
-  .line{overflow-x:auto;scrollbar-width:none}
-  .line button{flex:0 0 96px}
-  .qa{grid-template-columns:32px minmax(0,1fr) 32px;gap:8px;margin-top:48px;min-height:340px}
+  .card{flex:0 0 78vw;max-width:320px;height:400px;padding:20px 20px 0;scroll-snap-align:center;transform:none!important}
+  .card h3{font-size:34px;line-height:.9;margin-top:12px}
+  .card p{margin:8px 0 14px}
+  .free{padding:88px 0 0;background:linear-gradient(var(--peach) 0 62%,var(--night) 62%)}
+  .free .ring,.free .ball{display:none}
+  .free-cap{font-size:24px;line-height:1;max-width:260px;margin:0 auto}
+  .free>h2{font-size:20.5vw;padding:0 var(--pad);margin-top:24px}
+  .faq{position:relative;background:var(--cream);border-radius:50% / 70px;margin-top:72px;padding:88px var(--pad) 100px}
+  .faq-h{font-size:24px;line-height:1}
+  .line{margin:24px calc(var(--pad) * -1) 0;overflow-x:auto;scrollbar-width:none;padding-top:6px}
+  .line::-webkit-scrollbar{display:none}
+  .line-track{transform:none!important;width:max-content}
+  .line button{flex:0 0 112px}
+  .qa{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;gap:8px;margin-top:40px;min-height:340px}
   .qa .nav{width:32px}
+  .qa-item h3{font-size:44px}
   .qa-item p{font-size:16px;line-height:24px}
   .ipmeta{margin-bottom:24px}
   .dl-ico{margin:88px auto -64px}
@@ -278,7 +308,7 @@ html:not(.touch) .only-touch{display:none!important}
   .plan-card .big{font-size:72px}
   .plan .pill{font-size:20px;height:46px;padding:0 14px}
   .dark{padding-bottom:60px}
-  .ears{margin-bottom:-90px}
+  .ears{margin-bottom:-96px}
   .wall{height:auto;margin-top:-60px;padding-bottom:64px;border-radius:50% 50% 0 0 / 60px 60px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:140px}
   .wall .cap.l,.wall .cap.r{top:84px;max-width:38%}
   .wall .mid{position:relative;top:auto;grid-column:1/-1;order:3;padding:32px 0}
@@ -290,8 +320,10 @@ html:not(.touch) .only-touch{display:none!important}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
   html{scroll-behavior:auto}
-  .how{height:auto;padding:96px 0}
-  .how-stick{position:relative;height:auto;min-height:760px}
+}
+@media (prefers-reduced-motion:reduce) and (min-width:901px){
+  .how{height:auto}
+  .how-stick{position:relative;height:max(100vh,760px)}
 }
 </style>
 <script>
@@ -303,6 +335,44 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
+
+<!-- Батон: плоский рисунок по знаку с логотипа (уши буквой V, овальные глаза, нос сердечком) -->
+<svg class="sprite" aria-hidden="true"><defs>
+  <g id="bt" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M478 650 C450 540 500 440 600 400 L840 400 C940 440 990 540 962 650 C975 720 960 770 930 800 L510 800 C480 770 465 720 478 650Z" fill="#ff6a13"/>
+    <path d="M500 770 C380 810 300 930 270 1100 C250 1220 250 1380 260 1500 L1180 1500 C1190 1380 1190 1220 1170 1100 C1140 930 1060 810 940 770 C860 810 580 810 500 770Z" fill="#ff6a13"/>
+    <path d="M705 410 C705 300 680 170 630 90 C600 40 540 20 510 70 C475 130 500 230 540 310 C565 360 590 400 615 440Z" fill="#fff"/>
+    <path d="M735 410 C735 300 760 170 810 90 C840 40 900 20 930 70 C965 130 940 230 900 310 C875 360 850 400 825 440Z" fill="#fff"/>
+    <path d="M668 340 C662 258 642 176 612 124 C592 90 556 84 545 116 C530 164 552 236 580 294 C596 326 610 349 624 366Z" fill="#ffc7ae"/>
+    <path d="M772 340 C778 258 798 176 828 124 C848 90 884 84 895 116 C910 164 888 236 860 294 C844 326 830 349 816 366Z" fill="#ffc7ae"/>
+    <path d="M720 385 C850 385 940 470 940 590 C940 710 850 785 720 785 C590 785 500 710 500 590 C500 470 590 385 720 385Z" fill="#fff"/>
+    <path d="M698 640 C698 628 742 628 742 640 C742 650 727 664 720 669 C713 664 698 650 698 640Z" fill="#180811"/>
+    <path d="M664 792 C660 840 662 880 668 915" stroke="#fff" stroke-width="14"/>
+    <path d="M700 880 L700 852 C700 822 740 822 740 852 L740 880" stroke="#180811" stroke-width="13"/>
+    <rect x="678" y="878" width="84" height="74" rx="14" fill="#ffc21a"/>
+    <path d="M720 902 L720 926" stroke="#180811" stroke-width="11"/>
+    <g stroke="#180811">
+      <path d="M474 214 C462 160 468 108 488 64" stroke-width="8"/>
+      <path d="M966 214 C978 160 972 108 952 64" stroke-width="8"/>
+      <path d="M520 500 C528 468 546 440 570 420" stroke-width="8"/>
+      <path d="M930 670 C924 706 906 736 880 758" stroke-width="8"/>
+      <path d="M430 600 C420 540 440 470 480 420" stroke-width="9"/>
+      <path d="M1010 580 C1012 530 996 480 968 440" stroke-width="9"/>
+      <path d="M330 1050 C344 970 380 900 440 850" stroke-width="10"/>
+      <path d="M1120 1070 C1104 990 1070 920 1016 866" stroke-width="10"/>
+      <path d="M420 1190 C428 1130 450 1070 486 1024" stroke-width="9"/>
+      <path d="M1030 1210 C1024 1150 1004 1090 972 1040" stroke-width="9"/>
+      <path d="M560 1250 C556 1190 566 1130 590 1080" stroke-width="8"/>
+      <path d="M880 1270 C886 1210 878 1150 858 1100" stroke-width="8"/>
+      <path d="M300 1340 C296 1280 304 1220 322 1170" stroke-width="9"/>
+      <path d="M1150 1350 C1154 1290 1148 1230 1132 1180" stroke-width="9"/>
+    </g>
+  </g>
+  <g id="e0"><ellipse cx="648" cy="588" rx="16" ry="25" fill="#180811"/><ellipse cx="792" cy="588" rx="16" ry="25" fill="#180811"/></g>
+  <g id="e1" fill="none" stroke="#180811" stroke-width="10" stroke-linecap="round"><ellipse cx="648" cy="588" rx="16" ry="25" fill="#180811" stroke="none"/><path d="M774 594 C782 580 802 580 810 594"/></g>
+  <g id="e2" fill="none" stroke="#180811" stroke-width="10" stroke-linecap="round"><path d="M630 586 C638 600 658 600 666 586"/><path d="M774 586 C782 600 802 600 810 586"/></g>
+  <g id="e3" fill="none" stroke="#180811" stroke-width="10" stroke-linecap="round"><path d="M630 596 C638 578 658 578 666 596"/><path d="M774 596 C782 578 802 578 810 596"/></g>
+</defs></svg>
 
 <div class="gate" id="gate">
   <p class="d">Нажми на переключатель, чтобы войти</p>
@@ -322,155 +392,92 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
     <span class="d h-r" aria-hidden="true">и ты<br>в сети!</span>
   </h1>
   <p class="cap h-note">VPN для Mac и Windows. Без регистрации</p>
-  <svg class="hero-baton" viewBox="0 0 1440 1500" role="img" aria-label="Батон: белый кролик в оранжевом худи с замком"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <!-- шнурок-поводок с переключателем -->
-  <path d="M770 760 C790 900 700 1010 640 1120 C590 1215 560 1300 470 1330 C400 1352 372 1290 420 1268 C470 1246 500 1320 440 1392" stroke="#ff6a13" stroke-width="16"/>
-  <!-- капюшон сзади -->
-  <path d="M452 640 C420 470 560 330 720 330 C880 330 1020 470 988 640 C1010 700 990 760 950 790 L490 790 C450 760 430 700 452 640Z" fill="#ff6a13"/>
-  <!-- тело в худи -->
-  <path d="M500 760 C380 800 300 930 270 1100 C250 1220 250 1380 260 1500 L1180 1500 C1190 1380 1190 1220 1170 1100 C1140 930 1060 800 940 760 C860 800 580 800 500 760Z" fill="#ff6a13"/>
-  <!-- уши -->
-  <path d="M628 380 C560 250 540 90 590 -30 C612 -82 668 -82 690 -30 C730 80 722 250 700 372Z" fill="#fff"/>
-  <path d="M812 380 C880 250 900 90 850 -30 C828 -82 772 -82 750 -30 C710 80 718 250 740 372Z" fill="#fff"/>
-  <path d="M632 300 C602 210 598 110 622 30 C632 0 652 0 660 30 C678 110 676 210 664 300Z" fill="#ffc7ae"/>
-  <path d="M808 300 C838 210 842 110 818 30 C808 0 788 0 780 30 C762 110 764 210 776 300Z" fill="#ffc7ae"/>
-  <!-- голова -->
-  <path d="M720 350 C862 350 940 440 940 560 C940 690 850 770 720 770 C590 770 500 690 500 560 C500 440 578 350 720 350Z" fill="#fff"/>
-  <!-- лицо -->
-  <path d="M596 500 L672 530" stroke="#180811" stroke-width="20"/>
-  <path d="M844 500 L768 530" stroke="#180811" stroke-width="20"/>
-  <ellipse cx="640" cy="566" rx="19" ry="27" fill="#180811"/>
-  <ellipse cx="800" cy="566" rx="19" ry="27" fill="#180811"/>
-  <path d="M706 618 C712 608 728 608 734 618 C730 630 710 630 706 618Z" fill="#ff6a13"/>
-  <path d="M676 656 C690 676 712 674 720 652 C728 674 750 676 764 656" stroke="#180811" stroke-width="9"/>
-  <ellipse cx="574" cy="634" rx="34" ry="20" fill="#ffc7ae"/>
-  <ellipse cx="866" cy="634" rx="34" ry="20" fill="#ffc7ae"/>
-  <!-- шнурки и замок -->
-  <path d="M664 782 C660 830 662 870 668 905" stroke="#fff" stroke-width="14"/>
-  <path d="M700 870 L700 842 C700 812 740 812 740 842 L740 870" stroke="#180811" stroke-width="13"/>
-  <rect x="678" y="868" width="84" height="74" rx="14" fill="#ffc21a"/>
-  <path d="M720 892 L720 916" stroke="#180811" stroke-width="11"/>
-  <!-- штрихи -->
-  <g stroke="#180811">
-    <path d="M572 150 C566 110 572 70 584 40" stroke-width="7"/>
-    <path d="M876 210 C886 160 884 110 872 70" stroke-width="7"/>
-    <path d="M520 470 C528 440 546 414 570 396" stroke-width="8"/>
-    <path d="M930 640 C924 676 906 706 880 728" stroke-width="8"/>
-    <path d="M430 580 C420 520 440 450 480 400" stroke-width="9"/>
-    <path d="M1010 560 C1012 510 996 460 968 420" stroke-width="9"/>
-    <path d="M330 1040 C344 960 380 890 440 840" stroke-width="10"/>
-    <path d="M1120 1060 C1104 980 1070 910 1016 856" stroke-width="10"/>
-    <path d="M420 1180 C428 1120 450 1060 486 1014" stroke-width="9"/>
-    <path d="M1030 1200 C1024 1140 1004 1080 972 1030" stroke-width="9"/>
-    <path d="M560 1240 C556 1180 566 1120 590 1070" stroke-width="8"/>
-    <path d="M880 1260 C886 1200 878 1140 858 1090" stroke-width="8"/>
-    <path d="M620 1420 C616 1360 624 1300 640 1250" stroke-width="8"/>
-    <path d="M810 1430 C816 1370 812 1310 800 1262" stroke-width="8"/>
-    <path d="M300 1330 C296 1270 304 1210 322 1160" stroke-width="9"/>
-    <path d="M1150 1340 C1154 1280 1148 1220 1132 1170" stroke-width="9"/>
-  </g>
-</g>
-</svg>
+  <div class="hero-clip"><svg class="hero-baton" viewBox="0 0 1440 1500" role="img" aria-label="Батон: белый кролик в оранжевом худи с замком"><use href="#bt"/><use href="#e0"/></svg></div>
   <div class="dl-dots only-desk">
     <a class="dot-btn" data-dl-mac href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip" aria-label="Скачать для Mac"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 12.6c0-2.3 1.9-3.4 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.8-3-.8c-1.500 0-3 .9-3.800 2.300-1.600 2.800-.4 7 1.200 9.300.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7 2-1.100 2.800-2.200c.9-1.300 1.200-2.500 1.300-2.600-.100 0-2.500-1-2.500-3.900zM14.300 5.700c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1.100.1 2.100-.5 2.800-1.300z"/></svg></a>
     <a class="dot-btn" data-dl-win href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe" aria-label="Скачать для Windows"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.300 10.500 4.200v7.300H3zM11.500 4.100 21 2.700v8.800h-9.500zM3 12.500h7.500v7.300L3 18.700zM11.500 12.500H21v8.800l-9.500-1.400z"/></svg></a>
   </div>
-</section>
-
-<section class="pile" aria-label="Коротко">
-  <span class="ball" data-s=".10" style="left:-6%;bottom:40px;width:330px;height:330px"></span>
-  <span class="ball" data-s=".22" style="left:14%;bottom:-60px;width:420px;height:420px"></span>
-  <span class="ball p" data-s=".05" style="left:54%;bottom:60px;width:280px;height:280px"></span>
-  <span class="ball" data-s=".16" style="left:36%;bottom:-40px;width:400px;height:400px"></span>
-  <span class="ball" data-s=".28" style="right:-4%;bottom:10px;width:440px;height:440px"></span>
-  <span class="ball" data-s=".12" style="right:22%;bottom:150px;width:240px;height:240px"></span>
-  <p class="d say">Батон это VPN, который не надо настраивать. Скачал, нажал, работает.</p>
+  <div class="pile">
+    <span class="ball" data-s=".10" style="left:-5.625vw;top:67.917vw;width:38.889vw;height:38.889vw"></span>
+    <span class="ball" data-s=".05" style="left:50vw;top:61.458vw;width:37.292vw;height:37.292vw"></span>
+    <span class="ball" data-s=".18" style="left:77.639vw;top:73.611vw;width:40.278vw;height:40.278vw"></span>
+    <span class="ball" data-s=".24" style="left:20.833vw;top:82.569vw;width:41.806vw;height:41.806vw"></span>
+    <p class="d say">Батон это VPN, который не надо настраивать. Скачал, нажал, работает.</p>
+    <a class="round d" href="#download"><span>Скачать</span></a>
+  </div>
 </section>
 
 <div class="peachwrap">
 <section class="inside" id="inside">
-  <span class="ring r1"></span><span class="ring r2"></span>
   <h2 class="d giant" data-fit>Что внутри</h2>
+  <span class="ball giant-ball" aria-hidden="true"></span>
   <a class="to" href="#how" aria-label="Дальше"><svg class="arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.200" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4"/></svg></a>
   <div class="feat">
+    <span class="ring big"></span>
     <p class="d feat-num" data-f="num">01</p>
-    <div class="feat-circle">
-      <img class="on" src="/img/baton/b-hood.webp" alt="" width="552" height="1100" loading="lazy">
-      <img src="/img/baton/b-lock.webp" alt="" width="564" height="720" loading="lazy">
-      <img src="/img/baton/b-sit.webp" alt="" width="618" height="1000" loading="lazy">
-      <img src="/img/baton/hero-laptop.webp" alt="" width="917" height="1000" loading="lazy">
-    </div>
-    <div class="feat-copy" aria-live="polite">
-      <h3 class="d" data-f="title">Без регистрации</h3>
-      <p data-f="text">Ни почты, ни телефона, ни карты. Аккаунт создаётся сам при первом запуске.</p>
-    </div>
+    <p class="feat-text" data-f="text" aria-live="polite">Ни почты, ни телефона, ни карты. Аккаунт создаётся сам при первом запуске.</p>
+    <div class="feat-circle"><svg viewBox="330 -40 780 780" aria-hidden="true"><use href="#bt"/><use class="eyes on" href="#e0"/><use class="eyes" href="#e1"/><use class="eyes" href="#e3"/><use class="eyes" href="#e2"/></svg></div>
+    <div class="feat-copy"><h3 class="d" data-f="title">Без регистрации</h3></div>
     <div class="feat-nav" role="group" aria-label="Что внутри">
-      <button type="button" aria-pressed="true" aria-label="Без регистрации">01</button>
-      <button type="button" aria-pressed="false" aria-label="VLESS Reality">02</button>
-      <button type="button" aria-pressed="false" aria-label="Сервер в Нидерландах">03</button>
-      <button type="button" aria-pressed="false" aria-label="Mac и Windows">04</button>
+      <button type="button" aria-pressed="true" aria-label="Без регистрации"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6M4 4l16 16"/></svg></button>
+      <button type="button" aria-pressed="false" aria-label="VLESS Reality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></button>
+      <button type="button" aria-pressed="false" aria-label="Сервер в Нидерландах"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
+      <button type="button" aria-pressed="false" aria-label="Mac и Windows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.500"/><path d="M2 19h20"/></svg></button>
     </div>
     <a class="pill tilt" href="#download">Скачать</a>
   </div>
 </section>
 
 <section class="how" id="how">
+  <span class="how-circle"></span>
   <div class="how-stick">
-    <span class="how-circle"></span>
     <h2 class="d how-title">Как это работает?</h2>
     <p class="cap how-sub">Ключи и серверы приложение выбирает само. Тебе остаётся переключатель.</p>
     <div class="cards">
-      <article class="card" data-x="-30" data-r="-5">
-        <span class="tag">шаг</span>
-        <h3 class="d">Скачай и открой</h3><p class="d n">01.</p>
-        <p>Откроется окно с Батоном. Он спит, пока VPN выключен.</p>
+      <article class="card" data-x="-33" data-r="-5">
+        <span class="tag">шаг 01</span>
+        <h3 class="d">Скачай</h3>
+        <p>Архив для Mac или установщик для Windows. Регистрации нет.</p>
         <div class="shot"><img src="/img/baton/phone-sleep.webp" alt="Приложение: Батон спит" width="780" height="1560" loading="lazy"></div>
       </article>
-      <article class="card" data-x="0" data-r="3">
-        <span class="tag">шаг</span>
-        <h3 class="d">Нажми на кнопку</h3><p class="d n">02.</p>
+      <article class="card" data-x="-11" data-r="3">
+        <span class="tag">шаг 02</span>
+        <h3 class="d">Открой</h3>
+        <p>Маленькое окно с Батоном. Он спит, пока VPN выключен.</p>
+        <div class="shot"><img src="/img/baton/phone-sleep.webp" alt="" width="780" height="1560" loading="lazy" style="margin-top:-38%"></div>
+      </article>
+      <article class="card" data-x="11" data-r="-3">
+        <span class="tag">шаг 03</span>
+        <h3 class="d">Нажми на кнопку</h3>
         <p>Один переключатель. Подключение занимает пару секунд.</p>
         <div class="shot"><img src="/img/baton/phone-wake.webp" alt="Приложение: Батон просыпается" width="780" height="1560" loading="lazy"></div>
       </article>
-      <article class="card" data-x="30" data-r="-3">
-        <span class="tag">шаг</span>
-        <h3 class="d">Батон проснулся</h3><p class="d n">03.</p>
+      <article class="card" data-x="33" data-r="4">
+        <span class="tag">шаг 04</span>
+        <h3 class="d">Ты в сети</h3>
         <p>Статус «Защищён». Трафик идёт через Нидерланды.</p>
         <div class="shot"><img src="/img/baton/phone-on.webp" alt="Приложение: статус Защищён" width="780" height="1560" loading="lazy"></div>
       </article>
     </div>
-    <div class="step-dots" aria-hidden="true"><i>1</i><i>2</i><i>3</i></div>
   </div>
 </section>
 
 <section class="free" id="free">
-  <span class="ring"></span>
-  <p class="cap">Карта не нужна, поэтому и списывать нечего</p>
-  <svg class="arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.200" aria-hidden="true" style="position:relative"><path d="M6 1v10M2 7l4 4 4-4"/></svg>
+  <span class="ring c1"></span><span class="ring c2"></span>
+  <span class="ball b1" data-s=".12"></span><span class="ball b2" data-s=".06"></span>
+  <p class="d free-cap">Карта не нужна, поэтому и списывать нечего</p>
+  <svg class="arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.200" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4"/></svg>
   <h2 class="d">90 дней бесплатно!</h2>
-  <div class="free-balls" aria-hidden="true">
-    <span class="ball" data-s=".14" style="left:-5%;top:-120px;width:300px;height:300px"></span>
-    <span class="ball" data-s=".08" style="right:4%;top:-150px;width:230px;height:230px"></span>
-    <span class="ball" data-s=".20" style="left:2%;bottom:-80px;width:440px;height:440px"></span>
-    <span class="ball" data-s=".10" style="left:28%;bottom:-140px;width:400px;height:400px"></span>
-    <span class="ball" data-s=".24" style="left:48%;bottom:-60px;width:480px;height:480px"></span>
-    <span class="ball" data-s=".12" style="right:-6%;bottom:-120px;width:420px;height:420px"></span>
-  </div>
-</section>
-
-</div>
-
-<section class="faq" id="faq">
-  <div class="faq-in">
-    <h2 class="cap">Вопросы</h2>
-    <div class="line" role="tablist" aria-label="Вопросы">
+  <div class="faq" id="faq">
+    <h2 class="d faq-h">Вопросы</h2>
+    <div class="line"><div class="line-track" role="tablist" aria-label="Вопросы">
       <button type="button" role="tab" aria-selected="true"><b>01</b>Подключение</button>
       <button type="button" role="tab" aria-selected="false"><b>02</b>Регистрация</button>
       <button type="button" role="tab" aria-selected="false"><b>03</b>Цена</button>
       <button type="button" role="tab" aria-selected="false"><b>04</b>Через 90 дней</button>
       <button type="button" role="tab" aria-selected="false"><b>05</b>Данные</button>
       <button type="button" role="tab" aria-selected="false"><b>06</b>Протокол</button>
-    </div>
+    </div></div>
     <div class="qa">
       <button class="nav prev" type="button" aria-label="Предыдущий вопрос"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.400" aria-hidden="true"><path d="M18 10H2M8 4l-6 6 6 6"/></svg></button>
       <div aria-live="polite">
@@ -485,6 +492,8 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
     </div>
   </div>
 </section>
+
+</div>
 
 <section class="dark" id="ip">
   <i class="fl" style="left:6%;top:150px"></i><i class="fl" style="left:8%;top:420px"></i><i class="fl" style="left:33%;top:330px"></i><i class="fl" style="right:30%;top:110px"></i><i class="fl" style="right:9%;top:190px"></i><i class="fl" style="right:3%;top:460px"></i><i class="fl" style="left:18%;top:640px"></i><i class="fl" style="right:14%;top:660px"></i>
@@ -514,7 +523,7 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
     <a class="plan-all" href="https://github.com/27team-pro/batonvpn-app/releases"><h3 class="d">Все версии</h3><span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.400" aria-hidden="true"><path d="M2 10h16M12 4l6 6-6 6"/></svg></span></a>
   </div>
   <span class="copied" data-copied aria-live="polite"></span>
-  <img class="ears" src="/img/baton/b-peek.webp" alt="" width="863" height="858" loading="lazy">
+  <svg class="ears" viewBox="380 0 680 700" aria-hidden="true"><use href="#bt"/><use href="#e3"/></svg>
 </section>
 
 <section class="wall" aria-label="Батон">
@@ -522,12 +531,12 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
   <p class="cap r">пока ты в сети</p>
   <div class="mid"><p class="cap">Заходи в гости</p><a class="d" href="https://batonvpn.com">batonvpn.com</a></div>
   <div class="tile" data-s=".06" style="left:-2%;top:300px;width:150px;height:150px"><img src="/img/baton/phone-on.webp" alt="" loading="lazy" style="object-position:50% 38%"></div>
-  <div class="tile pose" data-s=".14" style="left:13%;top:260px;width:300px;height:300px;background:var(--peach)"><img src="/img/baton/b-thumbs-sit.webp" alt="" loading="lazy"></div>
-  <div class="tile pose" data-s=".10" style="right:15%;top:230px;width:290px;height:300px;background:var(--orange)"><img src="/img/baton/b-headset.webp" alt="" loading="lazy"></div>
+  <div class="tile" data-s=".14" style="left:13%;top:260px;width:300px;height:300px;background:var(--peach)"><svg viewBox="380 0 680 680" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><use href="#bt"/><use href="#e1"/></svg></div>
+  <div class="tile" data-s=".10" style="right:15%;top:230px;width:290px;height:300px;background:var(--night)"><svg viewBox="470 360 500 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bt"/><use href="#e2"/></svg></div>
   <div class="tile" data-s=".04" style="right:-2%;top:290px;width:170px;height:190px"><img src="/img/baton/phone-sleep.webp" alt="" loading="lazy" style="object-position:50% 30%"></div>
-  <div class="tile pose" data-s=".18" style="left:2%;top:600px;width:260px;height:280px;background:var(--night)"><img src="/img/baton/b-wave.webp" alt="" loading="lazy"></div>
+  <div class="tile" data-s=".18" style="left:2%;top:600px;width:260px;height:280px;background:var(--peach-3)"><svg viewBox="560 780 320 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bt"/></svg></div>
   <div class="tile" data-s=".08" style="left:43%;top:680px;width:210px;height:210px"><img src="/img/baton/phone-wake.webp" alt="" loading="lazy" style="object-position:50% 34%"></div>
-  <div class="tile pose" data-s=".20" style="right:6%;top:600px;width:280px;height:300px;background:var(--peach-3)"><img src="/img/baton/b-lock.webp" alt="" loading="lazy"></div>
+  <div class="tile" data-s=".20" style="right:6%;top:600px;width:280px;height:300px;background:var(--white)"><svg viewBox="420 -20 600 640" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><use href="#bt"/><use href="#e3"/></svg></div>
 </section>
 </main>
 
@@ -570,7 +579,8 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
     if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){if(out)out.textContent="Ссылка скопирована. Открой её на компьютере."})})});
 
   // Гигантское слово во всю ширину
-  function fit(){$$("[data-fit]").forEach(function(el){var w=el.parentNode.clientWidth,pad=parseFloat(getComputedStyle(el).paddingLeft)*2;
+  function fit(){$$("[data-fit]").forEach(function(el){if(!desk.matches){el.style.fontSize="";return}
+    var w=el.parentNode.clientWidth,pad=parseFloat(getComputedStyle(el).paddingLeft)*2;
     el.style.fontSize="200px";var r=document.createRange();r.selectNodeContents(el);var tw=r.getBoundingClientRect().width;
     if(tw>0)el.style.fontSize=(200*(w-pad)/tw)+"px"})}
   fit();addEventListener("resize",fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
@@ -580,33 +590,34 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
          ["VLESS Reality","Трафик похож на обычное защищённое соединение с сайтом. Его сложно заметить и заблокировать."],
          ["Сервер в Нидерландах","Сайты видят его адрес, а не твой IP, провайдера и город."],
          ["Mac и Windows","Одно маленькое окно с одним переключателем. Версии для телефона готовим."]];
-  var fb=$$(".feat-nav button"),fi=$$(".feat-circle img");
+  var fb=$$(".feat-nav button"),fe=$$(".feat-circle .eyes");
   fb.forEach(function(b,i){b.addEventListener("click",function(){
-    fb.forEach(function(x,k){x.setAttribute("aria-pressed",k===i)});fi.forEach(function(x,k){x.classList.toggle("on",k===i)});
+    fb.forEach(function(x,k){x.setAttribute("aria-pressed",k===i)});fe.forEach(function(x,k){x.classList.toggle("on",k===i)});
     $('[data-f="num"]').textContent="0"+(i+1);$('[data-f="title"]').textContent=F[i][0];$('[data-f="text"]').textContent=F[i][1]})});
 
-  // Вопросы
-  var tabs=$$(".line button"),items=$$(".qa-item"),qi=0;
-  function q(i){qi=(i+items.length)%items.length;tabs.forEach(function(t,k){t.setAttribute("aria-selected",k===qi)});items.forEach(function(t,k){t.classList.toggle("on",k===qi)})}
+  // Вопросы: таймлайн сдвигается так, чтобы выбранная точка была на виду
+  var tabs=$$(".line button"),items=$$(".qa-item"),track=$(".line-track"),qi=0;
+  function q(i){qi=(i+items.length)%items.length;tabs.forEach(function(t,k){t.setAttribute("aria-selected",k===qi)});items.forEach(function(t,k){t.classList.toggle("on",k===qi)});
+    if(desk.matches){var step=tabs[0].offsetWidth,max=Math.max(0,step*tabs.length-innerWidth);
+      track.style.transform="translateX("+(-Math.min(max,Math.max(0,step*(qi-1.5))))+"px)"}}
   tabs.forEach(function(t,i){t.addEventListener("click",function(){q(i)})});
   $(".qa .prev").addEventListener("click",function(){q(qi-1)});$(".qa .next").addEventListener("click",function(){q(qi+1)});
 
   // Прокрутка: карточки в закреплённой сцене и лёгкий параллакс кругов и плиток
-  var how=$(".how"),cards=$$(".card"),dots=$$(".step-dots i"),par=$$("[data-s]"),tick=false;
+  var how=$(".how"),cards=$$(".card"),par=$$("[data-s]"),tick=false;
   function ease(t){return 1-Math.pow(1-t,3)}
   function frame(){tick=false;var vh=innerHeight;
     if(desk.matches&&!reduce){
       var r=how.getBoundingClientRect(),p=Math.min(1,Math.max(0,-r.top/(r.height-vh)));
-      cards.forEach(function(c,i){var t=ease(Math.min(1,Math.max(0,(p-i*.27)/.34)));
+      cards.forEach(function(c,i){var t=ease(Math.min(1,Math.max(0,(p-i*.2)/.3)));
         var x=parseFloat(c.dataset.x),rot=parseFloat(c.dataset.r);
-        c.style.transform="translate("+(x*(.4+.6*t))+"vw,"+((1-t)*110-23)+"vh) rotate("+(rot+(1-t)*24*(i%2?-1:1))+"deg)";
-        if(dots[i])dots[i].classList.toggle("on",t>.5)});
+        c.style.transform="translate("+(x*(.4+.6*t))+"vw,"+((1-t)*110)+"vh) rotate("+(rot+(1-t)*24*(i%2?-1:1))+"deg)"});
       par.forEach(function(el){var b=el.parentNode.getBoundingClientRect();
-        var d=(b.top+b.height/2-vh/2)*parseFloat(el.dataset.s);el.style.transform="translate3d(0,"+d.toFixed(1)+"px,0)"});
+        var d=(b.top+el.offsetTop+el.offsetHeight/2-vh/2)*parseFloat(el.dataset.s);el.style.transform="translate3d(0,"+d.toFixed(1)+"px,0)"});
     }else{cards.forEach(function(c){c.style.transform=""});par.forEach(function(el){el.style.transform=""})}}
   function req(){if(!tick){tick=true;requestAnimationFrame(frame)}}
   addEventListener("scroll",req,{passive:true});addEventListener("resize",req);frame();
-  if(reduce&&desk.matches)cards.forEach(function(c){c.style.transform="translate("+c.dataset.x+"vw,-23vh) rotate("+c.dataset.r+"deg)"});
+  if(reduce&&desk.matches)cards.forEach(function(c){c.style.transform="translate("+c.dataset.x+"vw,0) rotate("+c.dataset.r+"deg)"});
 
   // Проверка IP
   function cname(cc){try{return new Intl.DisplayNames(["ru"],{type:"region"}).of(cc)}catch(e){return cc}}
