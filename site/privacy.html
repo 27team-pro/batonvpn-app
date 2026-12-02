@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Политика конфиденциальности БатонVPN</title>
+<meta name="description" content="Какие данные хранит БатонVPN и какие не хранит.">
+<meta name="theme-color" content="#f6f1ee">
+<link rel="icon" href="/img/baton-icon.png">
+<style>
+@font-face{font-family:Geist;src:url(/fonts/Geist-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Geist;src:url(/fonts/Geist-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(/fonts/GeistMono-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{--bg:#f6f1ee;--ink:#1b1214;--muted:#6f6467;--line:rgba(40,24,20,.1);--orange:#ff6a13;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/24px Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+header{display:flex;align-items:center;justify-content:space-between;height:80px}
+header img{height:24px;width:auto;display:block}
+header a.back{font-weight:600;font-size:14px;text-decoration:none}
+h1{margin:48px 0 0;font-size:48px;line-height:48px;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+.date{margin-top:16px;font:500 13px/20px "Geist Mono",ui-monospace,monospace;color:var(--muted)}
+h2{margin:48px 0 0;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.02em}
+p,ul{margin:16px 0 0;color:var(--muted);text-wrap:pretty}
+ul{padding-left:20px}
+li+li{margin-top:8px}
+b{color:var(--ink);font-weight:600}
+a{color:inherit}
+footer{margin-top:96px;padding:32px 0 64px;border-top:1px solid var(--line);font-size:14px;line-height:20px;color:var(--muted)}
+@media (max-width:760px){h1{font-size:36px;line-height:40px;margin-top:32px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a href="/" aria-label="БатонVPN, на главную"><img src="/img/wordmark.png" alt="" width="900" height="169"></a><a class="back" href="/">На главную</a></header>
+<main>
+<h1>Политика конфиденциальности</h1>
+<p class="date">Обновлено 2 декабря 2026</p>
+
+<h2>Что мы храним</h2>
+<p>Чтобы пробный период работал без регистрации, при первом запуске приложение создаёт аккаунт. В нём хранится:</p>
+<ul>
+<li><b>Номер устройства в виде хеша.</b> Приложение берёт системный идентификатор компьютера и превращает его в хеш SHA-256. По хешу нельзя узнать исходный номер, он нужен, чтобы пробный период нельзя было начать заново на том же компьютере.</li>
+<li><b>Система:</b> macOS или Windows.</li>
+<li><b>Даты:</b> когда создан аккаунт и до какого числа открыт доступ.</li>
+<li><b>Ключ доступа к VPN.</b> Его выдаёт сервер, он хранится в приложении и на сервере.</li>
+<li><b>Оплаты,</b> если вы продлили доступ: на сколько дней, сумма и способ оплаты.</li>
+</ul>
+
+<h2>Что мы не храним</h2>
+<ul>
+<li>Какие сайты вы открываете и что на них делаете.</li>
+<li>Почту, телефон, имя. Мы их не спрашиваем.</li>
+<li>Данные банковской карты. Для пробного периода карта не нужна.</li>
+</ul>
+
+<h2>Сайт</h2>
+<p>Блок «Что о вас видит любой сайт» показывает ваш IP, провайдера и город. Эти данные берутся из запроса к странице в момент проверки и нигде не сохраняются. На сайте нет счётчиков и рекламных трекеров.</p>
+
+<h2>Где это хранится</h2>
+<p>На наших серверах в Нидерландах. Мы не продаём и не передаём данные третьим лицам.</p>
+
+<h2>Как удалить данные</h2>
+<p>Напишите нам, и мы удалим аккаунт вместе со всеми записями о нём.</p>
+</main>
+<footer>© 2026 БатонVPN · <a href="/">batonvpn.com</a></footer>
+</div>
+</body>
+</html>
