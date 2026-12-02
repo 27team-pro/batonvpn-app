@@ -159,10 +159,10 @@
       var r = root.getBoundingClientRect();
       W = r.width; H = r.height;
       if (!W || !H) return;
-      gy = Math.round(H * 0.74);
-      sh = Math.round(H * 0.46);
-      sw = sh * SPRITE_W;
       var phone = W < 640;
+      gy = Math.round(H * (phone ? 0.74 : 0.8));
+      sh = Math.round(H * (phone ? 0.5 : 0.66));
+      sw = sh * SPRITE_W;
       root.classList.toggle('is-narrow', phone);
       hx = Math.round(W * (phone ? 0.38 : 0.5));
       root.style.setProperty('--bg-gy', gy + 'px');
