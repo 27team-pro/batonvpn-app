@@ -8,7 +8,7 @@
 <meta property="og:title" content="БатонVPN: свободный интернет в один клик">
 <meta property="og:description" content="Одна кнопка, без регистрации. 90 дней бесплатно.">
 <meta property="og:image" content="/img/baton/hero-dark.webp">
-<meta name="theme-color" content="#3A1934">
+<meta name="theme-color" content="#7DB6EA">
 <link rel="icon" href="/img/baton-icon.png">
 <link rel="preload" href="/fonts/manrope-var-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/img/mana/baton/hero-idle.webp" as="image">
@@ -113,8 +113,8 @@ html.nobar .bar{display:none}
 .veil.on{opacity:1;visibility:visible}
 
 /* ===== Первый экран ===== */
-.hero{position:relative;height:250vh;background:var(--hero);transition:background-color .6s}
-.hero .stage{position:sticky;top:0;height:100vh;overflow:hidden}
+.hero{position:relative;height:250vh;background:#9CC9F0}
+.hero .stage{position:sticky;top:0;height:100vh;overflow:hidden;background:url(/img/mana/bg/sky.webp) center 70%/cover no-repeat #9CC9F0}
 .scene{position:absolute;inset:0;pointer-events:none}
 .stk{position:absolute;transition:transform 1s var(--spring),opacity .5s}
 .stk img{width:100%;height:auto;will-change:transform}
@@ -128,14 +128,14 @@ html.nobar .bar{display:none}
 .baton .b{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transform:scale(.85) translateY(6%);transition:opacity .35s,transform .6s var(--spring)}
 html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;transform:none}
 .baton .in{position:absolute;inset:0;transform-origin:50% 55%}
-.glow{position:absolute;left:50%;top:52%;width:80vh;height:80vh;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,138,42,.55),rgba(255,106,19,.18) 55%,rgba(255,106,19,0));pointer-events:none}
-.stk.far{filter:blur(3px);opacity:.75}
-.stk.mid img{filter:drop-shadow(0 1.6vw 2vw rgba(8,2,10,.38)) saturate(.9) brightness(.9)}
-.scene::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 90% at 50% 55%,rgba(20,4,16,0) 55%,rgba(20,4,16,.55) 100%)}
-.stk.near{filter:blur(9px);z-index:4}
-.baton .b{filter:drop-shadow(0 4vh 4vh rgba(10,2,8,.5))}
+.glow{position:absolute;left:50%;top:52%;width:80vh;height:80vh;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,240,215,.55),rgba(255,214,170,.2) 55%,rgba(255,214,170,0));pointer-events:none}
+.stk.far{filter:blur(3px);opacity:.8}
+.stk.mid img{filter:drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.28))}
+.scene::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 90% at 50% 55%,rgba(40,90,160,0) 60%,rgba(40,90,160,.22) 100%)}
+.stk.near{filter:blur(5px);z-index:4}
+.baton .b{filter:drop-shadow(0 3vh 4vh rgba(40,80,140,.35))}
 .cta-hero{position:absolute;left:0;right:0;bottom:clamp(22px,4.5vh,56px);display:flex;justify-content:center;z-index:3}
-.glass{display:flex;align-items:center;gap:18px;padding:10px 26px 10px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:var(--cream);box-shadow:0 20px 60px rgba(10,2,8,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.glass{display:flex;align-items:center;gap:18px;padding:10px 26px 10px 10px;border-radius:999px;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:var(--ink);box-shadow:0 20px 50px rgba(40,80,140,.25),inset 0 1px 0 rgba(255,255,255,.8)}
 .glass .go-btn{display:block;background:var(--orange);color:var(--ink);border-radius:999px;padding:0 clamp(22px,2.2vw,34px);line-height:clamp(48px,4.4vw,64px);font-size:var(--fs-h5);box-shadow:0 10px 30px rgba(255,106,19,.55),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .3s var(--spring)}
 .glass:hover .go-btn{transform:scale(1.04)}
 .glass:hover .t i:first-child{transform:translateY(-110%)}.glass:hover .t i+i{transform:none}
@@ -415,10 +415,10 @@ d.dataset.theme="mac";})();
     <h1 class="sr">БатонVPN: VPN для Mac и Windows в одну кнопку. 90 дней бесплатно, без регистрации</h1>
     <div class="glow" aria-hidden="true"></div>
     <div class="scene" data-scene="mac" aria-hidden="true">
-      <div class="stk far" style="right:13vw;top:15vh;width:8vw"><img data-sp="0.25" src="/img/mana/v/wifi.webp" alt=""></div>
-      <div class="stk mid" style="left:7vw;top:17vh;width:15vw"><img data-sp="0.5" src="/img/mana/v/shield.webp" alt=""></div>
-      <div class="stk mid" style="right:6vw;top:52vh;width:14vw"><img data-sp="0.8" src="/img/mana/v/key.webp" alt=""></div>
-      <div class="stk near" style="left:-4vw;top:66vh;width:24vw"><img data-sp="1.4" src="/img/mana/v/padlock.webp" alt=""></div>
+      <div class="stk far" style="right:14vw;top:14vh;width:9vw"><img data-sp="0.25" src="/img/mana/v/d-wifi.webp" alt=""></div>
+      <div class="stk mid" style="left:8vw;top:18vh;width:12vw"><img data-sp="0.5" src="/img/mana/v/d-shield.webp" alt=""></div>
+      <div class="stk mid" style="right:7vw;top:50vh;width:14vw"><img data-sp="0.8" src="/img/mana/v/d-plane.webp" alt=""></div>
+      <div class="stk near" style="left:-3vw;top:64vh;width:24vw"><img data-sp="1.4" src="/img/mana/v/d-cloudlock.webp" alt=""></div>
     </div>
     <div class="cta-hero">
       <a class="glass" id="heroCta" data-dl="auto" href="#"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span><span class="cap">90 дней без регистрации, для Mac и Windows</span></a>
@@ -624,7 +624,7 @@ function tone(){
   if(top.dataset.forceTone){top.dataset.tone=top.dataset.forceTone;return}
   var y=parseFloat(getComputedStyle(R).getPropertyValue("--bar"))+40, t="light";
   for(var i=0;i<toned.length;i++){ var r=toned[i].getBoundingClientRect(); if(r.top<=y&&r.bottom>y) t=toned[i].dataset.tone; }
-  if(t==="hero") t="dark";
+  if(t==="hero") t="light";
   if(aboutNear) t=aboutTone;
   top.dataset.tone=t;
 }
