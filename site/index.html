@@ -83,20 +83,20 @@ html:not(.touch) .only-touch{display:none!important}
 .burger{display:none}
 
 /* Первый экран */
-.hero{position:relative;height:100svh;min-height:640px;max-height:1100px}
+.hero{position:relative;height:62.5vw}
 .hero h1{position:static}
-.h-l,.h-r{position:absolute;font-size:12.4vw;z-index:1}
-.h-l{left:var(--pad);top:17%}
-.h-r{right:var(--pad);top:36%;text-align:right}
-.h-note{position:absolute;right:var(--pad);top:calc(36% - 52px);z-index:3;text-align:right;max-width:170px}
-.hero-baton{position:absolute;left:50%;top:9%;height:104%;width:auto;max-width:none;transform:translateX(-50%);z-index:2;pointer-events:none}
-.dl-dots{position:absolute;left:var(--pad);bottom:19%;z-index:3;display:flex;gap:16px}
+.h-l,.h-r{position:absolute;font-size:12.92vw;line-height:.84;z-index:1}
+.h-l{left:var(--pad);top:8.33vw}
+.h-r{right:var(--pad);top:24vw;text-align:right}
+.h-note{position:absolute;right:var(--pad);top:19.5vw;z-index:3;text-align:right;max-width:170px}
+.hero-baton{position:absolute;left:0;top:0;width:100vw;height:auto;z-index:2;pointer-events:none;overflow:visible}
+.dl-dots{position:absolute;left:var(--pad);top:45.6vw;z-index:3;display:flex;gap:24px}
 .dot-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--orange);color:var(--cream);transition:transform .5s var(--ease),background-color .3s var(--ease)}
 .dot-btn:hover{transform:scale(1.12);background:var(--orange-ink)}
 .dot-btn svg{width:20px;height:20px}
 
 /* Круги и фраза */
-.pile{position:relative;height:520px;z-index:3;margin-top:-40px}
+.pile{position:relative;height:620px;z-index:3;margin-top:0}
 .ball{position:absolute;border-radius:50%;background:var(--white);will-change:transform}
 .ball.p{background:var(--peach-3)}
 .pile .say{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);width:min(520px,calc(100% - 48px));text-align:center;font-size:34px;line-height:.98;z-index:2}
@@ -322,7 +322,55 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
     <span class="d h-r" aria-hidden="true">и ты<br>в сети!</span>
   </h1>
   <p class="cap h-note">VPN для Mac и Windows. Без регистрации</p>
-  <img class="hero-baton" src="/img/baton/b-stand.webp" alt="Батон в оранжевом худи держит кнопку включения" width="703" height="1273" fetchpriority="high">
+  <svg class="hero-baton" viewBox="0 0 1440 1500" role="img" aria-label="Батон: белый кролик в оранжевом худи с замком"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- шнурок-поводок с переключателем -->
+  <path d="M770 760 C790 900 700 1010 640 1120 C590 1215 560 1300 470 1330 C400 1352 372 1290 420 1268 C470 1246 500 1320 440 1392" stroke="#ff6a13" stroke-width="16"/>
+  <!-- капюшон сзади -->
+  <path d="M452 640 C420 470 560 330 720 330 C880 330 1020 470 988 640 C1010 700 990 760 950 790 L490 790 C450 760 430 700 452 640Z" fill="#ff6a13"/>
+  <!-- тело в худи -->
+  <path d="M500 760 C380 800 300 930 270 1100 C250 1220 250 1380 260 1500 L1180 1500 C1190 1380 1190 1220 1170 1100 C1140 930 1060 800 940 760 C860 800 580 800 500 760Z" fill="#ff6a13"/>
+  <!-- уши -->
+  <path d="M628 380 C560 250 540 90 590 -30 C612 -82 668 -82 690 -30 C730 80 722 250 700 372Z" fill="#fff"/>
+  <path d="M812 380 C880 250 900 90 850 -30 C828 -82 772 -82 750 -30 C710 80 718 250 740 372Z" fill="#fff"/>
+  <path d="M632 300 C602 210 598 110 622 30 C632 0 652 0 660 30 C678 110 676 210 664 300Z" fill="#ffc7ae"/>
+  <path d="M808 300 C838 210 842 110 818 30 C808 0 788 0 780 30 C762 110 764 210 776 300Z" fill="#ffc7ae"/>
+  <!-- голова -->
+  <path d="M720 350 C862 350 940 440 940 560 C940 690 850 770 720 770 C590 770 500 690 500 560 C500 440 578 350 720 350Z" fill="#fff"/>
+  <!-- лицо -->
+  <path d="M596 500 L672 530" stroke="#180811" stroke-width="20"/>
+  <path d="M844 500 L768 530" stroke="#180811" stroke-width="20"/>
+  <ellipse cx="640" cy="566" rx="19" ry="27" fill="#180811"/>
+  <ellipse cx="800" cy="566" rx="19" ry="27" fill="#180811"/>
+  <path d="M706 618 C712 608 728 608 734 618 C730 630 710 630 706 618Z" fill="#ff6a13"/>
+  <path d="M676 656 C690 676 712 674 720 652 C728 674 750 676 764 656" stroke="#180811" stroke-width="9"/>
+  <ellipse cx="574" cy="634" rx="34" ry="20" fill="#ffc7ae"/>
+  <ellipse cx="866" cy="634" rx="34" ry="20" fill="#ffc7ae"/>
+  <!-- шнурки и замок -->
+  <path d="M664 782 C660 830 662 870 668 905" stroke="#fff" stroke-width="14"/>
+  <path d="M700 870 L700 842 C700 812 740 812 740 842 L740 870" stroke="#180811" stroke-width="13"/>
+  <rect x="678" y="868" width="84" height="74" rx="14" fill="#ffc21a"/>
+  <path d="M720 892 L720 916" stroke="#180811" stroke-width="11"/>
+  <!-- штрихи -->
+  <g stroke="#180811">
+    <path d="M572 150 C566 110 572 70 584 40" stroke-width="7"/>
+    <path d="M876 210 C886 160 884 110 872 70" stroke-width="7"/>
+    <path d="M520 470 C528 440 546 414 570 396" stroke-width="8"/>
+    <path d="M930 640 C924 676 906 706 880 728" stroke-width="8"/>
+    <path d="M430 580 C420 520 440 450 480 400" stroke-width="9"/>
+    <path d="M1010 560 C1012 510 996 460 968 420" stroke-width="9"/>
+    <path d="M330 1040 C344 960 380 890 440 840" stroke-width="10"/>
+    <path d="M1120 1060 C1104 980 1070 910 1016 856" stroke-width="10"/>
+    <path d="M420 1180 C428 1120 450 1060 486 1014" stroke-width="9"/>
+    <path d="M1030 1200 C1024 1140 1004 1080 972 1030" stroke-width="9"/>
+    <path d="M560 1240 C556 1180 566 1120 590 1070" stroke-width="8"/>
+    <path d="M880 1260 C886 1200 878 1140 858 1090" stroke-width="8"/>
+    <path d="M620 1420 C616 1360 624 1300 640 1250" stroke-width="8"/>
+    <path d="M810 1430 C816 1370 812 1310 800 1262" stroke-width="8"/>
+    <path d="M300 1330 C296 1270 304 1210 322 1160" stroke-width="9"/>
+    <path d="M1150 1340 C1154 1280 1148 1220 1132 1170" stroke-width="9"/>
+  </g>
+</g>
+</svg>
   <div class="dl-dots only-desk">
     <a class="dot-btn" data-dl-mac href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip" aria-label="Скачать для Mac"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 12.6c0-2.3 1.9-3.4 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.8-3-.8c-1.500 0-3 .9-3.800 2.300-1.600 2.800-.4 7 1.200 9.300.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7 2-1.100 2.800-2.200c.9-1.300 1.200-2.500 1.300-2.600-.100 0-2.500-1-2.500-3.900zM14.300 5.700c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1.100.1 2.100-.5 2.800-1.300z"/></svg></a>
     <a class="dot-btn" data-dl-win href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe" aria-label="Скачать для Windows"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.300 10.500 4.200v7.300H3zM11.500 4.100 21 2.700v8.800h-9.500zM3 12.500h7.500v7.300L3 18.700zM11.500 12.500H21v8.800l-9.500-1.400z"/></svg></a>
