@@ -130,7 +130,8 @@ html.nobar .bar{display:none}
 
 /* ===== Первый экран ===== */
 .hero{position:relative;height:250vh;background:#9CC9F0}
-.hero .stage{position:sticky;top:0;height:100vh;overflow:hidden;background:url(/img/mana/bg/islands.webp) center/cover no-repeat #7FB2F0}
+.hero .stage{position:sticky;top:0;height:100vh;overflow:hidden;background:#5FA8F0}
+.hero .stage::before{content:"";position:absolute;inset:-24px;background:url(/img/mana/bg/islands.webp) center/cover no-repeat;filter:blur(2.5px) saturate(.92)}
 .scene{position:absolute;inset:0;pointer-events:none}
 .stk{position:absolute;transition:transform 1s var(--spring),opacity .5s}
 .stk img{width:100%;height:auto;will-change:transform}
@@ -140,18 +141,19 @@ html.nobar .bar{display:none}
 .scene.off .stk{opacity:0;transform:translateY(40vh) scale(.6) rotate(-20deg)}
 .scene.off .stk:nth-child(2n){transform:translateY(-40vh) scale(.6) rotate(20deg)}
 .stk:nth-child(2){transition-delay:.04s}.stk:nth-child(3){transition-delay:.08s}.stk:nth-child(4){transition-delay:.12s}.stk:nth-child(5){transition-delay:.16s}.stk:nth-child(6){transition-delay:.2s}.stk:nth-child(7){transition-delay:.24s}
-.baton{position:fixed;left:50%;top:58%;height:102vh;width:67vh;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
+.baton{position:fixed;left:50%;top:64%;height:102vh;width:67vh;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
 .baton .b{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transform:scale(.85) translateY(6%);transition:opacity .35s,transform .6s var(--spring)}
 html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;transform:none}
 .baton .in{position:absolute;inset:0;transform-origin:50% 55%}
-.glow{position:absolute;left:50%;top:52%;width:80vh;height:80vh;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,255,255,.35),rgba(255,255,255,0));pointer-events:none}
+.glow{position:absolute;left:50%;top:46%;width:120vh;height:100vh;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,250,232,.62),rgba(255,250,232,.22) 45%,rgba(255,250,232,0));pointer-events:none}
 .stk.far{filter:blur(1.5px);opacity:.9}
+.cta-hero::after{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * clamp(22px,4.5vh,56px));height:100vh;z-index:-2;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,0) 30%,rgba(255,252,235,.13) 38%,rgba(255,255,255,0) 46%,rgba(255,255,255,0) 52%,rgba(255,252,235,.09) 57%,rgba(255,255,255,0) 63%),radial-gradient(55% 45% at 92% -4%,rgba(255,240,200,.55),rgba(255,240,200,0) 70%),radial-gradient(35% 30% at 4% 6%,rgba(255,255,255,.22),rgba(255,255,255,0) 70%),radial-gradient(140% 110% at 50% 42%,rgba(8,30,80,0) 58%,rgba(8,30,80,.26) 100%)}
 .stk.mid img{filter:drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.18))}
 .stk img.cl{filter:drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.18)) saturate(.55) brightness(1.04)}
-.stk.sh img{filter:drop-shadow(0 0 2.4vw rgba(255,200,255,.55)) drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.18))}
-.scene::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgba(40,90,160,0) 60%,rgba(40,90,160,.14) 100%)}
+.stk.sh img{filter:drop-shadow(0 0 2.6vw rgba(255,226,150,.55)) drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.18))}
+
 .stk.near{filter:blur(5px);z-index:4}
-.baton .b{filter:drop-shadow(0 3vh 4vh rgba(40,80,140,.28)) saturate(.88)}
+.baton .b{filter:drop-shadow(0 0 2.2vh rgba(255,246,220,.55)) drop-shadow(0 4vh 5vh rgba(20,60,130,.3)) saturate(.9)}
 .cta-hero{position:fixed;left:0;right:0;bottom:clamp(22px,4.5vh,56px);display:flex;justify-content:center;z-index:2}
 .cta-hero::before{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * clamp(22px,4.5vh,56px));height:34vh;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask:linear-gradient(to top,#000 0%,rgba(0,0,0,.85) 25%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.12) 80%,transparent);mask:linear-gradient(to top,#000 0%,rgba(0,0,0,.85) 25%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.12) 80%,transparent);background:linear-gradient(to top,rgba(255,255,255,.18),rgba(255,255,255,0) 70%)}
 .glass{display:flex;align-items:center;gap:18px;padding:10px 26px 10px 10px;border-radius:999px;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--ink);box-shadow:0 16px 40px rgba(40,80,140,.16),inset 0 1px 0 rgba(255,255,255,.8);font-size:var(--fs-h5)}
