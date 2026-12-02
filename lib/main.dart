@@ -518,36 +518,6 @@ class _HomePageState extends State<HomePage>
     return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
   }
 
-  static const _weekdays = [
-    'Понедельник',
-    'Вторник',
-    'Среда',
-    'Четверг',
-    'Пятница',
-    'Суббота',
-    'Воскресенье',
-  ];
-  static const _monthsGen = [
-    'января',
-    'февраля',
-    'марта',
-    'апреля',
-    'мая',
-    'июня',
-    'июля',
-    'августа',
-    'сентября',
-    'октября',
-    'ноября',
-    'декабря',
-  ];
-
-  /// «Среда, 2 декабря».
-  static String get _today {
-    final d = DateTime.now();
-    return '${_weekdays[d.weekday - 1]}, ${d.day} ${_monthsGen[d.month - 1]}';
-  }
-
   /// Сколько дней доступа осталось (null, если ключ свой).
   int? get _daysLeft {
     final acc = account;
@@ -566,32 +536,19 @@ class _HomePageState extends State<HomePage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Шапка: дата, логотип-надпись «Батон VPN», аватарка-меню.
+              // Шапка: логотип-надпись «Батон VPN» и аватарка-меню.
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 4, 4, 0),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _today,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              height: 18 / 13,
-                              color: muted,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Image.asset(
-                            'assets/wordmark.png',
-                            height: 34,
-                            alignment: Alignment.centerLeft,
-                            semanticLabel: 'Батон VPN',
-                          ),
-                        ],
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Image.asset(
+                          'assets/wordmark.png',
+                          height: 38,
+                          semanticLabel: 'Батон VPN',
+                        ),
                       ),
                     ),
                     _menu(),
