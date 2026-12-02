@@ -47,9 +47,6 @@ button{font:inherit;color:inherit}
 .d{font-family:var(--disp);font-weight:800;text-transform:uppercase;letter-spacing:-.005em;line-height:.84}
 .cap{font-family:var(--sans);font-weight:500;font-size:12px;line-height:16px;text-transform:uppercase;letter-spacing:.02em}
 .arrow{display:block;width:12px;height:12px;margin:16px auto 0}
-.sprite{position:absolute;width:0;height:0;overflow:hidden}
-.eyes{opacity:0;transition:opacity .35s var(--ease)}
-.eyes.on{opacity:1}
 
 /* Кнопка-пилюля с двумя точками по краям */
 .pill{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;height:52px;padding:0 20px;border-radius:999px;background:var(--orange);color:var(--cream);font-family:var(--disp);font-weight:800;font-size:24px;line-height:1;text-transform:uppercase;letter-spacing:.01em;border:0;cursor:pointer;white-space:nowrap;transition:background-color .3s var(--ease),transform .5s var(--ease)}
@@ -88,26 +85,30 @@ html:not(.touch) .only-touch{display:none!important}
 .hero{position:relative;z-index:3}
 .hero h1{position:static}
 .hero-clip{overflow:hidden;pointer-events:none}
-.hero-baton{display:block;overflow:visible}
+.hero-baton{display:block}
 .dot-btn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--orange);color:var(--cream);transition:transform .5s var(--ease),background-color .3s var(--ease)}
 .dot-btn:hover{transform:scale(1.12);background:var(--orange-ink)}
 .dot-btn svg{width:18px;height:18px}
 .dl-dots{display:flex;gap:24px}
-.ball{position:absolute;border-radius:50%;background:var(--white);will-change:transform}
-.round{display:grid;place-items:center;border-radius:50%;background:var(--peach-3);transition:background-color .3s var(--ease)}
+.ball{position:absolute;background:url(/img/vox/ball-white.webp) center/contain no-repeat;will-change:transform}
+.ball.p{background-image:url(/img/vox/ball-peach.webp)}
+.ball.o{background-image:url(/img/vox/ball-orange.webp)}
+.deco{position:absolute;height:auto;max-width:none;will-change:transform;pointer-events:none}
+.round{display:grid;place-items:center;background:url(/img/vox/ball-orange.webp) center/contain no-repeat;color:var(--cream);transition:transform .6s var(--ease)}
 .round span{transform:rotate(-12deg);transition:transform .6s var(--ease)}
-.round:hover{background:var(--orange);color:var(--cream)}
+.round:hover{transform:scale(1.06)}
 .round:hover span{transform:rotate(0)}
 .peachwrap{position:relative;background:var(--peach);overflow:clip}
 .giant{position:relative;white-space:nowrap;text-align:center;line-height:.8;padding:0 var(--pad)}
 .inside .to{position:relative;display:block;text-align:center}
 .ring{position:absolute;border-radius:50%;pointer-events:none}
 .feat{position:relative}
-.feat-circle{border-radius:50%;background:var(--peach-2);overflow:hidden}
-.feat-circle svg{display:block;width:100%;height:100%}
+.feat-circle{border-radius:50%;background:var(--peach-2)}
+.feat-circle img{position:absolute;left:50%;top:50%;width:58%;height:auto;transform:translate(-50%,-50%) scale(.8) rotate(-12deg);opacity:0;transition:opacity .4s var(--ease),transform .7s var(--ease)}
+.feat-circle img.on{opacity:1;transform:translate(-50%,-50%)}
 .feat-copy p,.feat-text{color:var(--ink);font-size:15px;line-height:22px}
 .feat-nav button{display:grid;place-items:center;border-radius:50%;border:1px solid transparent;background:var(--cream);cursor:pointer;color:var(--orange);padding:0;transition:transform .5s var(--ease),border-color .3s var(--ease),background-color .3s var(--ease)}
-.feat-nav button svg{width:30%;height:30%}
+.feat-nav button img{width:56%;height:auto}
 .feat-nav button:hover{transform:scale(1.08)}
 .feat-nav button[aria-pressed="true"]{background:none;border-color:var(--orange)}
 .card{background:var(--cream);color:var(--ink);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;will-change:transform}
@@ -163,7 +164,7 @@ html:not(.touch) .only-touch{display:none!important}
 .plan-all:hover span{transform:scale(1.12)}
 .plan-all svg{width:24px;height:24px}
 .copied{display:block;min-height:20px;margin-top:16px;font-size:14px;line-height:20px;color:var(--orange)}
-.ears{position:relative;display:block;width:min(560px,64vw);height:auto;margin:72px auto -200px;z-index:1;overflow:visible}
+.ears{position:relative;display:block;width:min(440px,56vw);height:auto;margin:72px auto -420px;z-index:1}
 
 /* Галерея */
 .wall{position:relative;z-index:2;background:var(--cream);border-radius:50% 50% 0 0 / 160px 160px 0 0;margin-top:-160px;padding:0 var(--pad) 120px;height:1000px}
@@ -173,7 +174,7 @@ html:not(.touch) .only-touch{display:none!important}
 .wall .mid .d{display:block;margin-top:48px;font-size:clamp(48px,5vw,80px)}
 .tile{position:absolute;border-radius:6px;overflow:hidden;will-change:transform}
 .tile img{width:100%;height:100%;object-fit:cover}
-.tile svg{display:block;width:100%;height:100%}
+.tile.obj img{object-fit:contain;padding:16%}
 
 /* Подвал */
 .foot{position:relative;z-index:2;background:var(--cream);padding:0 var(--pad) 24px}
@@ -191,12 +192,12 @@ html:not(.touch) .only-touch{display:none!important}
   .h-r{right:2.222vw;top:23.958vw;text-align:right}
   .h-note{position:absolute;right:2.222vw;top:19.583vw;z-index:3;text-align:right;max-width:170px}
   .hero-clip{position:absolute;inset:0;z-index:2}
-  .hero-baton{position:absolute;left:0;top:0;width:100vw;height:auto}
+  .hero-baton{position:absolute;left:22.222vw;top:15.625vw;width:55.556vw;max-width:none;height:auto}
   .dl-dots{position:absolute;left:2.222vw;top:45.625vw;z-index:4}
   .pile{position:absolute;inset:0;z-index:3;pointer-events:none}
   .pile>*{pointer-events:auto}
   .pile .say{position:absolute;left:29.861vw;top:89.167vw;width:40.278vw;text-align:center;font-size:2.5vw;line-height:.96;z-index:2}
-  .round{position:absolute;left:55vw;top:98.611vw;width:27.222vw;height:27.222vw;font-size:4.167vw;z-index:1}
+  .round{position:absolute;left:64.583vw;top:104.167vw;width:27.222vw;height:27.222vw;font-size:4.167vw;z-index:1}
   .inside{position:relative;padding-top:44.444vw;height:113.542vw}
   .giant{font-size:20.347vw}
   .giant-ball{position:absolute;left:33.472vw;top:44.444vw;width:5.208vw;height:5.208vw}
@@ -231,7 +232,8 @@ html:not(.touch) .only-touch{display:none!important}
   .free .c1{left:-2.778vw;top:0;width:105.556vw;height:105.556vw;background:var(--peach-2)}
   .free .c2{left:-2.778vw;top:34.722vw;width:105.556vw;height:105.556vw;background:var(--cream)}
   .free .ball.b1{left:-5.764vw;top:11.042vw;width:26.181vw;height:26.181vw}
-  .free .ball.b2{left:79.167vw;top:17.361vw;width:16.667vw;height:16.667vw}
+  .free .rocket{left:77.778vw;top:14.583vw;width:18.056vw}
+  .free .carrot{left:10.417vw;top:48.611vw;width:13.194vw;rotate:-20deg}
   .free-cap{position:absolute;left:38.611vw;top:9.028vw;width:22.778vw;font-size:2.083vw;line-height:1}
   .free .arrow{position:absolute;left:50%;top:15.972vw;margin:0 0 0 -6px}
   .free>h2{position:absolute;left:12.569vw;top:22.431vw;width:74.861vw;font-size:12.917vw;z-index:2}
@@ -254,7 +256,7 @@ html:not(.touch) .only-touch{display:none!important}
   .h-l,.h-r{position:relative;font-size:27vw;padding:0 var(--pad)}
   .h-l{order:1;z-index:1}
   .hero-clip{order:2;position:relative;height:106vw;margin-top:-18vw;z-index:2}
-  .hero-baton{position:absolute;left:-40vw;top:0;width:180vw;height:auto}
+  .hero-baton{position:absolute;left:8vw;top:0;width:84vw;max-width:none;height:auto}
   .h-r{order:3;margin-top:-6vw;z-index:3;text-align:right}
   .h-note{order:4;padding:16px var(--pad) 0}
   .dl-dots{order:5;padding:16px var(--pad) 0}
@@ -271,7 +273,7 @@ html:not(.touch) .only-touch{display:none!important}
   .feat-nav button{width:60px;height:60px}
   .feat-num{font-size:56px}
   .feat-text{min-height:66px}
-  .feat-circle{width:min(320px,82vw);height:min(320px,82vw);align-self:center}
+  .feat-circle{position:relative;width:min(320px,82vw);height:min(320px,82vw);align-self:center}
   .feat-copy::before{content:"";display:block;width:56px;height:1px;background:currentColor;margin-bottom:16px}
   .feat-copy h3{font-size:56px;min-height:94px}
   .feat .pill{align-self:flex-start}
@@ -287,7 +289,7 @@ html:not(.touch) .only-touch{display:none!important}
   .card h3{font-size:34px;line-height:.9;margin-top:12px}
   .card p{margin:8px 0 14px}
   .free{padding:88px 0 0;background:linear-gradient(var(--peach) 0 62%,var(--night) 62%)}
-  .free .ring,.free .ball{display:none}
+  .free .ring,.free .ball,.free .deco{display:none}
   .free-cap{font-size:24px;line-height:1;max-width:260px;margin:0 auto}
   .free>h2{font-size:20.5vw;padding:0 var(--pad);margin-top:24px}
   .faq{position:relative;background:var(--cream);border-radius:50% / 70px;margin-top:72px;padding:88px var(--pad) 100px}
@@ -308,7 +310,7 @@ html:not(.touch) .only-touch{display:none!important}
   .plan-card .big{font-size:72px}
   .plan .pill{font-size:20px;height:46px;padding:0 14px}
   .dark{padding-bottom:60px}
-  .ears{margin-bottom:-96px}
+  .ears{margin-bottom:-200px}
   .wall{height:auto;margin-top:-60px;padding-bottom:64px;border-radius:50% 50% 0 0 / 60px 60px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:140px}
   .wall .cap.l,.wall .cap.r{top:84px;max-width:38%}
   .wall .mid{position:relative;top:auto;grid-column:1/-1;order:3;padding:32px 0}
@@ -336,43 +338,6 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
 <body>
 <a class="skip" href="#main">К содержанию</a>
 
-<!-- Батон: плоский рисунок по знаку с логотипа (уши буквой V, овальные глаза, нос сердечком) -->
-<svg class="sprite" aria-hidden="true"><defs>
-  <g id="bt" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M478 650 C450 540 500 440 600 400 L840 400 C940 440 990 540 962 650 C975 720 960 770 930 800 L510 800 C480 770 465 720 478 650Z" fill="#ff6a13"/>
-    <path d="M500 770 C380 810 300 930 270 1100 C250 1220 250 1380 260 1500 L1180 1500 C1190 1380 1190 1220 1170 1100 C1140 930 1060 810 940 770 C860 810 580 810 500 770Z" fill="#ff6a13"/>
-    <path d="M705 410 C705 300 680 170 630 90 C600 40 540 20 510 70 C475 130 500 230 540 310 C565 360 590 400 615 440Z" fill="#fff"/>
-    <path d="M735 410 C735 300 760 170 810 90 C840 40 900 20 930 70 C965 130 940 230 900 310 C875 360 850 400 825 440Z" fill="#fff"/>
-    <path d="M668 340 C662 258 642 176 612 124 C592 90 556 84 545 116 C530 164 552 236 580 294 C596 326 610 349 624 366Z" fill="#ffc7ae"/>
-    <path d="M772 340 C778 258 798 176 828 124 C848 90 884 84 895 116 C910 164 888 236 860 294 C844 326 830 349 816 366Z" fill="#ffc7ae"/>
-    <path d="M720 385 C850 385 940 470 940 590 C940 710 850 785 720 785 C590 785 500 710 500 590 C500 470 590 385 720 385Z" fill="#fff"/>
-    <path d="M698 640 C698 628 742 628 742 640 C742 650 727 664 720 669 C713 664 698 650 698 640Z" fill="#180811"/>
-    <path d="M664 792 C660 840 662 880 668 915" stroke="#fff" stroke-width="14"/>
-    <path d="M700 880 L700 852 C700 822 740 822 740 852 L740 880" stroke="#180811" stroke-width="13"/>
-    <rect x="678" y="878" width="84" height="74" rx="14" fill="#ffc21a"/>
-    <path d="M720 902 L720 926" stroke="#180811" stroke-width="11"/>
-    <g stroke="#180811">
-      <path d="M474 214 C462 160 468 108 488 64" stroke-width="8"/>
-      <path d="M966 214 C978 160 972 108 952 64" stroke-width="8"/>
-      <path d="M520 500 C528 468 546 440 570 420" stroke-width="8"/>
-      <path d="M930 670 C924 706 906 736 880 758" stroke-width="8"/>
-      <path d="M430 600 C420 540 440 470 480 420" stroke-width="9"/>
-      <path d="M1010 580 C1012 530 996 480 968 440" stroke-width="9"/>
-      <path d="M330 1050 C344 970 380 900 440 850" stroke-width="10"/>
-      <path d="M1120 1070 C1104 990 1070 920 1016 866" stroke-width="10"/>
-      <path d="M420 1190 C428 1130 450 1070 486 1024" stroke-width="9"/>
-      <path d="M1030 1210 C1024 1150 1004 1090 972 1040" stroke-width="9"/>
-      <path d="M560 1250 C556 1190 566 1130 590 1080" stroke-width="8"/>
-      <path d="M880 1270 C886 1210 878 1150 858 1100" stroke-width="8"/>
-      <path d="M300 1340 C296 1280 304 1220 322 1170" stroke-width="9"/>
-      <path d="M1150 1350 C1154 1290 1148 1230 1132 1180" stroke-width="9"/>
-    </g>
-  </g>
-  <g id="e0"><ellipse cx="648" cy="588" rx="16" ry="25" fill="#180811"/><ellipse cx="792" cy="588" rx="16" ry="25" fill="#180811"/></g>
-  <g id="e1" fill="none" stroke="#180811" stroke-width="10" stroke-linecap="round"><ellipse cx="648" cy="588" rx="16" ry="25" fill="#180811" stroke="none"/><path d="M774 594 C782 580 802 580 810 594"/></g>
-  <g id="e2" fill="none" stroke="#180811" stroke-width="10" stroke-linecap="round"><path d="M630 586 C638 600 658 600 666 586"/><path d="M774 586 C782 600 802 600 810 586"/></g>
-  <g id="e3" fill="none" stroke="#180811" stroke-width="10" stroke-linecap="round"><path d="M630 596 C638 578 658 578 666 596"/><path d="M774 596 C782 578 802 578 810 596"/></g>
-</defs></svg>
 
 <div class="gate" id="gate">
   <p class="d">Нажми на переключатель, чтобы войти</p>
@@ -392,7 +357,7 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
     <span class="d h-r" aria-hidden="true">и ты<br>в сети!</span>
   </h1>
   <p class="cap h-note">VPN для Mac и Windows. Без регистрации</p>
-  <div class="hero-clip"><svg class="hero-baton" viewBox="0 0 1440 1500" role="img" aria-label="Батон: белый кролик в оранжевом худи с замком"><use href="#bt"/><use href="#e0"/></svg></div>
+  <div class="hero-clip"><img class="hero-baton" src="/img/vox/baton.webp" alt="Батон: воксельный кролик в оранжевом худи с замком" width="874" height="1244" fetchpriority="high"></div>
   <div class="dl-dots only-desk">
     <a class="dot-btn" data-dl-mac href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip" aria-label="Скачать для Mac"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 12.6c0-2.3 1.9-3.4 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.8-3-.8c-1.500 0-3 .9-3.800 2.300-1.600 2.800-.4 7 1.200 9.300.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7 2-1.100 2.800-2.200c.9-1.300 1.200-2.500 1.300-2.600-.100 0-2.500-1-2.500-3.900zM14.300 5.700c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1.100.1 2.100-.5 2.800-1.300z"/></svg></a>
     <a class="dot-btn" data-dl-win href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe" aria-label="Скачать для Windows"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.300 10.500 4.200v7.300H3zM11.500 4.100 21 2.700v8.800h-9.500zM3 12.500h7.500v7.300L3 18.700zM11.500 12.500H21v8.800l-9.500-1.400z"/></svg></a>
@@ -416,13 +381,13 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
     <span class="ring big"></span>
     <p class="d feat-num" data-f="num">01</p>
     <p class="feat-text" data-f="text" aria-live="polite">Ни почты, ни телефона, ни карты. Аккаунт создаётся сам при первом запуске.</p>
-    <div class="feat-circle"><svg viewBox="330 -40 780 780" aria-hidden="true"><use href="#bt"/><use class="eyes on" href="#e0"/><use class="eyes" href="#e1"/><use class="eyes" href="#e3"/><use class="eyes" href="#e2"/></svg></div>
+    <div class="feat-circle"><img class="on" src="/img/vox/toggle.webp" alt="" width="378" height="248" loading="lazy"><img src="/img/vox/shield.webp" alt="" width="334" height="384" loading="lazy"><img src="/img/vox/globe.webp" alt="" width="373" height="362" loading="lazy"><img src="/img/vox/laptop.webp" alt="" width="373" height="363" loading="lazy"></div>
     <div class="feat-copy"><h3 class="d" data-f="title">Без регистрации</h3></div>
     <div class="feat-nav" role="group" aria-label="Что внутри">
-      <button type="button" aria-pressed="true" aria-label="Без регистрации"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6M4 4l16 16"/></svg></button>
-      <button type="button" aria-pressed="false" aria-label="VLESS Reality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></button>
-      <button type="button" aria-pressed="false" aria-label="Сервер в Нидерландах"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
-      <button type="button" aria-pressed="false" aria-label="Mac и Windows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.500"/><path d="M2 19h20"/></svg></button>
+      <button type="button" aria-pressed="true" aria-label="Без регистрации"><img src="/img/vox/toggle.webp" alt="" loading="lazy"></button>
+      <button type="button" aria-pressed="false" aria-label="VLESS Reality"><img src="/img/vox/shield.webp" alt="" loading="lazy"></button>
+      <button type="button" aria-pressed="false" aria-label="Сервер в Нидерландах"><img src="/img/vox/globe.webp" alt="" loading="lazy"></button>
+      <button type="button" aria-pressed="false" aria-label="Mac и Windows"><img src="/img/vox/laptop.webp" alt="" loading="lazy"></button>
     </div>
     <a class="pill tilt" href="#download">Скачать</a>
   </div>
@@ -464,7 +429,7 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
 
 <section class="free" id="free">
   <span class="ring c1"></span><span class="ring c2"></span>
-  <span class="ball b1" data-s=".12"></span><span class="ball b2" data-s=".06"></span>
+  <span class="ball b1" data-s=".12"></span><img class="deco rocket" data-s=".06" src="/img/vox/rocket.webp" alt="" width="337" height="436" loading="lazy"><img class="deco carrot" data-s=".1" src="/img/vox/carrot.webp" alt="" width="441" height="537" loading="lazy">
   <p class="d free-cap">Карта не нужна, поэтому и списывать нечего</p>
   <svg class="arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.200" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4"/></svg>
   <h2 class="d">90 дней бесплатно!</h2>
@@ -523,7 +488,7 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
     <a class="plan-all" href="https://github.com/27team-pro/batonvpn-app/releases"><h3 class="d">Все версии</h3><span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.400" aria-hidden="true"><path d="M2 10h16M12 4l6 6-6 6"/></svg></span></a>
   </div>
   <span class="copied" data-copied aria-live="polite"></span>
-  <svg class="ears" viewBox="380 0 680 700" aria-hidden="true"><use href="#bt"/><use href="#e3"/></svg>
+  <img class="ears" src="/img/vox/baton.webp" alt="" width="874" height="1244" loading="lazy">
 </section>
 
 <section class="wall" aria-label="Батон">
@@ -531,12 +496,12 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
   <p class="cap r">пока ты в сети</p>
   <div class="mid"><p class="cap">Заходи в гости</p><a class="d" href="https://batonvpn.com">batonvpn.com</a></div>
   <div class="tile" data-s=".06" style="left:-2%;top:300px;width:150px;height:150px"><img src="/img/baton/phone-on.webp" alt="" loading="lazy" style="object-position:50% 38%"></div>
-  <div class="tile" data-s=".14" style="left:13%;top:260px;width:300px;height:300px;background:var(--peach)"><svg viewBox="380 0 680 680" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><use href="#bt"/><use href="#e1"/></svg></div>
-  <div class="tile" data-s=".10" style="right:15%;top:230px;width:290px;height:300px;background:var(--night)"><svg viewBox="470 360 500 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bt"/><use href="#e2"/></svg></div>
+  <div class="tile obj" data-s=".14" style="left:13%;top:260px;width:300px;height:300px;background:var(--peach)"><img src="/img/vox/lock.webp" alt="" loading="lazy"></div>
+  <div class="tile obj" data-s=".10" style="right:15%;top:230px;width:290px;height:300px;background:var(--night)"><img src="/img/vox/rocket.webp" alt="" loading="lazy"></div>
   <div class="tile" data-s=".04" style="right:-2%;top:290px;width:170px;height:190px"><img src="/img/baton/phone-sleep.webp" alt="" loading="lazy" style="object-position:50% 30%"></div>
-  <div class="tile" data-s=".18" style="left:2%;top:600px;width:260px;height:280px;background:var(--peach-3)"><svg viewBox="560 780 320 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bt"/></svg></div>
+  <div class="tile obj" data-s=".18" style="left:2%;top:600px;width:260px;height:280px;background:var(--peach-3)"><img src="/img/vox/carrot.webp" alt="" loading="lazy"></div>
   <div class="tile" data-s=".08" style="left:43%;top:680px;width:210px;height:210px"><img src="/img/baton/phone-wake.webp" alt="" loading="lazy" style="object-position:50% 34%"></div>
-  <div class="tile" data-s=".20" style="right:6%;top:600px;width:280px;height:300px;background:var(--white)"><svg viewBox="420 -20 600 640" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><use href="#bt"/><use href="#e3"/></svg></div>
+  <div class="tile obj" data-s=".20" style="right:6%;top:600px;width:280px;height:300px;background:var(--white)"><img src="/img/vox/shield.webp" alt="" loading="lazy"></div>
 </section>
 </main>
 
@@ -590,7 +555,7 @@ if(!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!location.has
          ["VLESS Reality","Трафик похож на обычное защищённое соединение с сайтом. Его сложно заметить и заблокировать."],
          ["Сервер в Нидерландах","Сайты видят его адрес, а не твой IP, провайдера и город."],
          ["Mac и Windows","Одно маленькое окно с одним переключателем. Версии для телефона готовим."]];
-  var fb=$$(".feat-nav button"),fe=$$(".feat-circle .eyes");
+  var fb=$$(".feat-nav button"),fe=$$(".feat-circle img");
   fb.forEach(function(b,i){b.addEventListener("click",function(){
     fb.forEach(function(x,k){x.setAttribute("aria-pressed",k===i)});fe.forEach(function(x,k){x.classList.toggle("on",k===i)});
     $('[data-f="num"]').textContent="0"+(i+1);$('[data-f="title"]').textContent=F[i][0];$('[data-f="text"]').textContent=F[i][1]})});
