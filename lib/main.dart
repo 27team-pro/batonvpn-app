@@ -566,7 +566,7 @@ class _HomePageState extends State<HomePage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Шапка: дата, большое пиксельное «BATON VPN», аватарка-меню.
+              // Шапка: дата, логотип-надпись «Батон VPN», аватарка-меню.
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 4, 4, 0),
                 child: Row(
@@ -585,26 +585,11 @@ class _HomePageState extends State<HomePage>
                             ),
                           ),
                           const SizedBox(height: 6),
-                          const FittedBox(
-                            fit: BoxFit.scaleDown,
+                          Image.asset(
+                            'assets/wordmark.png',
+                            height: 34,
                             alignment: Alignment.centerLeft,
-                            child: Text.rich(
-                              TextSpan(
-                                text: 'BATON ',
-                                children: [
-                                  TextSpan(
-                                    text: 'VPN',
-                                    style: TextStyle(color: hood),
-                                  ),
-                                ],
-                              ),
-                              style: TextStyle(
-                                fontFamily: pixel,
-                                fontSize: 32,
-                                height: 1,
-                                color: ink,
-                              ),
-                            ),
+                            semanticLabel: 'Батон VPN',
                           ),
                         ],
                       ),

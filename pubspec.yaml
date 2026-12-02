@@ -64,6 +64,7 @@ flutter:
   assets:
     - assets/baton_icon.png
     - assets/bunny_hoodie.webp
+    - assets/wordmark.png
   fonts:
     - family: Geist
       fonts:
