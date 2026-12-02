@@ -124,7 +124,7 @@ html.nobar .bar{display:none}
 .scene.off .stk{opacity:0;transform:translateY(40vh) scale(.6) rotate(-20deg)}
 .scene.off .stk:nth-child(2n){transform:translateY(-40vh) scale(.6) rotate(20deg)}
 .stk:nth-child(2){transition-delay:.04s}.stk:nth-child(3){transition-delay:.08s}.stk:nth-child(4){transition-delay:.12s}.stk:nth-child(5){transition-delay:.16s}.stk:nth-child(6){transition-delay:.2s}.stk:nth-child(7){transition-delay:.24s}
-.baton{position:fixed;left:50%;top:49%;height:70vh;width:57vh;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
+.baton{position:fixed;left:50%;top:54%;height:92vh;width:60vh;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
 .baton .b{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transform:scale(.85) translateY(6%);transition:opacity .35s,transform .6s var(--spring)}
 html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;transform:none}
 .baton .in{position:absolute;inset:0;transform-origin:50% 55%}
@@ -134,8 +134,8 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 .stk.sh img{filter:drop-shadow(0 0 2.4vw rgba(255,200,255,.55)) drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.18))}
 .scene::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgba(40,90,160,0) 60%,rgba(40,90,160,.14) 100%)}
 .stk.near{filter:blur(5px);z-index:4}
-.baton .b{filter:drop-shadow(0 3vh 4vh rgba(40,80,140,.28))}
-.cta-hero{position:absolute;left:0;right:0;bottom:clamp(22px,4.5vh,56px);display:flex;justify-content:center;z-index:3}
+.baton .b{filter:drop-shadow(0 3vh 4vh rgba(40,80,140,.28)) saturate(.88)}
+.cta-hero{position:fixed;left:0;right:0;bottom:clamp(22px,4.5vh,56px);display:flex;justify-content:center;z-index:2}
 .glass{display:flex;align-items:center;gap:18px;padding:10px 26px 10px 10px;border-radius:999px;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--ink);box-shadow:0 16px 40px rgba(40,80,140,.16),inset 0 1px 0 rgba(255,255,255,.8);font-size:var(--fs-h5)}
 .glass .go-btn{display:block;background:var(--ink);color:#fff;border-radius:999px;padding:0 clamp(22px,2.2vw,34px);line-height:clamp(48px,4.4vw,64px);font-size:inherit;transition:transform .3s var(--spring)}
 .glass:hover .go-btn{transform:scale(1.04)}
@@ -421,13 +421,13 @@ d.dataset.theme="mac";})();
       <div class="stk mid" style="right:16vw;top:41vh;width:13vw"><img data-sp="0.8" src="/img/mana/v/i-plane.webp" alt=""></div>
       <div class="stk far" style="right:4vw;top:52vh;width:6vw"><img data-sp="0.3" src="/img/mana/v/i-cube.webp" alt=""></div>
     </div>
-    <div class="cta-hero">
-      <a class="glass" id="heroCta" data-dl="auto" href="#"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span><span class="cap">90 дней бесплатно</span></a>
-    </div>
   </div>
   <div class="baton" id="baton" aria-hidden="true"><div class="in">
     <img class="b bm" src="/img/mana/v/i-baton.webp" alt="">
   </div></div>
+  <div class="cta-hero">
+    <a class="glass" id="heroCta" data-dl="auto" href="#"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span><span class="cap">90 дней бесплатно</span></a>
+  </div>
 </section>
 
 <section class="about" id="about" data-tone="light">
