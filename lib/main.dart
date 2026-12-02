@@ -620,24 +620,21 @@ class _HomePageState extends State<HomePage>
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 96,
+          height: 100,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _SmallTile(
-                  label: 'В сети',
-                  value: on ? _timer : '00:00:00',
-                  mono: true,
-                  faded: !on,
-                ),
+                child: _OnlineTile(on: on, time: on ? _timer : '00:00:00'),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _SmallTile(
-                  label: 'Доступ',
+                child: _AccessTile(
                   value: days == null ? 'Свой ключ' : _daysText(days),
-                  hint: acc?.periodText,
+                  period: days == null
+                      ? null
+                      : acc?.periodText.replaceFirst(RegExp(r' \d{4}$'), ''),
+                  progress: days == null ? null : (days / 90).clamp(0.0, 1.0),
                 ),
               ),
             ],
@@ -729,7 +726,7 @@ class _HomePageState extends State<HomePage>
           ),
         ],
         const SizedBox(height: 12),
-        _PixelBar(
+        _PillButton(
           label: busyAccount ? 'Проверяем…' : 'Активировать',
           onTap: busyAccount ? null : () => _activate(codeCtrl.text),
         ),
@@ -949,51 +946,79 @@ class _PixelPainter extends CustomPainter {
       old.color != color || old.rects != rects;
 }
 
-/// Большая кнопка как .btn.primary на сайте.
-class _PixelBar extends StatelessWidget {
+/// Оранжевая кнопка-пилюля с белым кружком и стрелкой.
+class _PillButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
-  const _PixelBar({required this.label, this.onTap});
+  const _PillButton({required this.label, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOut,
-      decoration: BoxDecoration(
-        color: hood,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+    final busy = onTap == null;
+    return Material(
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFF9A4D), hood, Color(0xFFE2560B)],
+            stops: [0, 0.55, 1],
+          ),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          hoverColor: hoodHover,
           onTap: onTap,
+          hoverColor: Colors.white.withValues(alpha: 0.08),
           child: SizedBox(
-            height: 56,
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                transitionBuilder: (child, a) => FadeTransition(
-                  opacity: a,
-                  child: ScaleTransition(
-                    scale: Tween(begin: 0.92, end: 1.0).animate(a),
-                    child: child,
+            height: 58,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(26, 6, 6, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      layoutBuilder: (cur, prev) => Stack(
+                        alignment: Alignment.centerLeft,
+                        children: [...prev, ?cur],
+                      ),
+                      child: Text(
+                        label,
+                        key: ValueKey(label),
+                        style: const TextStyle(
+                          fontFamily: sans,
+                          fontSize: 16,
+                          height: 1,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                child: Text(
-                  label,
-                  key: ValueKey(label),
-                  style: const TextStyle(
-                    fontFamily: sans,
-                    fontSize: 16,
-                    height: 1,
-                    fontWeight: FontWeight.w600,
-                    color: onHood,
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: hood,
+                            ),
+                          )
+                        : const CustomPaint(
+                            size: Size(20, 20),
+                            painter: _ArrowPainter(),
+                          ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -1001,6 +1026,34 @@ class _PixelBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Стрелка «вперёд» для кнопки-пилюли.
+class _ArrowPainter extends CustomPainter {
+  const _ArrowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 20;
+    final p = Paint()
+      ..color = hood
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4 * k
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(4 * k, 10 * k)
+        ..lineTo(15.5 * k, 10 * k)
+        ..moveTo(11 * k, 5 * k)
+        ..lineTo(16 * k, 10 * k)
+        ..lineTo(11 * k, 15 * k),
+      p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 /// Белая плитка с тонкой рамкой, как на сайте.
@@ -1580,26 +1633,89 @@ class _RoutePainter extends CustomPainter {
 }
 
 /// Маленькая плитка: подпись и одно значение.
-class _SmallTile extends StatelessWidget {
-  final String label;
+/// Плитка «В сети»: живая зелёная точка и время подключения.
+class _OnlineTile extends StatelessWidget {
+  final bool on;
+  final String time;
+  const _OnlineTile({required this.on, required this.time});
+
+  @override
+  Widget build(BuildContext context) {
+    const green = Color(0xFF18A058);
+    final c = on ? green : dim;
+    return _Tile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: c,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.withValues(alpha: 0.18),
+                      spreadRadius: 4,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'в сети',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: on ? green : muted,
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              time,
+              maxLines: 1,
+              style: TextStyle(
+                fontFamily: _mono,
+                fontSize: 24,
+                height: 1,
+                fontWeight: FontWeight.w500,
+                color: on ? ink : const Color(0xFFB9B4AE),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Плитка «Доступ»: до какого числа, сколько дней и полоска остатка из 90.
+class _AccessTile extends StatelessWidget {
   final String value;
-  final String? hint;
-  final bool mono;
-  final bool faded;
-  const _SmallTile({
-    required this.label,
-    required this.value,
-    this.hint,
-    this.mono = false,
-    this.faded = false,
-  });
+  final String? period;
+  final double? progress;
+  const _AccessTile({required this.value, this.period, this.progress});
 
   @override
   Widget build(BuildContext context) => _Tile(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Label(label),
+        Text(
+          period == null ? 'Доступ' : 'Доступ $period',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13, color: muted),
+        ),
         const Spacer(),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -1607,24 +1723,32 @@ class _SmallTile extends StatelessWidget {
           child: Text(
             value,
             maxLines: 1,
-            style: TextStyle(
-              fontFamily: mono ? _mono : sans,
-              fontSize: 22,
-              height: 1.1,
+            style: const TextStyle(
+              fontSize: 24,
+              height: 1,
               fontWeight: FontWeight.w600,
-              letterSpacing: mono ? -0.5 : -0.5,
-              color: faded ? const Color(0xFFB9B4AE) : ink,
-              fontFeatures: const [FontFeature.tabularFigures()],
+              letterSpacing: -0.8,
+              color: ink,
             ),
           ),
         ),
-        if (hint != null) ...[
-          const SizedBox(height: 3),
-          Text(
-            hint!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: muted),
+        if (progress != null) ...[
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: SizedBox(
+              height: 6,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: progress),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => LinearProgressIndicator(
+                  value: v,
+                  backgroundColor: const Color(0xFFEFEDEA),
+                  color: hood,
+                ),
+              ),
+            ),
           ),
         ],
       ],
