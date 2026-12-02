@@ -3,204 +3,195 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BatonVPN</title>
-<meta name="description" content="Свободный и безопасный интернет в один клик. VPN для Mac и Windows, первые 3 месяца бесплатно, без карты и регистрации.">
-<meta name="theme-color" content="#f4f0f3">
-<link rel="icon" href="/favicon.ico?v=8" sizes="32x32">
-<link rel="icon" href="/favicon.png?v=8" type="image/png">
-<link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=8">
-<meta property="og:title" content="BatonVPN">
-<meta property="og:description" content="Свободный и безопасный интернет в один клик. 3 месяца бесплатно.">
-<meta property="og:image" content="https://batonvpn.com/img/og.png?v=6">
-<meta property="og:url" content="https://batonvpn.com/">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary_large_image">
+<title>БатонVPN: свободный интернет в один клик</title>
+<meta name="description" content="БатонVPN для Mac и Windows. Одна кнопка, без регистрации и настроек. 3 месяца бесплатно, без карты.">
+<meta property="og:title" content="БатонVPN: свободный интернет в один клик">
+<meta property="og:description" content="Одна кнопка, без регистрации. 3 месяца бесплатно.">
+<meta property="og:image" content="/img/baton/hero-dark.webp">
+<meta name="theme-color" content="#1a1012">
+<link rel="icon" href="/img/baton-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
 <style>
-/* По макету из ChatGPT: светлый молочно-лиловый фон под иллюстрации, стеклянные карточки,
-   оранжевые кнопки со свечением, тёмный промо-баннер. Иллюстрации рисует ChatGPT, всё остальное код. */
+/* Макет нарисован в ChatGPT, иллюстрации тоже из ChatGPT. Логотип и экраны приложения из приложения. */
 :root{
-  --bg:#f4f0f3; --glass:rgba(255,255,255,.72); --white:#ffffff; --line:rgba(24,20,22,.08);
-  --ink:#151214; --muted:#6c6469; --orange:#ff6a13; --orange-2:#ff8a2a; --night:#141010; --night-2:#221c1b; --ok:#2fb67c;
+  --bg:#f8f1ef; --card:#ffffff; --line:rgba(40,24,20,.09);
+  --ink:#1b1214; --muted:#6f6467; --orange:#ff6a13; --orange-2:#ff8a2a;
+  --night:#180811; --night-2:#2a1a1c;
   --sans:"Manrope",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --head:"Montserrat","Manrope",ui-sans-serif,system-ui,sans-serif;
   --ease:cubic-bezier(0.22,1,0.36,1);
-  --shadow:0 24px 48px -24px rgba(70,40,60,.18),0 0 0 1px rgba(255,255,255,.9) inset;
   color-scheme:light;
 }
 *{box-sizing:border-box}
-html{overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:96px}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html{overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
 img{max-width:100%;height:auto;display:block}
 a{color:inherit}
-h1,h2,h3{text-wrap:balance}
+h1,h2,h3{text-wrap:balance;margin:0}
 p{text-wrap:pretty}
 :focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 .skip{position:absolute;left:-999px;top:8px;z-index:30;background:var(--ink);color:#fff;padding:8px 12px;border-radius:8px}
 .skip:focus{left:16px}
-.wrap{max-width:1200px;margin:0 auto;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
-.vpn{color:var(--orange)}
-
-/* Кнопки */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:8px 28px;border-radius:999px;font:600 18px/28px var(--sans);text-decoration:none;cursor:pointer;white-space:nowrap;border:0;transition:transform .3s var(--ease),box-shadow .3s var(--ease),background-color .3s var(--ease),color .3s var(--ease)}
-.btn svg{width:22px;height:22px;flex:none}
-.btn:hover{transform:translateY(-2px)}
-.btn:active{transform:scale(.98)}
-.btn.primary{background:linear-gradient(180deg,var(--orange-2),var(--orange));color:#fff;box-shadow:0 16px 32px -12px rgba(255,106,19,.65),inset 0 1px 0 rgba(255,255,255,.35)}
-.btn.primary:hover{box-shadow:0 20px 40px -12px rgba(255,106,19,.8),inset 0 1px 0 rgba(255,255,255,.35)}
-.btn.primary .arr{transition:transform .3s var(--ease)}
-.btn.primary:hover .arr{transform:translateX(4px)}
-.btn.dark{background:var(--ink);color:#fff;min-height:48px;padding:8px 24px;font-size:16px;line-height:24px}
-.btn.dark:hover{background:#2a2427}
-.btn.glass{background:var(--glass);box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.fine{font-size:14px;line-height:20px;color:var(--muted)}
-
-/* Шапка */
-header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;padding-top:16px}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 8px 8px 16px;border-radius:999px;background:rgba(244,240,243,.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:box-shadow .3s var(--ease)}
-.bar.stuck{box-shadow:var(--shadow)}
-.logo{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:700;font-size:20px;line-height:28px;letter-spacing:-.02em}
-.logo img{width:40px;height:40px;border-radius:12px}
-.menu{display:flex;gap:8px}
-.menu a{font-weight:500;font-size:16px;line-height:24px;padding:8px 16px;border-radius:999px;text-decoration:none;transition:background-color .3s var(--ease)}
-.menu a:hover,.menu a.on{background:var(--white)}
-.burger{display:none;width:48px;height:48px;border:0;border-radius:999px;background:var(--ink);cursor:pointer;position:relative}
-.burger span{position:absolute;left:15px;right:15px;height:2px;background:#fff;transition:transform .5s var(--ease),opacity .3s var(--ease)}
-.burger span:nth-child(1){top:17px}.burger span:nth-child(2){top:23px}.burger span:nth-child(3){top:29px}
-.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(6px) rotate(45deg)}
-.burger[aria-expanded="true"] span:nth-child(2){opacity:0}
-.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
-.sheet{position:fixed;inset:0;z-index:15;background:rgba(244,240,243,.95);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:120px max(24px,env(safe-area-inset-left,0px)) 32px;display:flex;flex-direction:column;gap:8px}
-.sheet[hidden]{display:none}
-.sheet a{font:700 30px/36px var(--sans);text-decoration:none;padding:12px 0;border-bottom:1px solid var(--line);opacity:0;transform:translateY(24px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
-.sheet.open a{opacity:1;transform:none}
-.sheet a:nth-child(2){transition-delay:.06s}.sheet a:nth-child(3){transition-delay:.12s}.sheet a:nth-child(4){transition-delay:.18s}
-
-/* Первый экран */
-.hero{display:grid;grid-template-columns:5fr 7fr;align-items:center;gap:0;padding-block:32px 48px}
-.hero-copy{position:relative;z-index:2}
-.hero h1{margin:0;font-weight:700;font-size:96px;line-height:1;letter-spacing:-.05em;white-space:nowrap}
-.hero .lead{margin:24px 0 40px;font-size:30px;line-height:36px;font-weight:500;color:#4a4347;letter-spacing:-.01em;max-width:480px}
-.cta-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.plats{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
-.plat{position:relative;width:56px;height:56px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;background:var(--glass);box-shadow:var(--shadow);font-weight:700;font-size:16px;text-decoration:none;transition:transform .3s var(--ease)}
-.plat svg{width:24px;height:24px}
-a.plat:hover{transform:translateY(-2px)}
-.plat.soon{color:#a39aa0}
-.plat.soon::after{content:"скоро";position:absolute;left:50%;top:-28px;transform:translate(-50%,4px);padding:2px 8px;border-radius:999px;background:var(--ink);color:#fff;font:500 12px/16px var(--sans);opacity:0;pointer-events:none;transition:opacity .2s var(--ease),transform .3s var(--ease)}
-.plat.soon:hover::after{opacity:1;transform:translate(-50%,0)}
-.art{position:relative;margin-right:-64px}
-.art img{width:100%;-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 72% 70% at 50% 50%,#000 62%,transparent 100%);animation:float 6s var(--ease) infinite}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-
-/* Преимущества */
-.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.feat{display:flex;align-items:center;gap:20px;padding:24px;border-radius:24px;background:var(--glass);box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .5s var(--ease)}
-.feat:hover{transform:translateY(-4px)}
-.feat .ic{flex:none;width:56px;height:56px;display:flex;align-items:center;justify-content:center}
-.feat .ic svg{width:48px;height:48px;filter:drop-shadow(0 8px 12px rgba(255,106,19,.35))}
-.feat h3{margin:0;font-weight:700;font-size:20px;line-height:28px;letter-spacing:-.01em}
-.feat p{margin:4px 0 0;font-size:16px;line-height:24px;color:#4a4347}
-
-/* Тёмный промо-баннер */
-.promo{position:relative;margin-block:48px 96px;border-radius:32px;background:var(--night);color:#fff;overflow:hidden;min-height:360px;display:flex;align-items:center}
-.promo img{position:absolute;right:0;top:0;height:100%;width:auto;max-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 28%);mask-image:linear-gradient(90deg,transparent 0,#000 28%)}
-.promo-copy{position:relative;z-index:1;padding:64px}
-.promo h2{margin:0;font-weight:700;font-size:72px;line-height:1;letter-spacing:-.04em}
-.promo p{margin:16px 0 32px;font-size:24px;line-height:32px;color:#cfc6c3}
-.go{width:72px;height:48px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--orange-2),var(--orange));color:#fff;box-shadow:0 12px 28px -8px rgba(255,106,19,.7);transition:transform .3s var(--ease)}
-.go:hover{transform:translateX(4px)}
-.go svg{width:24px;height:24px}
-
-/* Общие заголовки секций */
-section{scroll-margin-top:96px}
-.kicker{font:500 12px/16px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--orange)}
-h2.h{margin:12px 0 0;font-weight:700;font-size:48px;line-height:1;letter-spacing:-.035em}
+.wrap{max-width:1232px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h2{font:800 48px/1.05 var(--head);letter-spacing:-.02em}
 .sub{margin:16px 0 0;font-size:18px;line-height:28px;color:var(--muted);max-width:520px}
 
-/* Как работает */
-.how{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;padding-block:48px 96px}
-.steps{list-style:none;margin:32px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
-.steps li{display:flex;gap:16px;align-items:center;padding:16px 20px;border-radius:20px;background:var(--glass);box-shadow:var(--shadow);font-weight:600;font-size:18px;line-height:28px}
-.steps b{flex:none;width:32px;height:32px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--orange-2),var(--orange));color:#fff;font-size:14px;line-height:20px}
-.stage{position:relative;justify-self:center;display:flex;flex-direction:column;align-items:center;gap:16px}
-.stage::before{content:"";position:absolute;inset:10% -20%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,138,42,.28),transparent);z-index:0}
-.app{position:relative;z-index:1;width:340px;max-width:100%;border:0;padding:0;background:none;cursor:pointer;border-radius:24px;box-shadow:0 40px 80px -32px rgba(70,40,60,.45),0 0 0 1px rgba(24,20,22,.06);overflow:hidden;-webkit-tap-highlight-color:transparent;transition:transform .3s var(--ease)}
-.app:hover{transform:translateY(-4px)}
-.app:active{transform:scale(.98)}
-.app img{width:100%;transition:opacity .4s var(--ease)}
-.app img+img{position:absolute;inset:0}
-.app img.off{opacity:0}
-.hint{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:var(--ink);color:#fff;font:500 12px/16px var(--mono);text-transform:uppercase;letter-spacing:.08em}
-.hint i{width:8px;height:8px;border-radius:50%;background:#8a8186;transition:background-color .3s var(--ease)}
-.stage.on .hint i{background:var(--ok)}
+/* Кнопки */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:8px 28px;border-radius:16px;font:700 16px/24px var(--sans);text-decoration:none;white-space:nowrap;cursor:pointer;border:0;transition:transform .3s var(--ease),background-color .3s var(--ease),border-color .3s var(--ease)}
+.btn svg{width:20px;height:20px;flex:none}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--orange);color:#fff;box-shadow:0 8px 20px -10px rgba(255,106,19,.55)}
+.btn.primary:hover{background:#ff7a2b}
+.btn.ghost{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.btn.ghost:hover{background:rgba(255,255,255,.12)}
+.btn.small{min-height:44px;padding:8px 20px;border-radius:12px;font-size:14px;line-height:20px}
 
-/* Проверка IP */
-.ip{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;padding:64px;border-radius:32px;background:var(--glass);box-shadow:var(--shadow);margin-bottom:96px}
+/* Первый экран: тёмная карточка с шапкой внутри */
+.hero{position:relative;margin:16px auto 0;width:calc(100% - 32px);max-width:1440px;aspect-ratio:1672/941;max-height:860px;display:flex;flex-direction:column;border-radius:32px;overflow:hidden;background:var(--night);color:#fff;isolation:isolate}
+.hero-bg{position:absolute;inset:0;z-index:-1}
+.hero-bg img{width:100%;height:100%;object-fit:cover;object-position:right center}
+.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--night) 0,rgba(24,8,17,.85) 30%,rgba(24,8,17,0) 60%)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 32px 0 56px}
+.logo{display:block;text-decoration:none}
+.logo img{height:28px;width:auto}
+.menu{display:flex;gap:32px}
+.menu a{font-weight:600;font-size:16px;line-height:24px;text-decoration:none;color:rgba(255,255,255,.8);transition:color .3s var(--ease)}
+.menu a:hover{color:#fff}
+.burger{display:none;width:44px;height:44px;border:0;background:none;cursor:pointer;position:relative;margin-right:-8px}
+.burger span{position:absolute;left:11px;right:11px;height:2px;border-radius:2px;background:#fff;transition:transform .5s var(--ease),opacity .3s var(--ease)}
+.burger span:nth-child(1){top:16px}.burger span:nth-child(2){top:26px}
+.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(5px) rotate(45deg)}
+.burger[aria-expanded="true"] span:nth-child(2){transform:translateY(-5px) rotate(-45deg)}
+.sheet{position:fixed;inset:0;z-index:15;background:rgba(24,8,17,.97);color:#fff;padding:96px 24px 32px;display:flex;flex-direction:column;gap:4px}
+.sheet[hidden]{display:none}
+.sheet a{font:800 30px/36px var(--head);text-decoration:none;padding:12px 0;opacity:0;transform:translateY(24px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.sheet.open a{opacity:1;transform:none}
+.sheet a:nth-child(2){transition-delay:.06s}.sheet a:nth-child(3){transition-delay:.12s}.sheet a:nth-child(4){transition-delay:.18s}
+.sheet-close{position:absolute;top:24px;right:16px;width:44px;height:44px;border:0;background:none;color:#fff;cursor:pointer}
+.sheet-close svg{width:28px;height:28px}
+.hero-body{margin-block:auto;padding:32px 56px 56px;max-width:640px}
+.hero h1 img{width:min(480px,100%);height:auto}
+.lead{margin:24px 0 32px;font-size:20px;line-height:28px;color:rgba(255,255,255,.78);max-width:420px}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap}
+.perks{display:flex;gap:32px;margin:56px 0 0;padding:0;list-style:none;flex-wrap:wrap}
+.perks li{display:flex;align-items:center;gap:12px;font-size:14px;line-height:20px;color:rgba(255,255,255,.8)}
+.perks svg{width:24px;height:24px;color:var(--orange-2);flex:none}
+
+/* Преимущества */
+.feats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px}
+.feat{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:28px 16px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+.feat svg{width:36px;height:36px;color:var(--orange)}
+.feat h3{font:700 18px/24px var(--sans)}
+.feat p{margin:0;font-size:14px;line-height:20px;color:var(--muted)}
+
+/* Как работает: шаги и айфон */
+.how{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;padding-block:120px 96px}
+.steps{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:12px}
+.steps li{display:flex;gap:16px;align-items:center;padding:16px 20px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:18px;line-height:28px;cursor:pointer;transition:border-color .3s var(--ease)}
+.steps li.on{border-color:var(--orange)}
+.steps b{flex:none;width:36px;height:36px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--orange);color:#fff;font-size:16px}
+.phone{justify-self:center;position:relative;width:320px;aspect-ratio:9/19.2;border-radius:52px;background:#111;padding:12px;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.phone::before{content:"";position:absolute;inset:-3px;border-radius:55px;border:3px solid #3a3335;pointer-events:none}
+.phone .screen{display:block;position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;background:#f3f1ee}
+.phone .screen img{position:absolute;left:0;top:44px;width:100%;height:auto;transition:opacity .45s var(--ease)}
+.phone .screen img.off{opacity:0}
+.phone .island{display:block;position:absolute;left:50%;top:22px;width:96px;height:28px;border-radius:20px;background:#111;transform:translateX(-50%);z-index:2}
+.phone-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.phone-note{font-size:14px;line-height:20px;color:var(--muted)}
+
+/* Бесплатно */
+.promo{position:relative;border-radius:32px;background:#1b0a0e;color:#fff;overflow:hidden;display:grid;grid-template-columns:1fr 460px;align-items:center}
+.promo-copy{padding:56px}
+.promo h2{font-size:48px}
+.promo p{margin:16px 0 32px;font-size:18px;line-height:28px;color:rgba(255,255,255,.75);max-width:380px}
+.promo-art{position:relative;aspect-ratio:1;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}
+.promo-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+
+/* IP */
+.ip{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;padding-block:120px}
 .ip .cta-row{margin-top:32px}
-.trace{border-radius:24px;background:var(--night);color:#fff;padding:8px;overflow:hidden;position:relative}
-.trace-head{display:flex;justify-content:space-between;padding:16px;font:500 12px/16px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:#a8a09d}
-.trace-head span{display:inline-flex;align-items:center;gap:8px}
-.trace-head i{width:8px;height:8px;border-radius:50%;background:var(--orange)}
-.trace dl{margin:0;background:var(--night-2);border-radius:16px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px}
-.row+.row{border-top:1px solid #2f2826}
-.row dt{font:500 12px/16px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:#a8a09d}
-.row dd{margin:0;font:500 16px/24px var(--mono);text-align:right;min-width:0;overflow-wrap:anywhere}
-.pill{display:inline-block;padding:4px 12px;border-radius:999px;font:500 14px/20px var(--mono);background:#2f2826}
-.pill.open{background:rgba(255,90,70,.18);color:#ff8a7a}
-.pill.hidden{background:rgba(47,182,124,.18);color:#5fd8a2}
-.sk{display:inline-block;width:144px;height:16px;border-radius:4px;background:linear-gradient(90deg,#2f2826,#3d3533,#2f2826);background-size:200% 100%;animation:sk 1.2s linear infinite;vertical-align:middle}
-@keyframes sk{to{background-position:-200% 0}}
+.trace{border-radius:28px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.trace-map{position:relative;background:#fff;padding:12px 12px 0;border-bottom:1px solid var(--line)}
+.trace-map img{width:100%;height:auto}
+.trace dl{margin:0;padding:8px 24px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0}
+.row+.row{border-top:1px solid var(--line)}
+.row dt{font-size:14px;line-height:20px;color:var(--muted)}
+.row dd{margin:0;font-weight:700;font-size:16px;line-height:24px;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;font-size:14px;line-height:20px;background:#f1ece9;white-space:nowrap}
+.pill.open{background:#ffe9e4;color:#d33b22}
+.pill.hidden{background:#e3f6ec;color:#1d8a56}
+.sk{display:inline-block;width:120px;height:14px;border-radius:4px;background:#efe9e6;vertical-align:middle}
 
 /* Вопросы */
-.faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:64px;padding-bottom:96px}
-details{background:var(--glass);border-radius:20px;box-shadow:var(--shadow);transition:background-color .3s var(--ease)}
+.faq{display:grid;grid-template-columns:5fr 7fr;gap:64px;padding-bottom:120px}
+.faq-art{margin-top:40px;width:340px;-webkit-mask-image:linear-gradient(180deg,#000 80%,transparent);mask-image:linear-gradient(180deg,#000 80%,transparent)}
+details{background:var(--card);border:1px solid var(--line);border-radius:20px}
 details+details{margin-top:12px}
-details[open]{background:var(--white)}
-summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:18px;line-height:28px;border-radius:20px}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:700;font-size:18px;line-height:28px}
 summary::-webkit-details-marker{display:none}
 summary svg{flex:none;width:20px;height:20px;color:var(--orange);transition:transform .5s var(--ease)}
 details[open] summary svg{transform:rotate(180deg)}
 details p{margin:0;padding:0 24px 24px;color:var(--muted)}
 
-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;padding-block:24px 40px;border-top:1px solid var(--line);font-size:14px;line-height:20px;color:var(--muted)}
-footer nav{display:flex;gap:24px;flex-wrap:wrap}
-footer a{text-decoration:none}
-footer a:hover{color:var(--ink)}
+/* Финал и подвал */
+.final{position:relative;aspect-ratio:1672/941;display:flex;align-items:center;border-radius:32px;background:var(--night);color:#fff;overflow:hidden;isolation:isolate}
+.final-bg{position:absolute;inset:0;z-index:-1}
+.final-bg img{width:100%;height:100%;object-fit:cover;object-position:right bottom}
+.final-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--night) 0,rgba(24,8,17,.8) 35%,rgba(24,8,17,0) 65%)}
+.final-copy{padding:72px 56px;max-width:620px}
+.final p{margin:16px 0 32px;font-size:18px;line-height:28px;color:rgba(255,255,255,.75)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding-block:40px 48px}
+.foot .logo img{height:28px}
+.foot-brand p{margin:12px 0 0;font-size:14px;line-height:20px;color:var(--muted)}
+.foot nav a{font-weight:600;color:var(--ink)}
+.foot nav{display:flex;gap:24px;flex-wrap:wrap;font-size:14px;line-height:20px;color:var(--muted)}
+.foot nav a{text-decoration:none}
+.foot nav a:hover{color:var(--ink)}
+.foot small{font-size:14px;line-height:20px;color:var(--muted)}
 
 .js .rv{opacity:0;transform:translateY(32px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
 .js .rv.in{opacity:1;transform:none}
 
-@media (max-width:1100px){
-  .hero h1{font-size:72px}
-  .hero .lead{font-size:24px;line-height:32px}
-  .art{margin-right:-24px}
+@media (max-width:1000px){
+  .feats{grid-template-columns:repeat(2,1fr)}
+  .how,.ip,.faq{grid-template-columns:1fr;gap:40px}
+  .how{padding-block:80px 64px}.ip{padding-block:80px}.faq{padding-bottom:80px}
+  .promo{grid-template-columns:1fr}
+  .promo-copy{padding:8px 32px 40px}
+  .promo-art{order:-1;max-width:420px;width:100%;margin:0 auto;-webkit-mask-image:linear-gradient(180deg,#000 80%,transparent);mask-image:linear-gradient(180deg,#000 80%,transparent)}
+  .faq-art{display:none}
 }
-@media (max-width:860px){
-  .menu,.bar>.btn{display:none}
+@media (max-width:760px){
+  .hero{margin:8px 8px 0;width:auto;aspect-ratio:auto;max-height:none;border-radius:24px}
+  .nav{order:-1;padding:16px 12px 0 20px}
+  .nav .logo img{height:22px}
+  .menu,.nav>.btn{display:none}
   .burger{display:block}
-  .hero{grid-template-columns:1fr;padding-block:8px 32px}
-  .art{order:-1;margin:0 -24px}
-  .hero h1{font-size:60px}
-  .hero .lead{margin:16px 0 32px;font-size:20px;line-height:28px}
-  .feats{grid-template-columns:1fr;gap:12px}
-  .promo{flex-direction:column;align-items:stretch;min-height:0}
-  .promo img{position:relative;width:100%;height:auto;order:-1;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);mask-image:linear-gradient(180deg,#000 70%,transparent)}
-  .promo-copy{padding:0 24px 40px;margin-top:-32px}
-  .promo h2{font-size:48px}
-  .promo p{font-size:20px;line-height:28px}
-  h2.h{font-size:36px;line-height:40px}
-  .how,.ip,.faq{grid-template-columns:1fr;gap:32px}
-  .ip{padding:32px 24px}
-}
-@media (max-width:420px){
-  .hero h1{font-size:48px}
-  .cta-row .btn{flex:1;padding:8px 20px;font-size:16px;line-height:24px}
-  .app{width:290px}
-  .promo h2{font-size:36px;line-height:40px}
+  .hero-bg{position:relative;inset:auto;aspect-ratio:4/3;margin-top:8px}
+  .hero-bg img{object-position:72% center}
+  .hero-bg::after{background:linear-gradient(180deg,rgba(24,8,17,0) 60%,var(--night))}
+  .hero-body{padding:0 20px 32px;margin-top:-24px;position:relative;max-width:none}
+  .hero h1 img{width:220px}
+  .lead{margin:16px 0 24px;font-size:18px;line-height:28px}
+  .cta-row .btn{flex:1}
+  .perks{gap:12px 20px;margin-top:32px}
+  .feats{gap:8px;margin-top:8px}
+  .feat{padding:20px 12px;gap:8px}
+  .feat svg{width:28px;height:28px}
+  .feat h3{font-size:16px;line-height:24px}
+  h2,.promo h2{font-size:36px}
+  .promo-copy{padding:8px 24px 32px}
+  .phone{width:260px}
+  .final{aspect-ratio:auto;display:block}
+  .final-bg{position:relative;inset:auto;aspect-ratio:16/10}
+  .final-bg::after{background:linear-gradient(180deg,rgba(24,8,17,0) 55%,var(--night))}
+  .final-copy{padding:0 24px 32px}
+  .foot{flex-direction:column;align-items:flex-start}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.js .rv{opacity:1;transform:none}html{scroll-behavior:auto}}
 </style>
@@ -208,117 +199,127 @@ footer a:hover{color:var(--ink)}
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
-<header class="top">
-  <div class="wrap">
-    <div class="bar">
-      <a class="logo" href="#top"><img src="/img/baton-icon.png" alt="" width="40" height="40">Baton<span class="vpn">VPN</span></a>
-      <nav class="menu" aria-label="Меню"><a href="#how">Возможности</a><a href="#free">Тарифы</a><a href="#faq">FAQ</a></nav>
-      <a class="btn dark" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip" data-dl>Скачать</a>
-      <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="sheet"><span></span><span></span><span></span></button>
+
+<header class="hero" id="top">
+  <div class="hero-bg"><img src="/img/baton/hero-dark.webp" alt="" width="1672" height="941" fetchpriority="high"></div>
+  <div class="nav">
+    <a class="logo" href="#top" aria-label="БатонVPN, наверх"><img src="/img/wordmark-light.png" alt="" width="900" height="169"></a>
+    <nav class="menu" aria-label="Меню"><a href="#how">Как работает</a><a href="#free">Бесплатно</a><a href="#faq">Вопросы</a></nav>
+    <a class="btn primary small" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip" data-dl>Скачать</a>
+    <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="sheet"><span></span><span></span></button>
+  </div>
+  <div class="hero-body">
+    <h1><span class="sr">БатонVPN</span><img src="/img/wordmark-light.png" alt="" width="900" height="169"></h1>
+    <p class="lead">Быстрый и простой VPN для свободного интернета. Одна кнопка, без регистрации.</p>
+    <div class="cta-row">
+      <a class="btn primary" data-os="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span data-label>Скачать для Mac</span><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a>
+      <a class="btn ghost" href="#free">3 месяца бесплатно</a>
     </div>
+    <ul class="perks">
+      <li><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></svg>Высокая скорость</li>
+      <li><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.27,47,25.53a8,8,0,0,0,4.2,0c1-.26,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></svg>Без логов</li>
+      <li><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,72H208V64a24,24,0,0,0-24-24H40A24,24,0,0,0,16,64v96a24,24,0,0,0,24,24H152v8a24,24,0,0,0,24,24h48a24,24,0,0,0,24-24V96A24,24,0,0,0,224,72ZM40,168a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H184a8,8,0,0,1,8,8v8H176a24,24,0,0,0-24,24v72Zm192,24a8,8,0,0,1-8,8H176a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Zm-96,16a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h40A8,8,0,0,1,136,208Zm80-96a8,8,0,0,1-8,8H192a8,8,0,0,1,0-16h16A8,8,0,0,1,216,112Z"/></svg>Mac и Windows</li>
+    </ul>
   </div>
 </header>
-<div class="sheet" id="sheet" hidden><a href="#how">Возможности</a><a href="#free">Тарифы</a><a href="#ip">Мой IP</a><a href="#faq">FAQ</a></div>
-
-<main id="main">
-<section class="wrap hero" id="top">
-  <div class="hero-copy">
-    <h1>Baton<span class="vpn">VPN</span></h1>
-    <p class="lead">Свободный и безопасный интернет в один клик</p>
-    <div class="cta-row">
-      <a class="btn primary" data-os="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.2,72.2,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127.06,127.06,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59ZM160,24a8,8,0,0,1,8-8,40,40,0,0,1,40,40,8,8,0,0,1-16,0A24,24,0,0,0,168,32,8,8,0,0,1,160,24Z"/></svg><span data-label>Скачать для Mac</span><svg class="arr" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a>
-    </div>
-    <div class="plats" aria-label="Платформы">
-      <a class="plat" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip" aria-label="Скачать для Mac"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.2,72.2,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127.06,127.06,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59ZM160,24a8,8,0,0,1,8-8,40,40,0,0,1,40,40,8,8,0,0,1-16,0A24,24,0,0,0,168,32,8,8,0,0,1,160,24Z"/></svg></a>
-      <a class="plat" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe" aria-label="Скачать для Windows"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M112,144v51.64a8,8,0,0,1-9.4,7.88l-64-11.63A8,8,0,0,1,32,184V144a8,8,0,0,1,8-8h64A8,8,0,0,1,112,144Zm-2.32-89.82a8,8,0,0,0-6.57-1.7l-64,11.64A8,8,0,0,0,32,72v40a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V60.36A8,8,0,0,0,109.68,54.18ZM216,136H144a8,8,0,0,0-8,8v57.45a8,8,0,0,0,6.57,7.88l72,13.09A8.17,8.17,0,0,0,216,222.55a8,8,0,0,0,8-8V144A8,8,0,0,0,216,136Zm5.13-102.14a8,8,0,0,0-6.56-1.73l-72,13.09A8,8,0,0,0,136,53.09V112a8,8,0,0,0,8,8h72a8,8,0,0,0,8-8V40A8,8,0,0,0,221.13,33.86Z"/></svg></a>
-      <span class="plat soon" aria-label="Android скоро"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M207.06,80.67c-.74-.74-1.49-1.46-2.24-2.17l24.84-24.84a8,8,0,0,0-11.32-11.32l-26,26a111.43,111.43,0,0,0-128.55.19L37.66,42.34A8,8,0,0,0,26.34,53.66L51.4,78.72A113.38,113.38,0,0,0,16,161.13V184a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V160A111.25,111.25,0,0,0,207.06,80.67ZM92,160a12,12,0,1,1,12-12A12,12,0,0,1,92,160Zm72,0a12,12,0,1,1,12-12A12,12,0,0,1,164,160Z"/></svg></span>
-      <span class="plat soon" aria-label="iOS скоро">iOS</span>
-    </div>
-  </div>
-  <div class="art"><img src="/img/baton/hero.webp" alt="Кролик Батон сидит на светящемся подиуме рядом со стеклянным щитом с золотым замком" width="1536" height="1024" fetchpriority="high"></div>
-</section>
-
-<div class="wrap feats rv">
-  <div class="feat"><div class="ic"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff6a13"/></linearGradient></defs><path fill="url(#g1)" d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17Z"/></svg></div><div><h3>Быстро</h3><p>Включается за пару секунд</p></div></div>
-  <div class="feat"><div class="ic"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="url(#g1)" d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm-80,84a12,12,0,1,1,12-12A12,12,0,0,1,128,164Zm32-84H96V56a32,32,0,0,1,64,0Z"/></svg></div><div><h3>Приватно</h3><p>Не храним, что вы открываете</p></div></div>
-  <div class="feat"><div class="ic"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="url(#g1)" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-8,48a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm8,128a72,72,0,0,1-40.5-131.48,8,8,0,1,1,9,13.24,56,56,0,1,0,63,0,8,8,0,1,1,9-13.24A72,72,0,0,1,128,200Z"/></svg></div><div><h3>Одна кнопка</h3><p>Без ключей и настроек</p></div></div>
+<div class="sheet" id="sheet" hidden>
+  <button class="sheet-close" type="button" aria-label="Закрыть меню"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button>
+  <a href="#how">Как работает</a><a href="#free">Бесплатно</a><a href="#ip">Мой IP</a><a href="#faq">Вопросы</a>
 </div>
 
-<section class="wrap rv" id="free">
-  <div class="promo">
-    <img src="/img/baton/banner.webp" alt="" width="1672" height="941" loading="lazy">
-    <div class="promo-copy">
-      <h2>3 месяца<br>бесплатно</h2>
-      <p>При первой установке, без карты</p>
-      <a class="go" data-os="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip" aria-label="Скачать и попробовать бесплатно"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a>
-    </div>
-  </div>
-</section>
+<main id="main">
+<div class="wrap feats rv">
+  <div class="feat"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></svg><h3>Быстрый доступ</h3><p>Включается за пару секунд</p></div>
+  <div class="feat"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.27,47,25.53a8,8,0,0,0,4.2,0c1-.26,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></svg><h3>Защита данных</h3><p>Не храним, что вы открываете</p></div>
+  <div class="feat"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,72H208V64a24,24,0,0,0-24-24H40A24,24,0,0,0,16,64v96a24,24,0,0,0,24,24H152v8a24,24,0,0,0,24,24h48a24,24,0,0,0,24-24V96A24,24,0,0,0,224,72ZM40,168a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H184a8,8,0,0,1,8,8v8H176a24,24,0,0,0-24,24v72Zm192,24a8,8,0,0,1-8,8H176a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Zm-96,16a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h40A8,8,0,0,1,136,208Zm80-96a8,8,0,0,1-8,8H192a8,8,0,0,1,0-16h16A8,8,0,0,1,216,112Z"/></svg><h3>Все устройства</h3><p>Mac и Windows, телефоны скоро</p></div>
+  <div class="feat"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M248,128a56,56,0,0,1-95.6,39.6l-.33-.35L92.12,99.55a40,40,0,1,0,0,56.9l8.52-9.62a8,8,0,1,1,12,10.61l-8.69,9.81-.33.35a56,56,0,1,1,0-79.2l.33.35,59.95,67.7a40,40,0,1,0,0-56.9l-8.52,9.62a8,8,0,1,1-12-10.61l8.69-9.81.33-.35A56,56,0,0,1,248,128Z"/></svg><h3>Без ограничений</h3><p>Без лимитов трафика и скорости</p></div>
+</div>
 
 <section class="wrap how rv" id="how">
   <div>
-    <div class="kicker">Как это работает</div>
-    <h2 class="h">Нажал и защищён</h2>
-    <p class="sub">Никаких ключей, конфигураций и выбора серверов. Нажмите на окно: так выглядит приложение.</p>
+    <h2>Как это работает</h2>
+    <p class="sub">Никаких ключей и настроек. Нажмите на экран телефона, чтобы посмотреть.</p>
     <ol class="steps">
-      <li><b>1</b>Скачайте и откройте BatonVPN</li>
-      <li><b>2</b>Нажмите «Включить», Батон проснётся</li>
-      <li><b>3</b>Сайты видят наш сервер, а не вас</li>
+      <li data-step="0"><b>1</b>Скачайте и откройте приложение</li>
+      <li data-step="1"><b>2</b>Нажмите на переключатель</li>
+      <li data-step="2"><b>3</b>Батон проснулся, вы защищены</li>
     </ol>
   </div>
-  <div class="stage" id="stage">
-    <button class="app" type="button" aria-label="Попробовать: включить Батона" aria-pressed="false">
-      <img src="/img/baton/app-sleep.webp" alt="Окно BatonVPN: Батон спит, кнопка «Включить»" width="400" height="720" loading="lazy">
-      <img class="off" src="/img/baton/app-wake.webp" alt="" width="400" height="720" loading="lazy">
-      <img class="off" src="/img/baton/app-on.webp" alt="" width="400" height="720" loading="lazy">
+  <div class="phone-wrap">
+    <button class="phone" type="button" aria-label="Показать следующий шаг приложения">
+      <span class="island"></span>
+      <span class="screen">
+        <img src="/img/baton/phone-sleep.webp" alt="Экран приложения: Батон спит" width="780" height="1560" loading="lazy">
+        <img class="off" src="/img/baton/phone-wake.webp" alt="" width="780" height="1560" loading="lazy">
+        <img class="off" src="/img/baton/phone-on.webp" alt="" width="780" height="1560" loading="lazy">
+      </span>
     </button>
-    <span class="hint"><i></i><span data-hint>Нажмите, чтобы включить</span></span>
   </div>
 </section>
 
-<section class="wrap rv" id="ip">
-  <div class="ip">
-    <div>
-      <div class="kicker">Приватность</div>
-      <h2 class="h">Вот что о вас видит любой сайт</h2>
-      <p class="sub">IP, провайдер и город видны каждому сайту. С Батоном они увидят только наш сервер в Европе.</p>
-      <div class="cta-row"><a class="btn primary" data-os="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Скрыть мой IP</a></div>
+<section class="wrap rv" id="free">
+  <div class="promo">
+    <div class="promo-copy">
+      <h2>Сначала бесплатно</h2>
+      <p>3 месяца без ограничений и на полной скорости. Карта не нужна.</p>
+      <a class="btn primary" data-os="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Попробовать бесплатно<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a>
     </div>
-    <div class="trace" aria-live="polite">
-      <div class="trace-head"><span><i></i>Ваш цифровой след</span><span>сейчас</span></div>
-      <dl>
-        <div class="row"><dt>Статус</dt><dd><span class="pill" data-ip="status"><span class="sk"></span></span></dd></div>
-        <div class="row"><dt>IP адрес</dt><dd data-ip="ip"><span class="sk"></span></dd></div>
-        <div class="row"><dt>Провайдер</dt><dd data-ip="isp"><span class="sk"></span></dd></div>
-        <div class="row"><dt>Где вы</dt><dd data-ip="place"><span class="sk"></span></dd></div>
-      </dl>
-    </div>
+    <div class="promo-art"><img src="/img/baton/free.webp" alt="Батон показывает на календарь: 3 месяца бесплатно" width="1254" height="1254" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="wrap ip rv" id="ip">
+  <div>
+    <h2>Что о вас видит любой сайт</h2>
+    <p class="sub">IP, провайдер и город видны каждому сайту. С Батоном они увидят только наш сервер в Нидерландах.</p>
+    <div class="cta-row"><a class="btn primary" data-os="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Скрыть мой IP</a></div>
+  </div>
+  <div class="trace" aria-live="polite">
+    <div class="trace-map"><img src="/img/baton/route.webp" alt="Маршрут от вас до сервера в Нидерландах" width="660" height="393" loading="lazy"></div>
+    <dl>
+      <div class="row"><dt>Статус</dt><dd><span class="pill" data-ip="status"><span class="sk"></span></span></dd></div>
+      <div class="row"><dt>IP адрес</dt><dd data-ip="ip"><span class="sk"></span></dd></div>
+      <div class="row"><dt>Провайдер</dt><dd data-ip="isp"><span class="sk"></span></dd></div>
+      <div class="row"><dt>Где вы</dt><dd data-ip="place"><span class="sk"></span></dd></div>
+    </dl>
   </div>
 </section>
 
 <section class="wrap faq" id="faq">
   <div>
-    <div class="kicker">FAQ</div>
-    <h2 class="h">Частые вопросы</h2>
-    <p class="sub">Всё, что обычно спрашивают перед установкой.</p>
+    <h2>Частые вопросы</h2>
+    <img class="faq-art" src="/img/baton/faq.webp" alt="" width="800" height="800" loading="lazy">
   </div>
   <div>
-    <details open><summary>Как подключиться?<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary><p>Скачайте приложение, откройте его и нажмите «Включить». Через пару секунд Батон проснётся, и соединение будет защищено.</p></details>
+    <details open><summary>Как подключиться?<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary><p>Скачайте приложение, откройте его и нажмите на переключатель. Через пару секунд Батон проснётся, и соединение будет защищено.</p></details>
     <details><summary>Нужна ли регистрация?<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary><p>Нет. Ни почты, ни телефона, ни карты. Просто установите и включите.</p></details>
     <details><summary>Это правда бесплатно?<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary><p>Да, первые 3 месяца. Карта не нужна, поэтому ничего не спишется.</p></details>
-    <details><summary>Что будет через 3 месяца?<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary><p>Мы заранее предупредим и назовём цену подписки. Отменить можно в любой момент.</p></details>
+    <details><summary>Что будет через 3 месяца?<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary><p>Мы заранее предупредим и назовём цену подписки. Продлевать или нет, решаете вы.</p></details>
     <details><summary>Какие данные вы храните?<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary><p>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</p></details>
     <details><summary>На каких устройствах работает?<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary><p>На Mac и Windows. Версии для iPhone и Android скоро.</p></details>
   </div>
 </section>
+
+<section class="wrap rv">
+  <div class="final">
+    <div class="final-bg"><img src="/img/baton/final.webp" alt="" width="1672" height="941" loading="lazy"></div>
+    <div class="final-copy">
+      <h2>Подключитесь к свободному интернету</h2>
+      <p>Быстро. Безопасно. Без регистрации.</p>
+      <div class="cta-row">
+        <a class="btn primary" data-os="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span data-label>Скачать для Mac</span></a>
+        <a class="btn ghost" data-win href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe">Для Windows</a>
+      </div>
+    </div>
+  </div>
+</section>
 </main>
 
-<div class="wrap">
-<footer>
-  <span>© 2026 BatonVPN</span>
-  <nav aria-label="Нижнее меню"><a href="#how">Возможности</a><a href="#free">Тарифы</a><a href="#faq">FAQ</a><a href="#ip">Мой IP</a><span>Telegram скоро</span></nav>
+<footer class="wrap foot">
+  <div class="foot-brand"><a class="logo" href="#top" aria-label="БатонVPN, наверх"><img src="/img/wordmark.png" alt="" width="900" height="169"></a><p>VPN в один клик для Mac и Windows</p></div>
+  <nav aria-label="Нижнее меню"><a href="#how">Как работает</a><a href="#free">Бесплатно</a><a href="#ip">Мой IP</a><a href="#faq">Вопросы</a></nav>
+  <small>© 2026 БатонVPN</small>
 </footer>
-</div>
 
 <script>
 (function(){
@@ -328,43 +329,35 @@ footer a:hover{color:var(--ink)}
 
   // Под Windows главные кнопки ведут на установщик для Windows
   if(/Windows/i.test(navigator.userAgent||"")){
-    document.querySelectorAll('[data-os="mac"]').forEach(function(a){a.href=WIN});
-    var l=document.querySelector("[data-label]");if(l)l.textContent="Скачать для Windows";
-    var ic=document.querySelector('.btn.primary svg');if(ic)ic.outerHTML='<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M112,144v51.64a8,8,0,0,1-9.4,7.88l-64-11.63A8,8,0,0,1,32,184V144a8,8,0,0,1,8-8h64A8,8,0,0,1,112,144Zm-2.32-89.82a8,8,0,0,0-6.57-1.7l-64,11.64A8,8,0,0,0,32,72v40a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V60.36A8,8,0,0,0,109.68,54.18ZM216,136H144a8,8,0,0,0-8,8v57.45a8,8,0,0,0,6.57,7.88l72,13.09A8.17,8.17,0,0,0,216,222.55a8,8,0,0,0,8-8V144A8,8,0,0,0,216,136Zm5.13-102.14a8,8,0,0,0-6.56-1.73l-72,13.09A8,8,0,0,0,136,53.09V112a8,8,0,0,0,8,8h72a8,8,0,0,0,8-8V40A8,8,0,0,0,221.13,33.86Z"/></svg>';
-    var o=document.querySelector("[data-dl]");o.href=WIN;
+    document.querySelectorAll('[data-os="mac"],[data-dl]').forEach(function(a){a.href=WIN});
+    document.querySelectorAll("[data-label]").forEach(function(l){l.textContent="Скачать для Windows"});
+    var w=document.querySelector("[data-win]");if(w){w.href=MAC;w.textContent="Для Mac"}
   }
-
-  // Шапка получает тень после начала прокрутки
-  var bar=document.querySelector(".bar"),top=document.getElementById("top");
-  if("IntersectionObserver" in window){new IntersectionObserver(function(e){bar.classList.toggle("stuck",!e[0].isIntersecting)},{rootMargin:"-120px 0px 0px 0px"}).observe(top)}
 
   // Мобильное меню
   var b=document.querySelector(".burger"),sh=document.getElementById("sheet");
-  function setMenu(open){b.setAttribute("aria-expanded",open);b.setAttribute("aria-label",open?"Закрыть меню":"Открыть меню");
+  function setMenu(open){b.setAttribute("aria-expanded",open);
     if(open){sh.hidden=false;requestAnimationFrame(function(){sh.classList.add("open")});document.body.style.overflow="hidden"}
     else{sh.classList.remove("open");sh.hidden=true;document.body.style.overflow=""}}
-  b.addEventListener("click",function(){setMenu(b.getAttribute("aria-expanded")!=="true")});
+  b.addEventListener("click",function(){setMenu(true)});
+  sh.querySelector(".sheet-close").addEventListener("click",function(){setMenu(false)});
   sh.addEventListener("click",function(e){if(e.target.tagName==="A")setMenu(false)});
   document.addEventListener("keydown",function(e){if(e.key==="Escape")setMenu(false)});
 
-  // Текущий раздел в меню и появление секций
-  var links=document.querySelectorAll(".menu a"),secs=["how","free","faq"].map(function(id){return document.getElementById(id)});
+  // Появление секций
   if("IntersectionObserver" in window){
-    var cur=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){var on=l.getAttribute("href")==="#"+e.target.id;l.classList.toggle("on",on);on?l.setAttribute("aria-current","true"):l.removeAttribute("aria-current")})}})},{rootMargin:"-45% 0px -50% 0px"});
-    secs.forEach(function(s){s&&cur.observe(s)});
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px"});
     document.querySelectorAll(".rv").forEach(function(e){io.observe(e)});
   }else document.querySelectorAll(".rv").forEach(function(e){e.classList.add("in")});
 
-  // Демо приложения: спит, просыпается, защищён
-  var stage=document.getElementById("stage"),app=stage.querySelector(".app"),shots=app.querySelectorAll("img"),hint=stage.querySelector("[data-hint]"),busy=false,t;
-  function show(i){shots.forEach(function(s,k){if(k>0)s.classList.toggle("off",k!==i)})}
-  app.addEventListener("click",function(){
-    if(busy)return;var on=app.getAttribute("aria-pressed")==="true";clearTimeout(t);
-    if(on){show(0);stage.classList.remove("on");app.setAttribute("aria-pressed","false");app.setAttribute("aria-label","Попробовать: включить Батона");hint.textContent="Нажмите, чтобы включить";return}
-    busy=true;show(1);hint.textContent="Подключаемся";
-    t=setTimeout(function(){show(2);stage.classList.add("on");app.setAttribute("aria-pressed","true");app.setAttribute("aria-label","Попробовать: выключить Батона");hint.textContent="Защищён";busy=false},reduce?0:1100);
-  });
+  // Айфон: спит, просыпается, защищён
+  var phone=document.querySelector(".phone"),shots=phone.querySelectorAll("img"),steps=document.querySelectorAll(".steps li"),cur=0,t;
+  function show(i){cur=i;shots.forEach(function(s,k){if(k>0)s.classList.toggle("off",k!==i)});steps.forEach(function(s,k){s.classList.toggle("on",k===i)})}
+  show(0);
+  phone.addEventListener("click",function(){clearTimeout(t);
+    if(cur===2){show(0);return}
+    show(1);t=setTimeout(function(){show(2)},reduce?0:1100)});
+  steps.forEach(function(s,k){s.addEventListener("click",function(){clearTimeout(t);show(k)})});
 
   // Проверка IP
   function set(k,v,c){var e=document.querySelector('[data-ip="'+k+'"]');e.textContent=v;if(c)e.className="pill "+c}
