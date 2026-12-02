@@ -33,7 +33,7 @@
   --bar:29px;
   color-scheme:light;
 }
-html[data-theme="win"]{--hero:#A8C5F0; --accent:#2B4C9B; --accent-ink:#FBF4E9; --pill:#3A1934; --pill-ink:#FBF4E9}
+html[data-theme="win"]{--hero:#1F4A3A; --accent:#1F4A3A; --accent-ink:#FBF4E9; --pill:#FF6A13; --pill-ink:#1B1214}
 *{box-sizing:border-box}
 html{overflow-x:clip}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:var(--fs-body);line-height:1.25;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -118,6 +118,9 @@ html.nobar .bar{display:none}
 .scene{position:absolute;inset:0;pointer-events:none}
 .stk{position:absolute;transition:transform 1s var(--spring),opacity .5s}
 .stk img{width:100%;height:auto;will-change:transform}
+.stk{animation:bob 7s ease-in-out infinite alternate}
+.stk:nth-child(2n){animation-duration:9s;animation-delay:-3s}.stk:nth-child(3n){animation-duration:6s;animation-delay:-1.5s}
+@keyframes bob{from{translate:0 0;rotate:-2deg}to{translate:0 -1.4vh;rotate:3deg}}
 .scene.off .stk{opacity:0;transform:translateY(40vh) scale(.6) rotate(-20deg)}
 .scene.off .stk:nth-child(2n){transform:translateY(-40vh) scale(.6) rotate(20deg)}
 .stk:nth-child(2){transition-delay:.04s}.stk:nth-child(3){transition-delay:.08s}.stk:nth-child(4){transition-delay:.12s}.stk:nth-child(5){transition-delay:.16s}.stk:nth-child(6){transition-delay:.2s}.stk:nth-child(7){transition-delay:.24s}
@@ -142,7 +145,7 @@ html.nobar .bar{display:none}
 .card{width:29.7vw;transform:rotate(var(--r,0deg))}
 .card .hd{height:5.56vw;border-radius:1.46vw;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:1.98vw;text-transform:uppercase;font-weight:300;transform:rotate(2.2deg);position:relative;z-index:1;transition:background .6s}
 .card .bd{background:#fff;border-radius:1.78vw;height:27vw;margin-top:-.5vw;padding:1.7vw 4vw 0;text-align:center;font-size:1.31vw;line-height:1.25}
-.card .bd img{width:11vw;height:11vw;margin:2.2vw auto 0}
+.card .bd img{width:12vw;height:12vw;object-fit:contain;margin:2.2vw auto 0}
 .arc{width:100vw}
 .arc svg{width:100%;height:auto;display:block;overflow:visible}
 .arc text{font-weight:300;font-size:96px;fill:var(--ink)}
@@ -210,7 +213,8 @@ html.nobar .bar{display:none}
 .cta .body{display:grid;grid-template-columns:1fr 30vw 1fr;align-items:end;margin-top:6vw}
 .cta .ill{position:relative;width:34vw;margin-left:-3vw}
 .cta .ill .trail{width:100%}
-.cta .ill .bj{position:absolute;right:6%;bottom:18%;width:42%}
+.cta .ill .bj{position:absolute;right:2%;bottom:34%;width:40%}
+.cta .ill .trail{transform:rotate(-6deg)}
 .cta .txt{text-align:center;padding-bottom:4vw}
 .cta .txt p{font-size:var(--fs-body)}
 .cta .txt .lip{margin-top:2.4vw}
@@ -272,7 +276,8 @@ html.nobar .bar{display:none}
   .hero{height:100svh}
   .hero .stage{position:relative;height:100svh}
   .baton{position:absolute;height:44svh;top:47%}
-  .stk{transform-origin:center;scale:1.9}
+  .stk{transform-origin:center;scale:1.6}
+  .stk:nth-child(4),.stk:nth-child(6){display:none}
   .about{margin-top:0;height:auto;background:var(--hero)}
   .about .stage{position:relative;height:auto;overflow:visible;background:transparent;padding:22vw 16px 0}
   .about .panel-c{border-radius:50% 50% 0 0 / 12vw 12vw 0 0}
@@ -286,7 +291,7 @@ html.nobar .bar{display:none}
   .card:nth-child(odd){}
   .card .hd{height:16vw;border-radius:5vw;font-size:5.4vw}
   .card .bd{height:auto;border-radius:6vw;padding:6vw 8vw 8vw;font-size:16px}
-  .card .bd img{width:34vw;height:34vw;margin-top:6vw}
+  .card .bd img{width:36vw;height:36vw;margin-top:6vw}
   .arc text{font-size:104px}
   .peek{position:relative;left:auto;bottom:auto;transform:none;height:auto;width:72vw;margin:6vw auto 0}
   .peek img{width:100%;height:auto}
@@ -393,22 +398,22 @@ var w=/Windows/i.test(navigator.userAgent)||/[?&]os=win/.test(q);d.dataset.theme
   <div class="stage">
     <h1 class="sr">БатонVPN: VPN для Mac и Windows в одну кнопку. 90 дней бесплатно, без регистрации</h1>
     <div class="scene" data-scene="mac" aria-hidden="true">
-      <div class="stk" style="left:3vw;top:14vh;width:17vw"><img data-sp="0.55" src="/img/mana/stickers/windmill.svg" alt=""></div>
-      <div class="stk" style="left:14vw;top:62vh;width:15vw"><img data-sp="0.9" src="/img/mana/stickers/tulips.svg" alt=""></div>
-      <div class="stk" style="right:6vw;top:12vh;width:11vw"><img data-sp="0.4" src="/img/mana/stickers/window-night.svg" alt=""></div>
-      <div class="stk" style="right:19vw;top:44vh;width:8vw"><img data-sp="0.75" src="/img/mana/stickers/carrot.svg" alt=""></div>
-      <div class="stk" style="right:3vw;top:66vh;width:13vw"><img data-sp="1.05" src="/img/mana/stickers/key.svg" alt=""></div>
-      <div class="stk" style="left:27vw;top:6vh;width:9vw"><img data-sp="0.3" src="/img/mana/stickers/bolt.svg" alt=""></div>
-      <div class="stk" style="left:-2vw;top:70vh;width:12vw"><img data-sp="0.65" src="/img/mana/stickers/cloud.svg" alt=""></div>
+      <div class="stk" style="left:3vw;top:15vh;width:17vw"><img data-sp="0.55" src="/img/mana/v/windmill.webp" alt=""></div>
+      <div class="stk" style="left:15vw;top:60vh;width:14vw"><img data-sp="0.9" src="/img/mana/v/tulips.webp" alt=""></div>
+      <div class="stk" style="right:5vw;top:13vh;width:12vw"><img data-sp="0.4" src="/img/mana/v/window-night.webp" alt=""></div>
+      <div class="stk" style="right:20vw;top:42vh;width:8vw"><img data-sp="0.75" src="/img/mana/v/carrot.webp" alt=""></div>
+      <div class="stk" style="right:4vw;top:64vh;width:13vw"><img data-sp="1.05" src="/img/mana/v/key.webp" alt=""></div>
+      <div class="stk" style="left:27vw;top:9vh;width:7vw"><img data-sp="0.3" src="/img/mana/v/bolt.webp" alt=""></div>
+      <div class="stk" style="left:-2vw;top:72vh;width:13vw"><img data-sp="0.65" src="/img/mana/v/cloud.webp" alt=""></div>
     </div>
     <div class="scene" data-scene="win" aria-hidden="true">
-      <div class="stk" style="left:5vw;top:12vh;width:16vw"><img data-sp="0.5" src="/img/mana/stickers/sunburst.svg" alt=""></div>
-      <div class="stk" style="left:11vw;top:58vh;width:15vw"><img data-sp="0.9" src="/img/mana/stickers/globe.svg" alt=""></div>
-      <div class="stk" style="right:6vw;top:12vh;width:11vw"><img data-sp="0.4" src="/img/mana/stickers/window-day.svg" alt=""></div>
-      <div class="stk" style="right:20vw;top:48vh;width:8vw"><img data-sp="0.75" src="/img/mana/stickers/carrot.svg" alt=""></div>
-      <div class="stk" style="right:2vw;top:62vh;width:15vw"><img data-sp="1.05" src="/img/mana/stickers/toggle.svg" alt=""></div>
-      <div class="stk" style="left:28vw;top:8vh;width:13vw"><img data-sp="0.3" src="/img/mana/stickers/cloud.svg" alt=""></div>
-      <div class="stk" style="left:-3vw;top:74vh;width:14vw"><img data-sp="0.65" src="/img/mana/stickers/tulips.svg" alt=""></div>
+      <div class="stk" style="left:4vw;top:13vh;width:15vw"><img data-sp="0.5" src="/img/mana/v/sun.webp" alt=""></div>
+      <div class="stk" style="left:13vw;top:58vh;width:15vw"><img data-sp="0.9" src="/img/mana/v/globe.webp" alt=""></div>
+      <div class="stk" style="right:5vw;top:12vh;width:13vw"><img data-sp="0.4" src="/img/mana/v/monitor.webp" alt=""></div>
+      <div class="stk" style="right:21vw;top:46vh;width:8vw"><img data-sp="0.75" src="/img/mana/v/padlock.webp" alt=""></div>
+      <div class="stk" style="right:3vw;top:66vh;width:15vw"><img data-sp="1.05" src="/img/mana/v/toggle.webp" alt=""></div>
+      <div class="stk" style="left:28vw;top:9vh;width:11vw"><img data-sp="0.3" src="/img/mana/v/cloud.webp" alt=""></div>
+      <div class="stk" style="left:-2vw;top:76vh;width:10vw"><img data-sp="0.65" src="/img/mana/v/carrot.webp" alt=""></div>
     </div>
     <div class="switch">
       <button class="rnd" type="button" data-step="-1" aria-label="Другая версия"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5m6-6l-6 6 6 6"/></svg></button>
@@ -436,19 +441,19 @@ var w=/Windows/i.test(navigator.userAgent)||/[?&]os=win/.test(q);d.dataset.theme
       </div></div>
       <div class="spoke" style="transform:rotate(25deg)"><div class="item card" style="--r:-2deg">
         <div class="hd">Без регистрации</div>
-        <div class="bd"><p>Ни почты, ни телефона, ни карты. Скачали, открыли, работает.</p><img src="/img/mana/icons/noreg.svg" alt="" loading="lazy"></div>
+        <div class="bd"><p>Ни почты, ни телефона, ни карты. Скачали, открыли, работает.</p><img src="/img/mana/v/envelope.webp" alt="" loading="lazy"></div>
       </div></div>
       <div class="spoke" style="transform:rotate(50deg)"><div class="item card" style="--r:2deg">
         <div class="hd">Одна кнопка</div>
-        <div class="bd"><p>Нажали на переключатель, Батон проснулся. Настраивать нечего.</p><img src="/img/mana/icons/toggle.svg" alt="" loading="lazy"></div>
+        <div class="bd"><p>Нажали на переключатель, Батон проснулся. Настраивать нечего.</p><img src="/img/mana/v/toggle.webp" alt="" loading="lazy"></div>
       </div></div>
       <div class="spoke" style="transform:rotate(75deg)"><div class="item card" style="--r:-2deg">
         <div class="hd">VLESS Reality</div>
-        <div class="bd"><p>Протокол, который со стороны выглядит как обычный сайт. Соединение не выделяется.</p><img src="/img/mana/icons/eye.svg" alt="" loading="lazy"></div>
+        <div class="bd"><p>Протокол, который со стороны выглядит как обычный сайт. Соединение не выделяется.</p><img src="/img/mana/v/eye.webp" alt="" loading="lazy"></div>
       </div></div>
       <div class="spoke" style="transform:rotate(100deg)"><div class="item card" style="--r:2deg">
         <div class="hd">Нидерланды</div>
-        <div class="bd"><p>Наш сервер стоит в Нидерландах. Сайты видят его адрес, а не ваш.</p><img src="/img/mana/icons/windmill.svg" alt="" loading="lazy"></div>
+        <div class="bd"><p>Наш сервер стоит в Нидерландах. Сайты видят его адрес, а не ваш.</p><img src="/img/mana/v/server.webp" alt="" loading="lazy"></div>
       </div></div>
       <div class="spoke" style="transform:rotate(130deg)"><div class="item arc" id="arc">
         <svg viewBox="0 0 1000 330" role="img" aria-label="Ничего лишнего"><path id="arcp" d="M30 310 A1038 1038 0 0 1 970 310" fill="none"/><text><textPath href="#arcp" startOffset="50%" text-anchor="middle" id="arct">НИЧЕГО ЛИШНЕГО</textPath></text></svg>
@@ -494,10 +499,10 @@ var w=/Windows/i.test(navigator.userAgent)||/[?&]os=win/.test(q);d.dataset.theme
     <span class="w w1" data-split data-reveal>Попробуйте</span>
     <span class="w w2" data-split data-reveal>90 дней</span>
     <span class="w w3" data-split data-reveal>бесплатно</span>
-    <div class="badge rv"><img src="/img/mana/stickers/badge-flower.svg" alt=""><span>Карта<br>не нужна</span></div>
+    <div class="badge rv"><img src="/img/mana/v/flower.webp" alt=""><span>Карта<br>не нужна</span></div>
   </div>
   <div class="body">
-    <div class="ill rv"><img class="trail" src="/img/mana/stickers/trail.svg" alt="" loading="lazy"><img class="bj" src="/img/mana/baton/pose-jump.webp" alt="" loading="lazy"></div>
+    <div class="ill rv"><img class="trail" src="/img/mana/v/ribbon.webp" alt="" loading="lazy"><img class="bj" src="/img/mana/baton/pose-jump.webp" alt="" loading="lazy"></div>
     <div class="txt rv">
       <p>Скачайте БатонVPN и пользуйтесь 90&nbsp;дней бесплатно*.</p>
       <a class="lip" data-dl="auto" href="#"><span><span class="t"><i>Скачать</i><i>Скачать</i></span></span></a>
@@ -601,7 +606,7 @@ function jumpAnim(){
   hop=seq.map(function(p){return setTimeout(function(){ if(scrollS<0.05){frame(p[0]); inn.style.transform=p[0]==="jump"||p[0]==="peak"?"translateY(-7vh)":"none";} },p[1])});
 }
 function scenes(){ var th=R.dataset.theme; $$(".scene").forEach(function(s){s.classList.toggle("off",s.dataset.scene!==th)}); }
-function setTheme(th){ R.dataset.theme=th; scenes(); links(); tone(); jumpAnim(); $('meta[name="theme-color"]').content=th==="win"?"#A8C5F0":"#3A1934"; }
+function setTheme(th){ R.dataset.theme=th; scenes(); links(); tone(); jumpAnim(); $('meta[name="theme-color"]').content=th==="win"?"#1F4A3A":"#3A1934"; }
 $$("[data-step]").forEach(function(b){b.addEventListener("click",function(){setTheme(R.dataset.theme==="win"?"mac":"win")})});
 scenes(); links();
 
@@ -637,7 +642,7 @@ function tone(){
   if(top.dataset.forceTone){top.dataset.tone=top.dataset.forceTone;return}
   var y=parseFloat(getComputedStyle(R).getPropertyValue("--bar"))+40, t="light";
   for(var i=0;i<toned.length;i++){ var r=toned[i].getBoundingClientRect(); if(r.top<=y&&r.bottom>y) t=toned[i].dataset.tone; }
-  if(t==="hero") t=R.dataset.theme==="win"?"light":"dark";
+  if(t==="hero") t="dark";
   if(aboutNear) t=aboutTone;
   top.dataset.tone=t;
 }
@@ -702,7 +707,7 @@ function frameLoop(){
       if(ang<-118) revealArc();
     } else { revealArc(); }
     if(!headDone&&sy>=aTop-0.25*vh){ headDone=true; reveal(head,35); }
-    aboutNear= sy>aTop-vh*0.2 && sy<aTop; aboutTone=R.dataset.theme==="win"?"light":"dark";
+    aboutNear= sy>aTop-vh*0.2 && sy<aTop; aboutTone="dark";
   }
   par.forEach(function(i){ var r=i.parentNode.getBoundingClientRect(); if(r.bottom<0||r.top>vh)return; var p=(r.top+r.height/2-vh/2)/vh; i.style.transform="translate3d(0,"+(p*-8)+"%,0)"; });
   if(desk) parT.forEach(function(e){ var r=e.parentNode.parentNode.getBoundingClientRect(); var p=(r.top+r.height/2-vh/2)/vh; e.style.translate="0 "+(p*parseFloat(e.dataset.parT)*vh*0.6)+"px"; });

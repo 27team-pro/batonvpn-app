@@ -64,7 +64,7 @@
     ];
     cloudDefs.forEach(function (d) {
       var img = el('img', 'bg-cloud', sky);
-      img.src = artBase + 'cloud.svg';
+      img.src = artBase + 'cloud.webp';
       img.alt = '';
       img.draggable = false;
       clouds.push({ img: img, fx: d.x, fy: d.y, fw: d.w, v: d.v, x: 0, w: 0 });
@@ -99,7 +99,7 @@
       img.decoding = 'async';
       sprites[p] = img;
     });
-    ['wall', 'carrot'].forEach(function (n) { var i = new Image(); i.src = artBase + n + '.svg'; preloads.push(i); });
+    ['wall', 'carrot'].forEach(function (n) { var i = new Image(); i.src = artBase + n + '.webp'; preloads.push(i); });
 
     var keyWrap = el('div', 'bg-keywrap', root);
     var btn = el('button', 'bg-key', keyWrap);
@@ -238,7 +238,7 @@
     function spawn() {
       var type = Math.random() < 0.65 ? 'wall' : 'carrot';
       var img = el('img', 'bg-item bg-item--' + type, itemsLayer);
-      img.src = artBase + type + '.svg';
+      img.src = artBase + type + '.webp';
       img.alt = '';
       img.draggable = false;
       var it = { type: type, img: img, x: 0, y: 0, w: 0, h: 0 };
