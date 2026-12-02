@@ -516,31 +516,46 @@ class _HomePageState extends State<HomePage>
     return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
   }
 
-  /// Приветствие по времени суток и строка о Батоне под ним.
-  (String, String) get _greeting {
-    final h = DateTime.now().hour;
-    final hello = h >= 5 && h < 12
-        ? 'Доброе утро'
-        : h >= 12 && h < 17
-        ? 'Добрый день'
-        : h >= 17 && h < 23
-        ? 'Добрый вечер'
-        : 'Доброй ночи';
-    final line = needsCode
-        ? 'Нужен бонусный код'
-        : switch (state) {
-            VpnState.connected => 'Батон на посту',
-            VpnState.connecting => 'Батон просыпается',
-            VpnState.error => 'Что-то пошло не так',
-            VpnState.disconnected => 'Батон спит',
-          };
-    return (hello, line);
+  static const _weekdays = [
+    'Понедельник',
+    'Вторник',
+    'Среда',
+    'Четверг',
+    'Пятница',
+    'Суббота',
+    'Воскресенье',
+  ];
+  static const _monthsGen = [
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
+  ];
+
+  /// «Среда, 2 декабря».
+  static String get _today {
+    final d = DateTime.now();
+    return '${_weekdays[d.weekday - 1]}, ${d.day} ${_monthsGen[d.month - 1]}';
+  }
+
+  /// Сколько дней доступа осталось (null, если ключ свой).
+  int? get _daysLeft {
+    final acc = account;
+    if (acc == null) return null;
+    return math.max(0, acc.expiresAt.difference(DateTime.now()).inHours ~/ 24);
   }
 
   @override
   Widget build(BuildContext context) {
     final code = needsCode;
-    final (hello, line) = _greeting;
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
@@ -549,45 +564,32 @@ class _HomePageState extends State<HomePage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Шапка: иконка, приветствие, меню.
+              // Шапка: дата, большое пиксельное «Привет!», аватарка-меню.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.fromLTRB(6, 4, 4, 0),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        'assets/baton_icon.png',
-                        width: 40,
-                        height: 40,
-                        filterQuality: FilterQuality.medium,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            hello,
+                            _today,
                             style: const TextStyle(
-                              fontSize: 12,
-                              height: 16 / 12,
+                              fontSize: 13,
+                              height: 18 / 13,
                               color: muted,
                             ),
                           ),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
-                            child: Text(
-                              line,
-                              key: ValueKey(line),
-                              style: const TextStyle(
-                                fontSize: 16,
-                                height: 20 / 16,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.3,
-                                color: ink,
-                              ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'ПРИВЕТ!',
+                            style: TextStyle(
+                              fontFamily: pixel,
+                              fontSize: 40,
+                              height: 1,
+                              color: ink,
                             ),
                           ),
                         ],
@@ -635,9 +637,7 @@ class _HomePageState extends State<HomePage>
     final server = has ? _splitLabel(serverLabels[selected]).$2 : '';
     final on = state == VpnState.connected;
     final acc = account;
-    final days = acc == null
-        ? null
-        : math.max(0, acc.expiresAt.difference(DateTime.now()).inHours ~/ 24);
+    final days = _daysLeft;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -854,16 +854,10 @@ class _HomePageState extends State<HomePage>
         const PopupMenuItem(value: 'support', child: Text('Поддержка')),
       const PopupMenuItem(value: 'key', child: Text('Ввести ключ вручную')),
     ],
-    // Белая квадратная кнопка, как плитки.
-    child: Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: line),
-      ),
-      child: const Center(child: PixelIcon(PixelIcons.menu, size: 18)),
+    // Аватарка: лицо Батона, кольцо — сколько дней доступа осталось.
+    child: _Avatar(
+      progress: _daysLeft == null ? 1 : (_daysLeft! / 90).clamp(0.0, 1.0),
+      online: state == VpnState.connected,
     ),
   );
 }
@@ -1633,3 +1627,110 @@ class _SmallTile extends StatelessWidget {
 }
 
 const _mono = mono;
+
+/// Аватарка в шапке: крупно лицо Батона в круге, вокруг кольцо оставшихся
+/// дней доступа, зелёная точка, когда VPN включён.
+class _Avatar extends StatelessWidget {
+  final double progress;
+  final bool online;
+  const _Avatar({required this.progress, required this.online});
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 56.0, inner = 44.0, big = inner * 2.05;
+    // Центр лица на картинке Батона (доли ширины и высоты).
+    const fx = 0.53, fy = 0.58;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: progress),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (context, p, _) => CustomPaint(painter: _RingPainter(p)),
+            ),
+          ),
+          Center(
+            child: Container(
+              width: inner,
+              height: inner,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFFFF1E6), Color(0xFFFFD9BC)],
+                ),
+              ),
+              child: ClipOval(
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: inner / 2 - fx * big,
+                      top: inner / 2 - fy * big,
+                      width: big,
+                      height: big,
+                      child: Image.asset(
+                        'assets/bunny_hoodie.webp',
+                        filterQuality: FilterQuality.medium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 2,
+            bottom: 2,
+            child: AnimatedScale(
+              scale: online ? 1 : 0,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutBack,
+              child: Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF18A058),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: bg, width: 2.5),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final double p;
+  _RingPainter(this.p);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(1.5, 1.5, size.width - 3, size.height - 3);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, 0, 2 * math.pi, false, paint..color = line);
+    if (p > 0) {
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        2 * math.pi * p,
+        false,
+        paint..color = hood,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter o) => o.p != p;
+}
