@@ -566,7 +566,7 @@ class _HomePageState extends State<HomePage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Шапка: дата, большое пиксельное «Привет!», аватарка-меню.
+              // Шапка: дата, большое пиксельное «BATON VPN», аватарка-меню.
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 4, 4, 0),
                 child: Row(
@@ -585,13 +585,17 @@ class _HomePageState extends State<HomePage>
                             ),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
-                            'ПРИВЕТ!',
-                            style: TextStyle(
-                              fontFamily: pixel,
-                              fontSize: 40,
-                              height: 1,
-                              color: ink,
+                          const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'BATON VPN',
+                              style: TextStyle(
+                                fontFamily: pixel,
+                                fontSize: 40,
+                                height: 1,
+                                color: ink,
+                              ),
                             ),
                           ),
                         ],
@@ -654,6 +658,12 @@ class _HomePageState extends State<HomePage>
             on: on,
             busy: state == VpnState.connecting,
             server: server,
+            country:
+                account?.servers
+                    .where((s) => s.server != null)
+                    .elementAtOrNull(selected)
+                    ?.country ??
+                '',
             ip: on ? ip : null,
             onTap: canPick ? () => _pickServer(context) : null,
           ),
@@ -1387,9 +1397,11 @@ class _RouteTile extends StatefulWidget {
   final bool on;
   final bool busy;
   final String server;
+  final String country;
   final String? ip;
   final VoidCallback? onTap;
   const _RouteTile({
+    this.country = '',
     required this.on,
     required this.busy,
     required this.server,
@@ -1432,6 +1444,7 @@ class _RouteTileState extends State<_RouteTile>
                   w: w,
                   t: flow.value,
                   server: widget.server.toUpperCase(),
+                  country: widget.country,
                 ),
               ),
             ),
@@ -1468,34 +1481,85 @@ class _RoutePainter extends CustomPainter {
   final double w; // 0 выключено, 1 включено
   final double t; // бег штрихов по дуге
   final String server;
-  _RoutePainter({required this.w, required this.t, required this.server});
+  final String country;
+  _RoutePainter({
+    required this.w,
+    required this.t,
+    required this.server,
+    required this.country,
+  });
 
-  /// Форма «материка»: эллипс с волнистым краем.
-  static bool _land(double x, double y) {
-    final a = math.atan2(y, x);
-    final r = 1 + 0.12 * math.sin(a * 3 + 0.6) + 0.07 * math.cos(a * 5);
-    return x * x + y * y < r * r;
-  }
+  /// Европа сеткой 40×22: «#» суша.
+  static const _eu = [
+    '.........................#####..........',
+    '..........##............#######....###..',
+    '.........###...........########...####..',
+    '........####..........#########..#####..',
+    '.......####...........########..######..',
+    '.......###..##.......##########.#######.',
+    '........#..###......###########.#######.',
+    '..........####.....#####################',
+    '.........####....#######################',
+    '.........###..##########################',
+    '..............##########################',
+    '.........##.############################',
+    '........################################',
+    '.......#################################',
+    '......##################################',
+    '.....#######.###########################',
+    '....#######...######.###################',
+    '...########...#######.#####.############',
+    '...######......#####...####..######.....',
+    '....####........###.....###...####......',
+    '.................###.....##.....##......',
+    '..................##.....#..............',
+  ];
+
+  /// Где на сетке страна сервера (по коду страны) и вы (Киев).
+  static const _places = {
+    'NL': (13, 11),
+    'DE': (16, 12),
+    'FR': (11, 15),
+    'GB': (9, 9),
+    'FI': (25, 4),
+    'SE': (20, 5),
+    'PL': (22, 12),
+    'AT': (19, 15),
+    'CH': (14, 15),
+    'ES': (6, 18),
+    'IT': (17, 18),
+    'CZ': (19, 13),
+    'LV': (25, 8),
+    'LT': (25, 10),
+    'EE': (26, 6),
+    'RO': (27, 16),
+    'TR': (32, 20),
+  };
+  static const _me = (31, 13);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final top = 34.0;
-    final area = Rect.fromLTRB(18, top, size.width - 18, size.height - 10);
-    final c = area.center;
-    final rx = area.width / 2, ry = area.height / 2;
-    const step = 9.0;
+    const cols = 40, rows = 22;
+    final area = Rect.fromLTRB(14, 36, size.width - 14, size.height - 8);
+    final cw = area.width / cols, ch = area.height / rows;
+    Offset at((int, int) p) =>
+        Offset(area.left + (p.$1 + .5) * cw, area.top + (p.$2 + .5) * ch);
+    final dotR = math.min(cw, ch) * 0.26;
     final dot = Paint()..color = const Color(0xFFDAD6D0);
-    for (var y = area.top; y <= area.bottom; y += step) {
-      for (var x = area.left; x <= area.right; x += step) {
-        if (_land((x - c.dx) / rx, (y - c.dy) / ry)) {
-          canvas.drawCircle(Offset(x, y), 1.8, dot);
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        if (_eu[y].codeUnitAt(x) == 35) {
+          canvas.drawCircle(at((x, y)), dotR, dot);
         }
       }
     }
 
-    final me = Offset(area.left + area.width * 0.78, c.dy + ry * 0.25);
-    final srv = Offset(area.left + area.width * 0.3, c.dy - ry * 0.05);
-    final ctrl = Offset((me.dx + srv.dx) / 2, area.top - ry * 0.35);
+    final me = at(_me);
+    final srv = at(_places[country.toUpperCase()] ?? _places['NL']!);
+    final ctrl = Offset(
+      (me.dx + srv.dx) / 2,
+      math.min(me.dy, srv.dy) - area.height * 0.45,
+    );
     final arc = Path()
       ..moveTo(me.dx, me.dy)
       ..quadraticBezierTo(ctrl.dx, ctrl.dy, srv.dx, srv.dy);
@@ -1517,10 +1581,12 @@ class _RoutePainter extends CustomPainter {
     }
 
     canvas.drawCircle(me, 6, Paint()..color = ink);
+    // Пульс вокруг сервера, когда VPN включён.
+    final pr = (t * 2) % 1;
     canvas.drawCircle(
       srv,
-      11,
-      Paint()..color = hood.withValues(alpha: 0.2 * w),
+      7 + 12 * pr,
+      Paint()..color = hood.withValues(alpha: 0.28 * w * (1 - pr)),
     );
     canvas.drawCircle(
       srv,
@@ -1560,7 +1626,7 @@ class _RoutePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RoutePainter o) =>
-      o.w != w || o.t != t || o.server != server;
+      o.w != w || o.t != t || o.server != server || o.country != country;
 }
 
 /// Маленькая плитка: подпись и одно значение.
