@@ -128,14 +128,14 @@ html.nobar .bar{display:none}
 .baton .b{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transform:scale(.85) translateY(6%);transition:opacity .35s,transform .6s var(--spring)}
 html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;transform:none}
 .baton .in{position:absolute;inset:0;transform-origin:50% 55%}
-.glow{position:absolute;left:50%;top:52%;width:80vh;height:80vh;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,240,215,.55),rgba(255,214,170,.2) 55%,rgba(255,214,170,0));pointer-events:none}
+.glow{position:absolute;left:50%;top:52%;width:80vh;height:80vh;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,255,255,.35),rgba(255,255,255,0));pointer-events:none}
 .stk.far{filter:blur(3px);opacity:.8}
-.stk.mid img{filter:drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.28))}
+.stk.mid img{filter:drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.22)) saturate(.8)}
 .scene::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 90% at 50% 55%,rgba(40,90,160,0) 60%,rgba(40,90,160,.22) 100%)}
 .stk.near{filter:blur(5px);z-index:4}
-.baton .b{filter:drop-shadow(0 3vh 4vh rgba(40,80,140,.35))}
+.baton .b{filter:drop-shadow(0 3vh 4vh rgba(40,80,140,.3)) saturate(.9)}
 .cta-hero{position:absolute;left:0;right:0;bottom:clamp(22px,4.5vh,56px);display:flex;justify-content:center;z-index:3}
-.glass{display:flex;align-items:center;gap:18px;padding:10px 26px 10px 10px;border-radius:999px;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:var(--ink);box-shadow:0 20px 50px rgba(40,80,140,.25),inset 0 1px 0 rgba(255,255,255,.8)}
+.glass{display:flex;align-items:center;gap:18px;padding:10px 26px 10px 10px;border-radius:999px;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--ink);box-shadow:0 20px 50px rgba(40,80,140,.25),inset 0 1px 0 rgba(255,255,255,.8)}
 .glass .go-btn{display:block;background:var(--orange);color:var(--ink);border-radius:999px;padding:0 clamp(22px,2.2vw,34px);line-height:clamp(48px,4.4vw,64px);font-size:var(--fs-h5);box-shadow:0 10px 30px rgba(255,106,19,.55),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .3s var(--spring)}
 .glass:hover .go-btn{transform:scale(1.04)}
 .glass:hover .t i:first-child{transform:translateY(-110%)}.glass:hover .t i+i{transform:none}
@@ -415,13 +415,11 @@ d.dataset.theme="mac";})();
     <h1 class="sr">БатонVPN: VPN для Mac и Windows в одну кнопку. 90 дней бесплатно, без регистрации</h1>
     <div class="glow" aria-hidden="true"></div>
     <div class="scene" data-scene="mac" aria-hidden="true">
-      <div class="stk far" style="right:14vw;top:14vh;width:9vw"><img data-sp="0.25" src="/img/mana/v/d-wifi.webp" alt=""></div>
       <div class="stk mid" style="left:8vw;top:18vh;width:12vw"><img data-sp="0.5" src="/img/mana/v/d-shield.webp" alt=""></div>
       <div class="stk mid" style="right:7vw;top:50vh;width:14vw"><img data-sp="0.8" src="/img/mana/v/d-plane.webp" alt=""></div>
-      <div class="stk near" style="left:-3vw;top:64vh;width:24vw"><img data-sp="1.4" src="/img/mana/v/d-cloudlock.webp" alt=""></div>
     </div>
     <div class="cta-hero">
-      <a class="glass" id="heroCta" data-dl="auto" href="#"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span><span class="cap">90 дней без регистрации, для Mac и Windows</span></a>
+      <a class="glass" id="heroCta" data-dl="auto" href="#"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span><span class="cap">90 дней бесплатно</span></a>
     </div>
   </div>
   <div class="baton" id="baton" aria-hidden="true"><div class="in">
