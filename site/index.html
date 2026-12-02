@@ -147,6 +147,7 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 .glow{position:absolute;left:50%;top:52%;width:80vh;height:80vh;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,255,255,.35),rgba(255,255,255,0));pointer-events:none}
 .stk.far{filter:blur(1.5px);opacity:.9}
 .stk.mid img{filter:drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.18))}
+.stk img.cl{filter:drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.18)) saturate(.55) brightness(1.04)}
 .stk.sh img{filter:drop-shadow(0 0 2.4vw rgba(255,200,255,.55)) drop-shadow(0 1.6vw 2.2vw rgba(40,80,140,.18))}
 .scene::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgba(40,90,160,0) 60%,rgba(40,90,160,.14) 100%)}
 .stk.near{filter:blur(5px);z-index:4}
@@ -435,7 +436,8 @@ d.dataset.theme="mac";})();
     <div class="glow" aria-hidden="true"></div>
     <div class="scene" data-scene="mac" aria-hidden="true">
       <div class="stk mid sh" style="left:14vw;top:21vh;width:20vw"><img data-sp="0.6" src="/img/mana/v/i-shield.webp" alt=""></div>
-      <div class="stk mid" style="right:13vw;top:23vh;width:15vw"><img data-sp="0.8" src="/img/mana/v/i-plane.webp" alt=""></div>
+      <div class="stk mid" style="right:19vw;top:17vh;width:10vw"><img data-sp="0.35" class="cl" src="/img/mana/v/i-cloudlock.webp" alt=""></div>
+      <div class="stk mid" style="right:8vw;top:37vh;width:14vw"><img data-sp="0.8" src="/img/mana/v/i-plane.webp" alt=""></div>
     </div>
   </div>
   <div class="baton" id="baton" aria-hidden="true"><div class="in">
