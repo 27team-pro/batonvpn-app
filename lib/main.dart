@@ -588,11 +588,19 @@ class _HomePageState extends State<HomePage>
                           const FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: Text(
-                              'BATON VPN',
+                            child: Text.rich(
+                              TextSpan(
+                                text: 'BATON ',
+                                children: [
+                                  TextSpan(
+                                    text: 'VPN',
+                                    style: TextStyle(color: hood),
+                                  ),
+                                ],
+                              ),
                               style: TextStyle(
                                 fontFamily: pixel,
-                                fontSize: 40,
+                                fontSize: 32,
                                 height: 1,
                                 color: ink,
                               ),
