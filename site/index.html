@@ -461,8 +461,6 @@ d.dataset.theme="mac";})();
 </section>
 
 <section class="get" id="get" data-tone="light">
-  <div class="giant" id="giant">Скачать</div>
-  <p class="lead">Для Mac и Windows. Без регистрации, без настроек, 90 дней бесплатно.</p>
   <div class="row">
     <a class="lip dark small" data-dl="auto" href="#"><span><span class="t"><i data-auto-label>Скачать</i><i data-auto-label>Скачать</i></span></span></a>
     <h2>Выберите версию</h2>
@@ -693,7 +691,7 @@ function frameLoop(){
 
 /* «СКАЧАТЬ» на всю ширину */
 var giant=$("#giant");
-function fitGiant(){ giant.style.fontSize="100px"; var w=giant.getBoundingClientRect().width; var pad=parseFloat(getComputedStyle(giant.parentNode).paddingLeft)*2; giant.style.fontSize=(100*(giant.parentNode.clientWidth-pad)/w*0.99)+"px"; }
+function fitGiant(){ if(!giant) return; giant.style.fontSize="100px"; var w=giant.getBoundingClientRect().width; var pad=parseFloat(getComputedStyle(giant.parentNode).paddingLeft)*2; giant.style.fontSize=(100*(giant.parentNode.clientWidth-pad)/w*0.99)+"px"; }
 
 /* слайдер */
 var idx=3, n=3, busy=false;
