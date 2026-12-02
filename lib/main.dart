@@ -663,6 +663,7 @@ class _HomePageState extends State<HomePage>
           child: _StatusTile(
             state: VpnState.disconnected,
             word: expired ? 'Пауза' : 'Спит',
+            art: 'assets/baton_lock.webp',
             onTap: null,
           ),
         ),
@@ -689,11 +690,11 @@ class _HomePageState extends State<HomePage>
         const SizedBox(height: 20),
         TextField(
           controller: codeCtrl,
-          textAlign: TextAlign.center,
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
           enableSuggestions: false,
           onSubmitted: _activate,
+          cursorColor: hood,
           style: const TextStyle(
             fontFamily: mono,
             fontSize: 17,
@@ -706,14 +707,35 @@ class _HomePageState extends State<HomePage>
             hintStyle: const TextStyle(color: dim),
             filled: true,
             fillColor: surface,
-            contentPadding: const EdgeInsets.symmetric(vertical: 18),
+            isDense: true,
+            contentPadding: const EdgeInsets.fromLTRB(0, 20, 22, 20),
+            prefixIcon: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFF1E6),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const CustomPaint(
+                  size: Size(20, 20),
+                  painter: _KeyPainter(),
+                ),
+              ),
+            ),
+            prefixIconConstraints: const BoxConstraints(minHeight: 58),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: codeError != null ? bad : line),
+              borderRadius: BorderRadius.circular(29),
+              borderSide: BorderSide(color: codeError != null ? bad : tileLine),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: codeError != null ? bad : ink),
+              borderRadius: BorderRadius.circular(29),
+              borderSide: BorderSide(
+                color: codeError != null ? bad : hood,
+                width: 1.5,
+              ),
             ),
           ),
         ),
@@ -1056,6 +1078,35 @@ class _ArrowPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
+/// Ключ для поля бонусного кода.
+class _KeyPainter extends CustomPainter {
+  const _KeyPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 20;
+    final p = Paint()
+      ..color = hood
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2 * k
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(Offset(6.5 * k, 10 * k), 3.6 * k, p);
+    canvas.drawPath(
+      Path()
+        ..moveTo(10.1 * k, 10 * k)
+        ..lineTo(17 * k, 10 * k)
+        ..moveTo(14.5 * k, 10 * k)
+        ..lineTo(14.5 * k, 13 * k)
+        ..moveTo(17 * k, 10 * k)
+        ..lineTo(17 * k, 12.5 * k),
+      p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
 /// Белая плитка с тонкой рамкой, как на сайте.
 class _Tile extends StatelessWidget {
   final Widget child;
@@ -1114,11 +1165,15 @@ class _StatusTile extends StatefulWidget {
   final String? error;
   final String? word;
   final VoidCallback? onTap;
+
+  /// Другой арт Батона в цвете вместо серого «спящего».
+  final String? art;
   const _StatusTile({
     required this.state,
     this.error,
     this.word,
     required this.onTap,
+    this.art,
   });
 
   @override
@@ -1182,11 +1237,15 @@ class _StatusTileState extends State<_StatusTile>
       curve: Curves.easeInOutCubic,
       builder: (context, w, _) {
         final fg = Color.lerp(ink, Colors.white, w)!;
-        final wordColor = switch (s) {
-          VpnState.error => bad,
-          VpnState.disconnected => dim,
-          VpnState.connecting => ink,
-          VpnState.connected => fg,
+        // Слово статуса с лёгким градиентом сверху вниз.
+        final wordColors = switch (s) {
+          VpnState.error => const [Color(0xFFE0483A), Color(0xFF8E1B12)],
+          VpnState.disconnected => const [Color(0xFFC2BDB7), Color(0xFF6F6A72)],
+          VpnState.connecting => const [Color(0xFF3A2A22), Color(0xFF9A3412)],
+          VpnState.connected => [
+            fg,
+            Color.lerp(fg, const Color(0xFFFFD2A8), w)!,
+          ],
         };
         return Material(
           clipBehavior: Clip.antiAlias,
@@ -1231,20 +1290,27 @@ class _StatusTileState extends State<_StatusTile>
                               child: child,
                             );
                           },
-                          child: Opacity(
-                            opacity: 0.5 + 0.5 * w,
-                            child: ColorFiltered(
-                              colorFilter: ColorFilter.matrix(
-                                _matrix(w, 1.02 - 0.02 * w),
-                              ),
-                              child: Image.asset(
-                                'assets/bunny_hoodie.webp',
-                                width: bunny,
-                                height: bunny,
-                                filterQuality: FilterQuality.medium,
-                              ),
-                            ),
-                          ),
+                          child: widget.art != null
+                              ? Image.asset(
+                                  widget.art!,
+                                  width: bunny,
+                                  height: bunny,
+                                  filterQuality: FilterQuality.medium,
+                                )
+                              : Opacity(
+                                  opacity: 0.5 + 0.5 * w,
+                                  child: ColorFiltered(
+                                    colorFilter: ColorFilter.matrix(
+                                      _matrix(w, 1.02 - 0.02 * w),
+                                    ),
+                                    child: Image.asset(
+                                      'assets/bunny_hoodie.webp',
+                                      width: bunny,
+                                      height: bunny,
+                                      filterQuality: FilterQuality.medium,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                       Padding(
@@ -1265,14 +1331,22 @@ class _StatusTileState extends State<_StatusTile>
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
-                              child: Text(
-                                word.toUpperCase(),
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontFamily: pixel,
-                                  fontSize: 48,
-                                  height: 1,
-                                  color: wordColor,
+                              child: ShaderMask(
+                                blendMode: BlendMode.srcIn,
+                                shaderCallback: (r) => LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: wordColors,
+                                ).createShader(r),
+                                child: Text(
+                                  word.toUpperCase(),
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontFamily: pixel,
+                                    fontSize: 48,
+                                    height: 1,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
