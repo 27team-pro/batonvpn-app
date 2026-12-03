@@ -381,6 +381,7 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 .bub{position:absolute;z-index:3;left:calc(50% + 17vh);top:23vh;background:#fff;border-radius:22px;padding:14px 20px;color:var(--ink);box-shadow:0 14px 40px rgba(30,70,140,.16);max-width:22vw}.bub b{display:block;font-weight:700;font-size:clamp(18px,1.6vw,28px);letter-spacing:-.02em;line-height:1.1}.bub span{display:block;font-size:var(--fs-xs);opacity:.65;margin-top:4px}.bub::after{content:"";position:absolute;left:18px;bottom:-12px;border:12px solid transparent;border-top-color:#fff;border-bottom:0;border-left:0}.stk[style*="right:19vw"]{top:42vh!important;right:10vw!important}
 .stk .lb{position:absolute;left:50%;bottom:-1.6vw;transform:translateX(-50%);white-space:nowrap;background:#fff;color:var(--ink);border-radius:99px;padding:.35em .9em;font-size:var(--fs-xs);box-shadow:0 8px 24px rgba(30,70,140,.14)}
 @media (max-width:760px){.stk .lb{display:none}.bub{left:50%;transform:translateX(-50%);top:calc(var(--bar) + 76px);max-width:none;white-space:nowrap;padding:10px 16px}.bub::after{left:50%;margin-left:-6px}}
+.cta-hero{flex-direction:column;align-items:center}.wm3d{display:block;width:clamp(220px,24vw,420px);height:auto;margin-bottom:-1.2vh;position:relative;z-index:1;filter:drop-shadow(0 1.4vh 1.8vh rgba(40,80,140,.22));pointer-events:none}.cta-hero .glass{position:relative;z-index:2}@media (max-width:760px){.wm3d{width:58vw;margin-bottom:-6px}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
@@ -456,6 +457,7 @@ d.dataset.theme="mac";})();
     <img class="b bm" src="/img/mana/v/i-baton.webp" alt="" fetchpriority="high">
   </div></div>
   <div class="cta-hero">
+    <img class="wm3d" src="/img/wordmark-3d.webp" alt="БатонVPN" width="1200" height="504">
     <div class="glass"><a class="go-a" id="heroCta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span></a><span class="cap">90 дней бесплатно</span></div>
   </div>
 </section>
