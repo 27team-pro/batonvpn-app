@@ -1405,29 +1405,16 @@ class _StatusTileState extends State<_StatusTile>
                             ),
                             child: Container(
                               alignment: Alignment.center,
-                              // Тёплый градиент: сливки сверху, персик снизу.
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color(0xFFFFFBF6),
-                                    Color(0xFFFFE2CA),
-                                    Color(0xFFFFBE95),
-                                  ],
-                                  stops: [0, 0.55, 1],
-                                ),
+                                gradient: _avaBg,
                               ),
                               child: ShaderMask(
                                 blendMode: BlendMode.srcIn,
-                                shaderCallback: (r) => const LinearGradient(
+                                shaderCallback: (r) => LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
-                                  colors: [
-                                    Color(0xFF000000),
-                                    Color(0xFF666666),
-                                  ],
+                                  colors: _avaInk,
                                 ).createShader(r),
                                 child: Image.asset(
                                   'assets/wordmark.png',
@@ -1589,7 +1576,7 @@ class _RouteTileState extends State<_RouteTile>
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Ink(
-        color: _mapStyle == 5 ? surface : bg,
+        color: bg,
         child: InkWell(
           onTap: widget.onTap,
           child: Stack(
@@ -1649,8 +1636,33 @@ class _RouteTileState extends State<_RouteTile>
   }
 }
 
-/// Вид карты маршрута (выбор из вариантов).
-const _mapStyle = int.fromEnvironment('BATON_MAP', defaultValue: 1);
+/// Вид круга с лого (выбор из вариантов).
+const _ava = int.fromEnvironment('BATON_AVA', defaultValue: 1);
+
+/// Фон круга: 1 цвета бренда, 2 закат, 3 слива.
+final Gradient _avaBg = switch (_ava) {
+  2 => const LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFF4C2), Color(0xFFFFC08A), Color(0xFFFF8FB8)],
+  ),
+  3 => const LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF8A3A6E), Color(0xFF4A1C44), Color(0xFF2A0F28)],
+  ),
+  _ => const LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFD8143), Color(0xFFD12A76), Color(0xFF8026E6)],
+  ),
+};
+
+/// Цвет надписи на круге.
+List<Color> get _avaInk => switch (_ava) {
+  2 => const [Color(0xFF1A0E14), Color(0xFF5A2A3A)],
+  _ => const [Color(0xFFFFFFFF), Color(0xFFFFE3CC)],
+};
 
 class _RoutePainter extends CustomPainter {
   final double w; // 0 выключено, 1 включено
@@ -1723,18 +1735,14 @@ class _RoutePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const cols = 39, rows = 28;
     // Квадратные клетки на всю плитку, от края до края; лишнее обрезается.
-    final cell0 =
-        math.max(size.width / cols, size.height / rows) *
-        (_mapStyle == 4 ? 1.45 : 1);
+    final cell0 = math.max(size.width / cols, size.height / rows);
     // По горизонтали маршрут посередине плитки.
     final from = _me, to = _places[country.toUpperCase()] ?? _places['NL']!;
     final midX = (from.$1 + to.$1) / 2 + 0.5;
     final area = Rect.fromLTWH(
       size.width / 2 - midX * cell0,
       // Опущена: сверху место под подписи, низ уходит за край.
-      _mapStyle == 4
-          ? size.height * 0.62 - (math.min(from.$2, to.$2) + 0.5) * cell0
-          : (size.height - cell0 * rows) / 2 + size.height * 0.16,
+      (size.height - cell0 * rows) / 2 + size.height * 0.16,
       cell0 * cols,
       cell0 * rows,
     );
@@ -1752,148 +1760,68 @@ class _RoutePainter extends CustomPainter {
       ..moveTo(me.dx, me.dy)
       ..quadraticBezierTo(ctrl.dx, ctrl.dy, srv.dx, srv.dy);
     final metric = arc.computeMetrics().first;
-    final samples = [
-      for (var i = 0; i <= 48; i++)
-        metric.getTangentForOffset(metric.length * i / 48)!.position,
-    ];
-    final cell = math.min(cw, ch);
-    double near(Offset c) {
-      var d = double.infinity;
-      for (final p in samples) {
-        d = math.min(d, (p - c).distance);
+    // К краям плитки клетки тают и размываются.
+    double edge(Offset c) {
+      double ease(double v) {
+        final x = v.clamp(0.0, 1.0);
+        return x * x * (3 - 2 * x);
       }
-      return d;
+
+      return ease(c.dx / (size.width * 0.2)) *
+          ease((size.width - c.dx) / (size.width * 0.2)) *
+          ease((c.dy - size.height * 0.12) / (size.height * 0.3)) *
+          ease((size.height - c.dy) / (size.height * 0.28));
     }
 
-    void square(Offset c, double side, Color color) => canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: c, width: side, height: side),
-        Radius.circular(side * 0.16),
-      ),
-      Paint()..color = color,
-    );
-
-    // Где сейчас бегущий огонёк на дуге (0…1).
-    final head = t;
-    final headPos = metric.getTangentForOffset(metric.length * head)!.position;
-
+    final cell = math.min(cw, ch);
     for (var y = 0; y < rows; y++) {
       for (var x = 0; x < cols; x++) {
+        if (_eu[y].codeUnitAt(x) != 35) continue;
         final c = at((x, y));
-        // В варианте 2 путь идёт и над морем, без разрывов.
-        final sea = _eu[y].codeUnitAt(x) != 35;
-        if (sea && !(_mapStyle == 2 && near(c) < cell * 0.55)) continue;
-        switch (_mapStyle) {
-          case 2:
-            // Путь из самих пикселей, без линии; по нему бежит яркая клетка.
-            final d = near(c);
-            if (d < cell * 0.55) {
-              final hd = (c - headPos).distance / cell;
-              final glow = (1 - hd / 3).clamp(0.0, 1.0) * w;
-              square(
-                c,
-                cell * 0.78,
-                Color.lerp(
-                  Color.lerp(const Color(0xFFDAD6D0), hood, w)!,
-                  const Color(0xFFFFB37A),
-                  glow,
-                )!,
-              );
-            } else {
-              square(c, cell * 0.62, const Color(0xFFDFDBD5));
-            }
-          case 3:
-            // Точки; рядом с огоньком они теплеют.
-            final hd = (c - headPos).distance / cell;
-            final warm = (1 - hd / 2.5).clamp(0.0, 1.0) * w;
-            canvas.drawCircle(
-              c,
-              cell * (0.2 + 0.08 * warm),
-              Paint()..color = Color.lerp(const Color(0xFFCBC6BF), hood, warm)!,
-            );
-          case 4:
-            // Крупно: страна сервера и ваша подсвечены пятном.
-            final ds = (c - srv).distance / cell, dm = (c - me).distance / cell;
-            var col = const Color(0xFFDDD9D3);
-            if (dm < 2.3) col = const Color(0xFFCCC7C0);
-            if (ds < 2.3) {
-              col = Color.lerp(col, const Color(0xFFFFD2AE), w)!;
-            }
-            square(c, cell * 0.74, col);
-          case 5:
-            // Светлая: под маршрутом мягкая персиковая полоса.
-            final d = near(c) / cell;
-            final band = d < 1.6 ? w : 0.0;
-            square(
-              c,
-              cell * 0.66,
-              Color.lerp(
-                const Color(0xFFEDEAE6),
-                const Color(0xFFFFE0C8),
-                band,
-              )!,
-            );
-          default:
-            square(c, cell * 0.62, const Color(0xFFE0DCD6));
+        final e = edge(c);
+        if (e <= 0.01) continue;
+        final side = cell * 0.62;
+        final paint = Paint()
+          ..color = const Color(0xFFE0DCD6).withValues(alpha: e);
+        if (e < 0.9) {
+          paint.maskFilter = MaskFilter.blur(BlurStyle.normal, (1 - e) * 2.5);
         }
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: c, width: side, height: side),
+            Radius.circular(side * 0.16),
+          ),
+          paint,
+        );
       }
     }
 
+    // Сплошная дуга на белой подложке, как в навигаторе.
     final arcColor = Color.lerp(const Color(0xFFB9B4AE), hood, w)!;
-    if (_mapStyle != 2) {
-      // Сплошная дуга на белой подложке, как в навигаторе.
-      if (_mapStyle != 3) {
-        canvas.drawPath(
-          arc,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = _mapStyle == 4 ? 8 : 7
-            ..strokeCap = StrokeCap.round
-            ..color = surface,
-        );
-      }
-      canvas.drawPath(
-        arc,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = _mapStyle == 3 ? 1.5 : (_mapStyle == 4 ? 4 : 3)
-          ..strokeCap = StrokeCap.round
-          ..color = _mapStyle == 3 ? const Color(0xFFBDB7B0) : arcColor,
-      );
-    }
-    if (_mapStyle == 3 && w > 0) {
-      // Комета: голова и тающий хвост.
-      final len = metric.length * 0.4;
-      final end = metric.length * head;
-      const steps = 24;
-      for (var i = 0; i < steps; i++) {
-        final s0 = end - len * (i + 1) / steps, s1 = end - len * i / steps;
-        if (s1 <= 0) break;
-        canvas.drawPath(
-          metric.extractPath(math.max(0, s0), s1),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3.5 * (1 - i / steps) + 0.5
-            ..strokeCap = StrokeCap.round
-            ..color = hood.withValues(alpha: w * (1 - i / steps)),
-        );
-      }
-      canvas.drawCircle(
-        headPos,
-        9,
-        Paint()..color = hood.withValues(alpha: 0.18 * w),
-      );
-      canvas.drawCircle(headPos, 4, Paint()..color = hood.withValues(alpha: w));
-    }
-    if (_mapStyle == 1 || _mapStyle == 4 || _mapStyle == 5) {
-      // Бегущий огонёк по сплошной дуге.
-      canvas.drawCircle(
-        headPos,
-        5,
-        Paint()..color = surface.withValues(alpha: w),
-      );
-      canvas.drawCircle(headPos, 3, Paint()..color = hood.withValues(alpha: w));
-    }
+    canvas.drawPath(
+      arc,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round
+        ..color = surface,
+    );
+    canvas.drawPath(
+      arc,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..color = arcColor,
+    );
+    // Бегущий огонёк по дуге, когда VPN включён.
+    final headPos = metric.getTangentForOffset(metric.length * t)!.position;
+    canvas.drawCircle(
+      headPos,
+      5,
+      Paint()..color = surface.withValues(alpha: w),
+    );
+    canvas.drawCircle(headPos, 3, Paint()..color = hood.withValues(alpha: w));
 
     void dot(Offset c, Color color) {
       canvas.drawCircle(c, 8.5, Paint()..color = surface);
