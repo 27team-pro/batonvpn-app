@@ -1641,7 +1641,7 @@ class _RouteTileState extends State<_RouteTile>
 
 /// Вид карты (для подбора): 1 чистые пиксели, 2 ночь, 3 персик, 4 крупно,
 /// 5 точки.
-const _mapStyle = int.fromEnvironment('BATON_MAP', defaultValue: 1);
+const _mapStyle = int.fromEnvironment('BATON_MAP', defaultValue: 3);
 
 /// Фон плитки «Маршрут» под вид карты.
 Color _mapBg() => switch (_mapStyle) {
