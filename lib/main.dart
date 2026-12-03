@@ -1243,6 +1243,24 @@ class _StatusTileState extends State<_StatusTile>
                   final bunny = math.min(c.maxHeight * 0.74, c.maxWidth * 0.6);
                   return Stack(
                     children: [
+                      // Тёплый засвет из-под Батона у нижнего края.
+                      Positioned(
+                        left: -bunny * 0.2,
+                        bottom: -bunny * 0.5,
+                        width: bunny * 1.4,
+                        height: bunny,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              colors: [
+                                const Color(0xFFFFE6CC)
+                                    .withValues(alpha: 0.75 * w),
+                                const Color(0xFFFFE6CC).withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                       // Низ Батона мягко растворяется у края плитки.
                       Positioned.fill(
                         child: ShaderMask(
@@ -1253,9 +1271,15 @@ class _StatusTileState extends State<_StatusTile>
                             colors: const [
                               Colors.white,
                               Colors.white,
+                              Color(0x99FFFFFF),
                               Color(0x00FFFFFF),
                             ],
-                            stops: [0, 1 - 40 / r.height, 1],
+                            stops: [
+                              0,
+                              1 - 80 / r.height,
+                              1 - 40 / r.height,
+                              1 - 8 / r.height,
+                            ],
                           ).createShader(r),
                           child: Stack(
                             clipBehavior: Clip.none,
@@ -1373,26 +1397,39 @@ class _StatusTileState extends State<_StatusTile>
                       Positioned(
                         top: 14,
                         right: 16,
-                        // Надпись в кружке, как аватарка: кремовый круг на
-                        // оранжевой плитке, светло-серый на белой.
+                        // Надпись в белом кружке с кольцом, как аватарка,
+                        // буквы чёрным градиентом.
                         child: (widget.mark ?? (Widget c) => c)(
                           Container(
-                            width: 64,
-                            height: 64,
-                            alignment: Alignment.center,
+                            width: 66,
+                            height: 66,
+                            padding: const EdgeInsets.all(4),
+                            // Полупрозрачное кольцо вокруг круга, как у аватарки.
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Color.lerp(bg, const Color(0xFFFDEEDD), w),
+                              color: Colors.white.withValues(alpha: 0.35),
                             ),
-                            child: ColorFiltered(
-                              colorFilter: ColorFilter.mode(
-                                Color.lerp(ink, const Color(0xFFE2560B), w)!,
-                                BlendMode.srcIn,
+                            child: Container(
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white,
                               ),
-                              child: Image.asset(
-                                'assets/wordmark.png',
-                                width: 48,
-                                semanticLabel: 'Батон VPN',
+                              child: ShaderMask(
+                                blendMode: BlendMode.srcIn,
+                                shaderCallback: (r) => const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF000000),
+                                    Color(0xFF666666),
+                                  ],
+                                ).createShader(r),
+                                child: Image.asset(
+                                  'assets/wordmark.png',
+                                  width: 44,
+                                  semanticLabel: 'Батон VPN',
+                                ),
                               ),
                             ),
                           ),
@@ -1559,12 +1596,40 @@ class _RouteTileState extends State<_RouteTile>
                 duration: const Duration(milliseconds: 700),
                 builder: (context, w, _) => AnimatedBuilder(
                   animation: flow,
-                  builder: (context, _) => CustomPaint(
-                    painter: _RoutePainter(
-                      w: w,
-                      t: flow.value,
-                      server: widget.server,
-                      country: widget.country,
+                  // Пиксели растворяются к краям плитки.
+                  builder: (context, _) => ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (r) => const LinearGradient(
+                      colors: [
+                        Color(0x00FFFFFF),
+                        Colors.white,
+                        Colors.white,
+                        Color(0x00FFFFFF),
+                      ],
+                      stops: [0, 0.14, 0.86, 1],
+                    ).createShader(r),
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (r) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0x00FFFFFF),
+                          Colors.white,
+                          Colors.white,
+                          Color(0x00FFFFFF),
+                        ],
+                        stops: [0.08, 0.26, 0.78, 1],
+                      ).createShader(r),
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _RoutePainter(
+                          w: w,
+                          t: flow.value,
+                          server: widget.server,
+                          country: widget.country,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1679,8 +1744,11 @@ class _RoutePainter extends CustomPainter {
     const cols = 39, rows = 28;
     // Квадратные клетки на всю плитку, от края до края; лишнее обрезается.
     final cell0 = math.max(size.width / cols, size.height / rows);
+    // По горизонтали маршрут посередине плитки.
+    final from = _me, to = _places[country.toUpperCase()] ?? _places['NL']!;
+    final midX = (from.$1 + to.$1) / 2 + 0.5;
     final area = Rect.fromLTWH(
-      (size.width - cell0 * cols) / 2,
+      size.width / 2 - midX * cell0,
       // Опущена: сверху место под подписи, низ уходит за край.
       (size.height - cell0 * rows) / 2 + size.height * 0.16,
       cell0 * cols,
@@ -1852,12 +1920,7 @@ class _OnlineTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _FlatTile(
     color: surface,
-    // Тёплый градиент от персика к розовому, в тон Батону и иконке.
-    gradient: const LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFFFFF1E6), Color(0xFFFFD9C7), Color(0xFFFCCFDC)],
-    ),
+    border: true,
     label: on ? 'В сети' : 'Не в сети',
     labelColor: muted,
     child: Text(
@@ -1923,14 +1986,16 @@ class _AccessTile extends StatelessWidget {
 /// строка под ним.
 class _FlatTile extends StatelessWidget {
   final Color color;
-  final Gradient? gradient;
+
+  /// Тонкая рамка, чтобы белая плитка не терялась на белом фоне.
+  final bool border;
   final String label;
   final Color labelColor;
   final String? art;
   final Widget child;
   const _FlatTile({
     required this.color,
-    this.gradient,
+    this.border = false,
     required this.label,
     required this.labelColor,
     this.art,
@@ -1938,44 +2003,81 @@ class _FlatTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(20),
-    child: DecoratedBox(
-      decoration: BoxDecoration(color: color, gradient: gradient),
-      child: Stack(
-        children: [
-          if (art != null)
-            // Воксельные песочные часы в стиле Батона.
-            Positioned(
-              right: 12,
-              top: 10,
-              bottom: 10,
-              child: Image.asset(art!, filterQuality: FilterQuality.medium),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 20 / 14,
-                    fontWeight: FontWeight.w500,
-                    color: labelColor,
+  Widget build(BuildContext context) => Container(
+    foregroundDecoration: border
+        ? BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: line),
+          )
+        : null,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: color),
+        child: Stack(
+          children: [
+            if (art != null)
+              // Мягкий светлый засвет у нижнего края, за часами.
+              const Positioned(
+                right: -40,
+                bottom: -70,
+                width: 190,
+                height: 140,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      colors: [Color(0xE6FFFFFF), Color(0x00FFFFFF)],
+                    ),
                   ),
                 ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: child,
+              ),
+            if (art != null)
+              // Воксельные песочные часы в стиле Батона: стоят ниже края,
+              // низ растворяется в засвете.
+              Positioned(
+                right: 14,
+                top: 14,
+                bottom: -14,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (r) => LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: const [
+                      Colors.white,
+                      Colors.white,
+                      Color(0x00FFFFFF),
+                    ],
+                    stops: [0, 1 - 40 / r.height, 1 - 10 / r.height],
+                  ).createShader(r),
+                  child: Image.asset(art!, filterQuality: FilterQuality.medium),
                 ),
-              ],
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 20 / 14,
+                      fontWeight: FontWeight.w500,
+                      color: labelColor,
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: child,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
