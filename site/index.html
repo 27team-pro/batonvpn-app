@@ -378,12 +378,11 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 .go-a:hover .go-btn{transform:scale(1.04)}
 .go-a:hover .t i:first-child{transform:translateY(-110%)}.go-a:hover .t i+i{transform:none}
 @media (min-width:761px){.baton{height:86vh;width:57vh;top:51%}.glow{top:42%}}
-@media (max-width:760px){.glass{flex-direction:column;gap:6px;padding:8px 8px 10px;border-radius:32px}.glass .cap{display:block;font-size:15px}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
 try{if(sessionStorage.getItem("seenIntro")||/nointro/.test(q)||matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("nointro");sessionStorage.setItem("seenIntro","1")}catch(e){}
-try{if(localStorage.getItem("barClosed"))d.classList.add("nobar")}catch(e){}
+d.classList.add("nobar");
 d.dataset.theme="mac";})();
 </script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://batonvpn.com/#org","name":"БатонVPN","alternateName":["Baton VPN","BatonVPN","Батон VPN"],"url":"https://batonvpn.com/","logo":"https://batonvpn.com/img/apple-touch-icon.png"},{"@type":"WebSite","@id":"https://batonvpn.com/#site","url":"https://batonvpn.com/","name":"БатонVPN","inLanguage":"ru","publisher":{"@id":"https://batonvpn.com/#org"}},{"@type":"SoftwareApplication","@id":"https://batonvpn.com/#app","name":"БатонVPN","alternateName":"Baton VPN","applicationCategory":"SecurityApplication","operatingSystem":"macOS 12+, Windows 10, Windows 11","description":"БатонVPN: простой VPN для Mac и Windows. Одна кнопка, без регистрации и настроек, протокол VLESS Reality, сервер в Нидерландах. 90 дней бесплатно, без карты.","url":"https://batonvpn.com/","image":"https://batonvpn.com/img/og.png","downloadUrl":["https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip","https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe"],"publisher":{"@id":"https://batonvpn.com/#org"},"offers":[{"@type":"Offer","price":"0","priceCurrency":"RUB","description":"90 дней бесплатно, без регистрации и без карты"},{"@type":"Offer","price":"199","priceCurrency":"RUB","description":"Подписка на месяц после пробного периода, до 3 устройств"},{"@type":"Offer","price":"1490","priceCurrency":"RUB","description":"Подписка на год после пробного периода, до 3 устройств"}]},{"@type":"FAQPage","@id":"https://batonvpn.com/#faq","mainEntity":[{"@type":"Question","name":"Как подключиться?","acceptedAnswer":{"@type":"Answer","text":"Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает."}},{"@type":"Question","name":"Нужна ли регистрация?","acceptedAnswer":{"@type":"Answer","text":"Нет. Ни почты, ни телефона, ни карты."}},{"@type":"Question","name":"Это правда бесплатно?","acceptedAnswer":{"@type":"Answer","text":"Да, 90 дней бесплатно. Карта не нужна."}},{"@type":"Question","name":"Что будет через 90 дней?","acceptedAnswer":{"@type":"Answer","text":"Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы."}},{"@type":"Question","name":"Какие данные вы храните?","acceptedAnswer":{"@type":"Answer","text":"Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал."}},{"@type":"Question","name":"На каких устройствах работает?","acceptedAnswer":{"@type":"Answer","text":"На Mac и Windows. Версии для iPhone и Android скоро."}}]}]}</script>
@@ -399,9 +398,8 @@ d.dataset.theme="mac";})();
 </div>
 
 <div class="top" id="top" data-tone="dark">
-  <div class="bar" id="bar"><p>90 дней бесплатно. Без регистрации и без карты</p><button type="button" id="barX" aria-label="Скрыть полосу"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1l12 12M13 1L1 13"/></svg></button></div>
-  <header class="hdr">
-    <a class="logo" href="/" aria-label="БатонVPN, на главную"><img class="ic" src="/img/logo-icon.webp" alt="" width="176" height="176"><span class="wm"><img class="ll" src="/img/wordmark-mana-light.webp" alt="" width="1084" height="197"><img class="ld" src="/img/wordmark-mana.webp" alt="" width="1084" height="197"></span></a>
+    <header class="hdr">
+    <a class="logo" href="/" aria-label="БатонVPN, на главную"><img class="ic" src="/img/logo-icon.webp" alt="" width="176" height="176"></a>
     <nav class="nav" aria-label="Главное меню">
       <a class="pill" href="#about">О нас</a>
       <button class="pill" type="button" data-panel="who" aria-expanded="false" aria-controls="p-who">Для кого <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
@@ -443,19 +441,20 @@ d.dataset.theme="mac";})();
 <main>
 <section class="hero" id="hero" data-tone="hero">
   <div class="stage">
-        <div class="glow" aria-hidden="true"></div>
+        <h1 class="sr">БатонVPN: VPN для Mac и Windows в одну кнопку. 90 дней бесплатно, без регистрации</h1>
+    <div class="glow" aria-hidden="true"></div>
     <div class="scene" data-scene="mac" aria-hidden="true">
       <div class="stk mid" style="left:15vw;top:17vh;width:10.5vw"><img data-sp="0.6" src="/img/mana/v/x-shield.webp" alt=""></div>
       <div class="stk mid" style="left:7vw;top:47vh;width:11vw"><img data-sp="0.7" src="/img/mana/v/d-key.webp" alt=""></div>
       <div class="stk mid" style="right:19vw;top:17vh;width:10vw"><img data-sp="0.35" class="cl" src="/img/mana/v/i-cloudlock.webp" alt=""></div>
-      <div class="stk mid" style="right:8vw;top:40vh;width:12vw"><img data-sp="0.8" src="/img/mana/v/x-plane.webp" alt=""></div>
+      <div class="stk mid" style="right:11.5vw;top:40vh;width:12vw"><img data-sp="0.8" src="/img/mana/v/x-plane.webp" alt=""></div>
     </div>
   </div>
   <div class="baton" id="baton" aria-hidden="true"><div class="in">
     <img class="b bm" src="/img/mana/v/i-baton.webp" alt="" fetchpriority="high">
   </div></div>
   <div class="cta-hero">
-    <div class="glass"><a class="go-a" id="heroCta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span></a><h1 class="cap">VPN для Mac и Windows</h1></div>
+    <div class="glass"><a class="go-a" id="heroCta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span></a><span class="cap">90 дней бесплатно</span></div>
   </div>
 </section>
 
@@ -617,7 +616,7 @@ function scenes(){ var th=R.dataset.theme; $$(".scene").forEach(function(s){s.cl
 scenes(); links();
 
 /* полоса */
-$("#barX").addEventListener("click",function(){R.classList.add("nobar");try{localStorage.setItem("barClosed","1")}catch(e){}});
+
 
 /* выпадающие панели */
 var veil=$("#veil"), openP=null, hideT;
