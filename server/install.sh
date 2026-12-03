@@ -51,7 +51,7 @@ out = subprocess.run([xray, "x25519", "-i", rs["privateKey"]], capture_output=Tr
 pbk = ""
 for line in out.splitlines():
     k, _, v = line.partition(":")
-    if k.strip().lower() in ("public key", "password", "publickey"):
+    if k.strip().lower() in ("public key", "password", "publickey", "password (publickey)"):
         pbk = v.strip()
 try:
     ip = urllib.request.urlopen("https://api.ipify.org", timeout=10).read().decode().strip()
