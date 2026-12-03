@@ -7,7 +7,9 @@ const VPN_ASNS = new Set([20473, 63473]);
 // Бэкенд аккаунтов (batond). Приложение ходит сюда по https через
 // batonvpn.com, а воркер передаёт запрос на сервер. Если в стране
 // заблокирован IP сервера, ключи всё равно выдаются через Cloudflare.
-const BACKEND = "http://95.179.151.68:8080";
+// Cloudflare не даёт воркеру ходить на голый IP (ошибка 1003), поэтому
+// адрес задан именем: sslip.io отвечает на него IP-адресом из имени.
+const BACKEND = "http://95-179-151-68.sslip.io:8080";
 
 async function proxyBackend(request, url) {
   const target = BACKEND + url.pathname + url.search;

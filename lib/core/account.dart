@@ -208,7 +208,15 @@ class AccountApi {
       final res = await req.close().timeout(const Duration(seconds: 15));
       final text = await res.transform(utf8.decoder).join();
       if (res.statusCode != 200) {
-        throw ApiException(res.statusCode, text);
+        // Ответ самого бэкенда всегда JSON с полем error. Всё остальное
+        // (страница Cloudflare, прокси провайдера) — это «адрес не работает»,
+        // тогда пробуем следующий.
+        var fromBackend = false;
+        try {
+          final j = jsonDecode(text);
+          fromBackend = j is Map && j.containsKey('error');
+        } catch (_) {}
+        throw ApiException(fromBackend ? res.statusCode : 0, text);
       }
       final data = jsonDecode(text);
       if (data is! Map<String, dynamic>) throw ApiException(502, 'bad response');
