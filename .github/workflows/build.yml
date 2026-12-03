@@ -30,7 +30,8 @@ jobs:
           # Движок прячем в подпапку core, чтобы рядом с программой был один exe
           New-Item -ItemType Directory -Force "$out/core" | Out-Null
           Copy-Item xray/xray.exe "$out/core/"
-          Copy-Item xray/geoip.dat, xray/geosite.dat "$out/core/" -ErrorAction SilentlyContinue
+          # Без geoip/geosite ядро не стартует: в конфиге правила для российских сайтов
+          Copy-Item xray/geoip.dat, xray/geosite.dat "$out/core/" -ErrorAction Stop
           Compress-Archive -Path "$out/*" -DestinationPath BatonVPN-Windows.zip
       - name: Собрать установщик
         shell: pwsh
@@ -85,7 +86,7 @@ jobs:
           mkdir -p "$APP/Contents/Resources/xray"
           lipo -create arm/xray x64/xray -output "$APP/Contents/Resources/xray/xray"
           chmod +x "$APP/Contents/Resources/xray/xray"
-          cp arm/geoip.dat arm/geosite.dat "$APP/Contents/Resources/xray/" || true
+          cp arm/geoip.dat arm/geosite.dat "$APP/Contents/Resources/xray/"
           codesign --force --deep --sign - "$APP"
           ditto -c -k --keepParent "$APP" BatonVPN-macOS.zip
       - uses: actions/upload-artifact@v4

@@ -5,9 +5,21 @@ import 'vless.dart';
 const socksPort = 10808;
 const httpPort = 10809;
 
-/// Собирает конфиг Xray: локальные SOCKS и HTTP прокси на 127.0.0.1,
-/// весь трафик уходит на сервер, локальные сети идут напрямую.
-String buildXrayConfig(VlessServer s) {
+/// Российские сайты и адреса идут напрямую, мимо VPN: банки, Госуслуги,
+/// маркетплейсы иначе видят зарубежный IP и блокируют вход.
+const directDomains = [
+  'geosite:category-ru',
+  'geosite:category-gov-ru',
+  'domain:ru',
+  'domain:su',
+  'domain:xn--p1ai', // .рф
+];
+const directIps = ['geoip:ru'];
+
+/// Собирает конфиг Xray: локальные SOCKS и HTTP прокси на 127.0.0.1.
+/// Локальные сети и российские сайты идут напрямую, остальное через сервер.
+/// [splitRu] = false отправляет через сервер вообще всё.
+String buildXrayConfig(VlessServer s, {bool splitRu = true}) {
   final p = s.params;
   final stream = <String, dynamic>{
     'network': s.network,
@@ -113,6 +125,10 @@ String buildXrayConfig(VlessServer s) {
           ],
           'outboundTag': 'direct',
         },
+        if (splitRu) ...[
+          {'type': 'field', 'domain': directDomains, 'outboundTag': 'direct'},
+          {'type': 'field', 'ip': directIps, 'outboundTag': 'direct'},
+        ],
       ],
     },
   };
