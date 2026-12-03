@@ -535,30 +535,10 @@ class _HomePageState extends State<HomePage>
           const Positioned.fill(child: _GlassBlobs()),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Шапка: логотип-надпись «Батон VPN» и аватарка-меню.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 4, 4, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Image.asset(
-                              'assets/wordmark.png',
-                              height: 46,
-                              semanticLabel: 'Батон VPN',
-                            ),
-                          ),
-                        ),
-                        _menu(),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
                   Expanded(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 450),
@@ -580,6 +560,16 @@ class _HomePageState extends State<HomePage>
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          // Шапки нет: меню-аватарка лежит в правом верхнем углу главной плитки.
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 26, 28, 0),
+                child: _menu(),
               ),
             ),
           ),
