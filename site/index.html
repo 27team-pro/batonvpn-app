@@ -378,6 +378,9 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 .go-a:hover .go-btn{transform:scale(1.04)}
 .go-a:hover .t i:first-child{transform:translateY(-110%)}.go-a:hover .t i+i{transform:none}
 @media (min-width:761px){.baton{height:86vh;width:57vh;top:51%}.glow{top:42%}}
+.bub{position:absolute;z-index:3;left:calc(50% + 17vh);top:23vh;background:#fff;border-radius:22px;padding:14px 20px;color:var(--ink);box-shadow:0 14px 40px rgba(30,70,140,.16);max-width:22vw}.bub b{display:block;font-weight:700;font-size:clamp(18px,1.6vw,28px);letter-spacing:-.02em;line-height:1.1}.bub span{display:block;font-size:var(--fs-xs);opacity:.65;margin-top:4px}.bub::after{content:"";position:absolute;left:18px;bottom:-12px;border:12px solid transparent;border-top-color:#fff;border-bottom:0;border-left:0}.stk[style*="right:19vw"]{top:18vh!important;right:5vw!important}
+.stk .lb{position:absolute;left:50%;bottom:-1.6vw;transform:translateX(-50%);white-space:nowrap;background:#fff;color:var(--ink);border-radius:99px;padding:.35em .9em;font-size:var(--fs-xs);box-shadow:0 8px 24px rgba(30,70,140,.14)}
+@media (max-width:760px){.stk .lb{display:none}.bub{left:50%;transform:translateX(-50%);top:calc(var(--bar) + 76px);max-width:none;white-space:nowrap;padding:10px 16px}.bub::after{left:50%;margin-left:-6px}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
@@ -442,11 +445,11 @@ d.dataset.theme="mac";})();
 <section class="hero" id="hero" data-tone="hero">
   <div class="stage">
         <h1 class="sr">БатонVPN: VPN для Mac и Windows в одну кнопку. 90 дней бесплатно, без регистрации</h1>
-    <div class="glow" aria-hidden="true"></div>
+    <div class="glow" aria-hidden="true"></div><div class="bub"><b>VPN для Mac и Windows!</b><span>Включается одной кнопкой</span></div>
     <div class="scene" data-scene="mac" aria-hidden="true">
-      <div class="stk mid" style="left:15vw;top:17vh;width:10.5vw"><img data-sp="0.6" src="/img/mana/v/x-shield.webp" alt=""></div>
-      <div class="stk mid" style="left:7vw;top:47vh;width:11vw"><img data-sp="0.7" src="/img/mana/v/d-key.webp" alt=""></div>
-      <div class="stk mid" style="right:19vw;top:17vh;width:10vw"><img data-sp="0.35" class="cl" src="/img/mana/v/i-cloudlock.webp" alt=""></div>
+      <div class="stk mid" style="left:15vw;top:17vh;width:10.5vw"><img data-sp="0.6" src="/img/mana/v/x-shield.webp" alt=""><span class="lb">Шифрование</span></div>
+      <div class="stk mid" style="left:7vw;top:47vh;width:11vw"><img data-sp="0.7" src="/img/mana/v/d-key.webp" alt=""><span class="lb">Без регистрации</span></div>
+      <div class="stk mid" style="right:19vw;top:17vh;width:10vw"><img data-sp="0.35" class="cl" src="/img/mana/v/i-cloudlock.webp" alt=""><span class="lb">Скрытый IP</span></div>
       <div class="stk mid" style="right:11.5vw;top:40vh;width:12vw"><img data-sp="0.8" src="/img/mana/v/x-plane.webp" alt=""></div>
     </div>
   </div>
