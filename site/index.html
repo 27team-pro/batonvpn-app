@@ -394,6 +394,8 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 .glow{display:none}.baton .b{filter:drop-shadow(0 4vh 5vh rgba(20,60,130,.22))}
 .cta-hero::before{display:none}.wmc{display:none}
 @media (max-width:760px){.wm3d{filter:none}.baton .in{-webkit-mask:linear-gradient(#000 76%,transparent 87%);mask:linear-gradient(#000 76%,transparent 87%)}}
+.logo .wm{height:clamp(26px,2.6vw,40px)}
+.top[data-sec="hero"] .logo .ll{opacity:1}.top[data-sec="hero"] .logo .ld{opacity:0}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
@@ -415,7 +417,7 @@ d.dataset.theme="mac";})();
 
 <div class="top" id="top" data-tone="dark">
     <header class="hdr">
-    <a class="logo" href="/" aria-label="БатонVPN, на главную"><img class="ic" src="/img/logo-icon.webp" alt="" width="176" height="176"></a>
+    <a class="logo" href="/" aria-label="БатонVPN, на главную"><span class="wm"><img class="ll" src="/img/logo-wordmark.webp" alt="" width="1000" height="172"><img class="ld" src="/img/logo-wordmark-dark.webp" alt="" width="1000" height="172"></span></a>
     <nav class="nav" aria-label="Главное меню">
       <a class="pill" href="#about">О нас</a>
       <button class="pill" type="button" data-panel="who" aria-expanded="false" aria-controls="p-who">Для кого <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
@@ -662,6 +664,7 @@ function tone(){
   if(top.dataset.forceTone){top.dataset.tone=top.dataset.forceTone;return}
   var y=parseFloat(getComputedStyle(R).getPropertyValue("--bar"))+40, t="light";
   for(var i=0;i<toned.length;i++){ var r=toned[i].getBoundingClientRect(); if(r.top<=y&&r.bottom>y) t=toned[i].dataset.tone; }
+  top.dataset.sec=t;
   if(t==="hero") t="light";
   if(aboutNear) t=aboutTone;
   top.dataset.tone=t;
