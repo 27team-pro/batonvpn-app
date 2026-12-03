@@ -1075,6 +1075,24 @@ class _KeyPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
+/// Белая плашка под подписью поверх карты.
+class _Chip extends StatelessWidget {
+  final Widget child;
+  const _Chip({required this.child});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: surface,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: child,
+    ),
+  );
+}
+
 class _Label extends StatelessWidget {
   final String text;
   final Color color;
@@ -1243,7 +1261,7 @@ class _StatusTileState extends State<_StatusTile>
                             clipBehavior: Clip.none,
                             children: [
                               Positioned(
-                                right: 4,
+                                left: 4,
                                 // Батон стоит на нижнем краю плитки, без зазора.
                                 bottom: -bunny * 0.08,
                                 child: AnimatedBuilder(
@@ -1342,7 +1360,10 @@ class _StatusTileState extends State<_StatusTile>
                                 ),
                               const Spacer(),
                               if (widget.onTap != null)
-                                _BentoSwitch(on: on, busy: busy, w: w),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: _BentoSwitch(on: on, busy: busy, w: w),
+                                ),
                             ],
                           ),
                         ),
@@ -1511,18 +1532,12 @@ class _RouteTileState extends State<_RouteTile>
 
   @override
   Widget build(BuildContext context) {
-    // Тёплый градиент: сливки сверху, персик и розовый снизу.
+    // Ровная светлая плитка, карта пикселями на всю её площадь.
     return Material(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Ink(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF7F0), Color(0xFFFFE6D6), Color(0xFFFFDCE6)],
-          ),
-        ),
+        color: bg,
         child: InkWell(
           onTap: widget.onTap,
           child: Stack(
@@ -1549,16 +1564,19 @@ class _RouteTileState extends State<_RouteTile>
                 right: 18,
                 child: Row(
                   children: [
-                    const _Label('Маршрут'),
+                    // Подписи на белых плашках, чтобы не путались с пикселями.
+                    const _Chip(child: _Label('Маршрут')),
                     const Spacer(),
                     if (widget.ip != null)
-                      Text(
-                        widget.ip!,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 20 / 14,
-                          color: muted,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                      _Chip(
+                        child: Text(
+                          widget.ip!,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 20 / 14,
+                            color: muted,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     if (widget.onTap != null)
@@ -1648,15 +1666,11 @@ class _RoutePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const cols = 39, rows = 28;
-    // Квадратные клетки: вся Европа влезает по высоте под подписью,
-    // нижний ряд слегка уходит за край плитки.
-    final cell0 = math.min(
-      (size.width - 8) / cols,
-      (size.height - 44) / (rows - 1),
-    );
+    // Квадратные клетки на всю плитку, от края до края; лишнее обрезается.
+    final cell0 = math.max(size.width / cols, size.height / rows);
     final area = Rect.fromLTWH(
       (size.width - cell0 * cols) / 2,
-      size.height - cell0 * (rows - 1),
+      (size.height - cell0 * rows) / 2,
       cell0 * cols,
       cell0 * rows,
     );
