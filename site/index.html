@@ -410,6 +410,27 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 .arc .nx>*{opacity:0;transform:translateY(24px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
 .arc.on .nx>*{opacity:1;transform:none}.arc.on .nx h3{transition-delay:.15s}
 @media (max-width:760px){.nx{width:auto;transform:none;padding:0 8px}.nx h3{font-size:12vw}.strk{gap:6px 14px;font-size:15px;margin-bottom:14px}}
+
+/* ===== Типографика по скиллу (Manrope, шкала Tailwind) ===== */
+:root{--fs-body:20px;--fs-h5:24px;--fs-s:18px;--fs-xs:14px;--fs-h2:72px}
+h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
+.heading h2,.ip h2,.slide h3,.card .hd,.free h2,.nx h3{text-transform:none;font-weight:600;letter-spacing:-.035em}
+.heading h2,.ip h2{font-size:72px;line-height:1}
+.heading p{font-size:20px;line-height:28px}
+.ip .label,.dt small,.flabel,.slide .soon{text-transform:none;letter-spacing:0;font-weight:600;font-size:14px;line-height:20px;opacity:.6}
+.ip .note{font-size:18px;line-height:28px;max-width:420px}
+.card .hd{font-size:24px;transform:none;letter-spacing:-.02em}
+.card .bd.ipb b{font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.02em}
+.slide h3{font-size:48px;line-height:1}
+.dt b.fx{font-size:20px;line-height:28px;font-weight:500}
+.dt{padding:24px}
+.free h2{font-size:96px;line-height:1;letter-spacing:-.04em}
+.flead{font-size:18px;line-height:28px;max-width:420px}
+.nx h3{font-size:96px;line-height:1;letter-spacing:-.04em}
+.strk{font-size:20px;line-height:28px}
+.pill{font-size:14px;font-weight:600}
+.fbtns .pill,.pcta{font-size:16px;font-weight:600}
+@media (max-width:760px){.heading h2,.ip h2{font-size:48px}.free h2,.nx h3{font-size:48px}.slide h3{font-size:36px}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
