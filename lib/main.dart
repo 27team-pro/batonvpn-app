@@ -563,16 +563,6 @@ class _HomePageState extends State<HomePage>
               ),
             ),
           ),
-          // Шапки нет: меню-аватарка лежит в правом верхнем углу главной плитки.
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 26, 28, 0),
-                child: _menu(),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -587,14 +577,18 @@ class _HomePageState extends State<HomePage>
         (state == VpnState.disconnected || state == VpnState.error);
     final server = has ? _splitLabel(serverLabels[selected]).$2 : '';
     final on = state == VpnState.connected;
-    final acc = account;
     final days = _daysLeft;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           flex: 3,
-          child: _StatusTile(state: state, error: error, onTap: _toggle),
+          child: _StatusTile(
+            state: state,
+            error: error,
+            onTap: _toggle,
+            mark: _menu,
+          ),
         ),
         const SizedBox(height: 12),
         Expanded(
@@ -623,30 +617,12 @@ class _HomePageState extends State<HomePage>
                 child: _OnlineTile(on: on, time: on ? _timer : '00:00:00'),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: _AccessTile(
-                  value: days == null ? 'Свой ключ' : _daysText(days),
-                  period: days == null
-                      ? null
-                      : acc?.periodText.replaceFirst(RegExp(r' \d{4}$'), ''),
-                  progress: days == null ? null : (days / 90).clamp(0.0, 1.0),
-                ),
-              ),
+              Expanded(child: _AccessTile(days: days)),
             ],
           ),
         ),
       ],
     );
-  }
-
-  static String _daysText(int n) {
-    final m10 = n % 10, m100 = n % 100;
-    final w = m10 == 1 && m100 != 11
-        ? 'день'
-        : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)
-        ? 'дня'
-        : 'дней';
-    return '$n $w';
   }
 
   Widget _codeView() {
@@ -660,6 +636,7 @@ class _HomePageState extends State<HomePage>
             word: expired ? 'Пауза' : 'Спит',
             art: 'assets/baton_lock.webp',
             onTap: null,
+            mark: _menu,
           ),
         ),
         const SizedBox(height: 20),
@@ -800,7 +777,8 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _menu() => PopupMenuButton<String>(
+  /// Меню прячется за надписью BATON VPN на главной плитке.
+  Widget _menu(Widget child) => PopupMenuButton<String>(
     tooltip: 'Меню',
     color: surface,
     elevation: 0,
@@ -830,11 +808,7 @@ class _HomePageState extends State<HomePage>
         const PopupMenuItem(value: 'support', child: Text('Поддержка')),
       const PopupMenuItem(value: 'key', child: Text('Ввести ключ вручную')),
     ],
-    // Аватарка: лицо Батона, кольцо — сколько дней доступа осталось.
-    child: _Avatar(
-      progress: _daysLeft == null ? 1 : (_daysLeft! / 90).clamp(0.0, 1.0),
-      online: state == VpnState.connected,
-    ),
+    child: child,
   );
 }
 
@@ -1192,12 +1166,11 @@ class _Label extends StatelessWidget {
     children: [
       if (lead != null) ...[lead!, const SizedBox(width: 7)],
       Text(
-        text.toUpperCase(),
+        text,
         style: TextStyle(
-          fontFamily: mono,
-          fontSize: 10.5,
-          height: 1.2,
-          letterSpacing: 1.2,
+          fontSize: 14,
+          height: 20 / 14,
+          fontWeight: FontWeight.w500,
           color: color,
         ),
       ),
@@ -1215,12 +1188,16 @@ class _StatusTile extends StatefulWidget {
 
   /// Другой арт Батона в цвете вместо серого «спящего».
   final String? art;
+
+  /// Оборачивает надпись BATON VPN (меню приложения).
+  final Widget Function(Widget child)? mark;
   const _StatusTile({
     required this.state,
     this.error,
     this.word,
     required this.onTap,
     this.art,
+    this.mark,
   });
 
   @override
@@ -1329,7 +1306,8 @@ class _StatusTileState extends State<_StatusTile>
                     children: [
                       Positioned(
                         right: 4,
-                        bottom: 4,
+                        // Батон стоит на нижнем краю плитки, без зазора.
+                        bottom: -bunny * 0.08,
                         child: AnimatedBuilder(
                           animation: Listenable.merge([idle, hop]),
                           builder: (context, child) {
@@ -1422,6 +1400,25 @@ class _StatusTileState extends State<_StatusTile>
                             if (widget.onTap != null)
                               _BentoSwitch(on: on, busy: busy, w: w),
                           ],
+                        ),
+                      ),
+                      // Надпись BATON VPN вместо аватарки: тёмная на белой
+                      // плитке, кремовая на оранжевой. За ней меню приложения.
+                      Positioned(
+                        top: 14,
+                        right: 16,
+                        child: (widget.mark ?? (Widget c) => c)(
+                          ColorFiltered(
+                            colorFilter: ColorFilter.mode(
+                              Color.lerp(ink, const Color(0xFFFDEEDD), w)!,
+                              BlendMode.srcIn,
+                            ),
+                            child: Image.asset(
+                              'assets/wordmark.png',
+                              height: 40,
+                              semanticLabel: 'Батон VPN',
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -1584,7 +1581,7 @@ class _RouteTileState extends State<_RouteTile>
                 painter: _RoutePainter(
                   w: w,
                   t: flow.value,
-                  server: widget.server.toUpperCase(),
+                  server: widget.server,
                   country: widget.country,
                 ),
               ),
@@ -1602,9 +1599,10 @@ class _RouteTileState extends State<_RouteTile>
                   Text(
                     widget.ip!,
                     style: const TextStyle(
-                      fontFamily: mono,
-                      fontSize: 11,
+                      fontSize: 14,
+                      height: 20 / 14,
                       color: muted,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 if (widget.onTap != null)
@@ -1740,9 +1738,8 @@ class _RoutePainter extends CustomPainter {
         text: TextSpan(
           text: text,
           style: TextStyle(
-            fontFamily: mono,
-            fontSize: 10,
-            letterSpacing: 0.8,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
             color: color,
           ),
         ),
@@ -1761,7 +1758,7 @@ class _RoutePainter extends CustomPainter {
       tp.paint(canvas, at - Offset(tp.width / 2, 0));
     }
 
-    label('ВЫ', me + const Offset(0, 12), muted);
+    label('Вы', me + const Offset(0, 12), muted);
     if (server.isNotEmpty) label(server, srv + const Offset(0, 14), ink);
   }
 
@@ -1778,227 +1775,136 @@ class _OnlineTile extends StatelessWidget {
   const _OnlineTile({required this.on, required this.time});
 
   @override
-  Widget build(BuildContext context) {
-    const green = Color(0xFF18A058);
-    final c = on ? green : dim;
-    return _Tile(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: c,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.withValues(alpha: 0.18),
-                      spreadRadius: 4,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'в сети',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: on ? green : muted,
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              time,
-              maxLines: 1,
-              style: TextStyle(
-                fontFamily: _mono,
-                fontSize: 24,
-                height: 1,
-                fontWeight: FontWeight.w500,
-                color: on ? ink : const Color(0xFFB9B4AE),
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => _FlatTile(
+    color: surface,
+    label: on ? 'В сети' : 'Не в сети',
+    labelColor: muted,
+    child: Text(
+      time,
+      maxLines: 1,
+      style: TextStyle(
+        fontSize: 30,
+        height: 36 / 30,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.5,
+        color: on ? ink : const Color(0xFFB9B4AE),
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
-    );
-  }
-}
-
-/// Плитка «Доступ»: до какого числа, сколько дней и полоска остатка из 90.
-class _AccessTile extends StatelessWidget {
-  final String value;
-  final String? period;
-  final double? progress;
-  const _AccessTile({required this.value, this.period, this.progress});
-
-  @override
-  Widget build(BuildContext context) => _Tile(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          period == null ? 'Доступ' : 'Доступ $period',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 13, color: muted),
-        ),
-        const Spacer(),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            maxLines: 1,
-            style: const TextStyle(
-              fontSize: 24,
-              height: 1,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.8,
-              color: ink,
-            ),
-          ),
-        ),
-        if (progress != null) ...[
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: SizedBox(
-              height: 6,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: progress),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeOutCubic,
-                builder: (_, v, _) => LinearProgressIndicator(
-                  value: v,
-                  backgroundColor: ink.withValues(alpha: 0.06),
-                  color: hood,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
     ),
   );
 }
 
-const _mono = mono;
-
-/// Аватарка в шапке: крупно лицо Батона в круге, вокруг кольцо оставшихся
-/// дней доступа, зелёная точка, когда VPN включён.
-class _Avatar extends StatelessWidget {
-  final double progress;
-  final bool online;
-  const _Avatar({required this.progress, required this.online});
+/// Плитка «Доступ»: персиковая, сколько дней осталось и Батон в углу.
+class _AccessTile extends StatelessWidget {
+  final int? days;
+  const _AccessTile({required this.days});
 
   @override
   Widget build(BuildContext context) {
-    const size = 56.0, inner = 44.0, big = inner * 2.05;
-    // Центр лица на картинке Батона (доли ширины и высоты).
-    const fx = 0.53, fy = 0.58;
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: progress),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOutCubic,
-              builder: (context, p, _) => CustomPaint(painter: _RingPainter(p)),
-            ),
-          ),
-          Center(
-            child: Container(
-              width: inner,
-              height: inner,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFFFF1E6), Color(0xFFFFD9BC)],
-                ),
-              ),
-              child: ClipOval(
-                child: Stack(
-                  children: [
-                    Positioned(
-                      left: inner / 2 - fx * big,
-                      top: inner / 2 - fy * big,
-                      width: big,
-                      height: big,
-                      child: Image.asset(
-                        'assets/bunny_hoodie.webp',
-                        filterQuality: FilterQuality.medium,
-                      ),
+    const brown = Color(0xFF9A3412);
+    final d = days;
+    return _FlatTile(
+      color: const Color(0xFFFFE7D4),
+      label: 'Доступ',
+      labelColor: brown,
+      art: 'assets/bunny_hoodie.webp',
+      child: Text.rich(
+        d == null
+            ? const TextSpan(text: 'Свой ключ')
+            : TextSpan(
+                text: '$d ',
+                children: [
+                  TextSpan(
+                    text: _daysWord(d),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0,
+                      color: brown,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ),
-          ),
-          Positioned(
-            right: 2,
-            bottom: 2,
-            child: AnimatedScale(
-              scale: online ? 1 : 0,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutBack,
-              child: Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF18A058),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: bg, width: 2.5),
-                ),
-              ),
-            ),
-          ),
-        ],
+        maxLines: 1,
+        style: const TextStyle(
+          fontSize: 30,
+          height: 36 / 30,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.8,
+          color: ink,
+        ),
       ),
     );
   }
 }
 
-class _RingPainter extends CustomPainter {
-  final double p;
-  _RingPainter(this.p);
+/// Нижние плитки: ровная заливка без обводки и стекла, подпись, число и
+/// строка под ним.
+class _FlatTile extends StatelessWidget {
+  final Color color;
+  final String label;
+  final Color labelColor;
+  final String? art;
+  final Widget child;
+  const _FlatTile({
+    required this.color,
+    required this.label,
+    required this.labelColor,
+    this.art,
+    required this.child,
+  });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(1.5, 1.5, size.width - 3, size.height - 3);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, 0, 2 * math.pi, false, paint..color = line);
-    if (p > 0) {
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        2 * math.pi * p,
-        false,
-        paint..color = hood,
-      );
-    }
-  }
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: ColoredBox(
+      color: color,
+      child: Stack(
+        children: [
+          if (art != null)
+            Positioned(
+              right: -14,
+              bottom: -22,
+              child: Image.asset(
+                art!,
+                height: 96,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 20 / 14,
+                    fontWeight: FontWeight.w500,
+                    color: labelColor,
+                  ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: child,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
-  @override
-  bool shouldRepaint(_RingPainter o) => o.p != p;
+String _daysWord(int n) {
+  final m10 = n % 10, m100 = n % 100;
+  return m10 == 1 && m100 != 11
+      ? 'день'
+      : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)
+      ? 'дня'
+      : 'дней';
 }
