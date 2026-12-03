@@ -1888,7 +1888,7 @@ class _AccessTile extends StatelessWidget {
       color: const Color(0xFFFFE7D4),
       label: 'Доступ',
       labelColor: brown,
-      art: 'assets/baton_peek.webp',
+      art: 'assets/hourglass.webp',
       child: Text.rich(
         d == null
             ? const TextSpan(text: 'Свой ключ')
@@ -1945,15 +1945,12 @@ class _FlatTile extends StatelessWidget {
       child: Stack(
         children: [
           if (art != null)
-            // Батон выглядывает из-за нижнего края плитки.
+            // Воксельные песочные часы в стиле Батона.
             Positioned(
-              right: 4,
-              bottom: -2,
-              child: Image.asset(
-                art!,
-                height: 78,
-                filterQuality: FilterQuality.medium,
-              ),
+              right: 12,
+              top: 10,
+              bottom: 10,
+              child: Image.asset(art!, filterQuality: FilterQuality.medium),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
