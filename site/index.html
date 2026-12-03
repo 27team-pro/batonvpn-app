@@ -368,11 +368,40 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
   .intro{display:none}
 }
+
+.logo{display:flex;align-items:center;gap:clamp(8px,.8vw,12px);height:var(--ui)}
+.logo .ic{height:100%;width:auto;flex:none}
+.logo .wm{position:relative;height:clamp(24px,2.3vw,36px)}
+.logo .wm img{height:100%;width:auto;transition:opacity .3s}
+.logo .wm .ld{position:absolute;left:0;top:0;opacity:0}
+.glass .cap{font-weight:500;letter-spacing:-.01em}
+.go-a:hover .go-btn{transform:scale(1.04)}
+.go-a:hover .t i:first-child{transform:translateY(-110%)}.go-a:hover .t i+i{transform:none}
+@media (min-width:761px){.baton{height:86vh;width:57vh;top:51%}.glow{top:42%}}
+.bub{position:absolute;z-index:3;left:calc(50% + 17vh);top:23vh;background:#fff;border-radius:22px;padding:14px 20px;color:var(--ink);box-shadow:0 14px 40px rgba(30,70,140,.16);max-width:22vw}.bub b{display:block;font-weight:700;font-size:clamp(18px,1.6vw,28px);letter-spacing:-.02em;line-height:1.1}.bub span{display:block;font-size:var(--fs-xs);opacity:.65;margin-top:4px}.bub::after{content:"";position:absolute;left:18px;bottom:-12px;border:12px solid transparent;border-top-color:#fff;border-bottom:0;border-left:0}.stk[style*="right:19vw"]{top:42vh!important;right:10vw!important}
+.stk .lb{position:absolute;left:50%;bottom:-1.6vw;transform:translateX(-50%);white-space:nowrap;background:#fff;color:var(--ink);border-radius:99px;padding:.35em .9em;font-size:var(--fs-xs);box-shadow:0 8px 24px rgba(30,70,140,.14)}
+@media (max-width:760px){.stk .lb{display:none}.bub{left:50%;transform:translateX(-50%);top:calc(var(--bar) + 76px);max-width:none;white-space:nowrap;padding:10px 16px}.bub::after{left:50%;margin-left:-6px}}
+.cta-hero{flex-direction:column;align-items:center;pointer-events:none}
+.wmw{position:relative;width:clamp(260px,40vw,820px);margin-bottom:-.5vh}
+.wmw::before{content:"";position:absolute;left:8%;right:8%;top:-6%;height:42%;border-radius:50%;background:rgba(40,30,60,.38);filter:blur(2.4vw);z-index:0}
+.wm3d{position:relative;z-index:1;display:block;width:100%;height:auto;filter:drop-shadow(0 .5vw .6vw rgba(120,50,10,.25)) drop-shadow(0 2.4vw 3vw rgba(30,60,130,.3))}
+.wmc{position:absolute;z-index:2;pointer-events:none;filter:blur(6px) saturate(.1) brightness(1.2);opacity:.95}
+.wmc.l{left:-16%;bottom:-3%;width:24%}.wmc.r{right:-17%;bottom:-5%;width:27%;transform:scaleX(-1)}
+@media (max-width:760px){.wmw{width:72vw;margin-bottom:0}.wmc{filter:blur(4px) saturate(.1) brightness(1.2)}}
+@media (min-width:761px){.baton{height:72vh;width:47.4vh;top:48%}.wmw{width:44vw}.wmw::before{display:none}.bub{top:21vh;left:calc(50% + 13vh)}.baton .in{-webkit-mask:linear-gradient(#000 68%,transparent 80%);mask:linear-gradient(#000 68%,transparent 80%)}.wm3d{filter:none}
+.hdr::before{left:12px;right:12px;top:12px;border-radius:16px 16px 0 0;height:calc(100% - 12px)}.hero{background:#fff;display:flow-root}.hero .stage{top:12px;height:calc(100vh - 24px);margin:12px;border-radius:16px}
+.cta-hero{bottom:calc(12px + clamp(10px,2.5vh,30px))}.cta-hero::before,.cta-hero::after{left:12px;right:12px;bottom:calc(-1 * clamp(10px,2.5vh,30px));border-radius:16px}.cta-hero::after{height:calc(100vh - 24px)}}
+.glow{display:none}.baton .b{filter:drop-shadow(0 4vh 5vh rgba(20,60,130,.22))}
+.cta-hero::before{display:none}.wmc{display:none}
+@media (max-width:760px){.wm3d{filter:none}.baton .in{-webkit-mask:linear-gradient(#000 76%,transparent 87%);mask:linear-gradient(#000 76%,transparent 87%)}}
+.logo .wm{height:clamp(26px,2.6vw,40px)}
+.top[data-sec="hero"] .logo .ll{opacity:1}.top[data-sec="hero"] .logo .ld{opacity:0}
+.hcta{background:var(--ink);color:#fff;text-decoration:none;white-space:nowrap}.hcta:hover{transform:scale(1.03)}@media (max-width:760px){.hdr .hcta{display:inline-flex;font-size:15px;padding:0 18px}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
 try{if(sessionStorage.getItem("seenIntro")||/nointro/.test(q)||matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("nointro");sessionStorage.setItem("seenIntro","1")}catch(e){}
-try{if(localStorage.getItem("barClosed"))d.classList.add("nobar")}catch(e){}
+d.classList.add("nobar");
 d.dataset.theme="mac";})();
 </script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://batonvpn.com/#org","name":"БатонVPN","alternateName":["Baton VPN","BatonVPN","Батон VPN"],"url":"https://batonvpn.com/","logo":"https://batonvpn.com/img/apple-touch-icon.png"},{"@type":"WebSite","@id":"https://batonvpn.com/#site","url":"https://batonvpn.com/","name":"БатонVPN","inLanguage":"ru","publisher":{"@id":"https://batonvpn.com/#org"}},{"@type":"SoftwareApplication","@id":"https://batonvpn.com/#app","name":"БатонVPN","alternateName":"Baton VPN","applicationCategory":"SecurityApplication","operatingSystem":"macOS 12+, Windows 10, Windows 11","description":"БатонVPN: простой VPN для Mac и Windows. Одна кнопка, без регистрации и настроек, протокол VLESS Reality, сервер в Нидерландах. 90 дней бесплатно, без карты.","url":"https://batonvpn.com/","image":"https://batonvpn.com/img/og.png","downloadUrl":["https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip","https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe"],"publisher":{"@id":"https://batonvpn.com/#org"},"offers":[{"@type":"Offer","price":"0","priceCurrency":"RUB","description":"90 дней бесплатно, без регистрации и без карты"},{"@type":"Offer","price":"199","priceCurrency":"RUB","description":"Подписка на месяц после пробного периода, до 3 устройств"},{"@type":"Offer","price":"1490","priceCurrency":"RUB","description":"Подписка на год после пробного периода, до 3 устройств"}]},{"@type":"FAQPage","@id":"https://batonvpn.com/#faq","mainEntity":[{"@type":"Question","name":"Как подключиться?","acceptedAnswer":{"@type":"Answer","text":"Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает."}},{"@type":"Question","name":"Нужна ли регистрация?","acceptedAnswer":{"@type":"Answer","text":"Нет. Ни почты, ни телефона, ни карты."}},{"@type":"Question","name":"Это правда бесплатно?","acceptedAnswer":{"@type":"Answer","text":"Да, 90 дней бесплатно. Карта не нужна."}},{"@type":"Question","name":"Что будет через 90 дней?","acceptedAnswer":{"@type":"Answer","text":"Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы."}},{"@type":"Question","name":"Какие данные вы храните?","acceptedAnswer":{"@type":"Answer","text":"Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал."}},{"@type":"Question","name":"На каких устройствах работает?","acceptedAnswer":{"@type":"Answer","text":"На Mac и Windows. Версии для iPhone и Android скоро."}}]}]}</script>
@@ -388,18 +417,15 @@ d.dataset.theme="mac";})();
 </div>
 
 <div class="top" id="top" data-tone="dark">
-  <div class="bar" id="bar"><p>90 дней бесплатно. Без регистрации и без карты</p><button type="button" id="barX" aria-label="Скрыть полосу"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1l12 12M13 1L1 13"/></svg></button></div>
-  <header class="hdr">
-    <a class="logo" href="/" aria-label="БатонVPN, на главную"><img class="ll" src="/img/wordmark-mana-light.webp" alt="" width="1084" height="197"><img class="ld" src="/img/wordmark-mana.webp" alt="" width="1084" height="197"></a>
+    <header class="hdr">
     <nav class="nav" aria-label="Главное меню">
       <a class="pill" href="#about">О нас</a>
       <button class="pill" type="button" data-panel="who" aria-expanded="false" aria-controls="p-who">Для кого <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
       <button class="pill" type="button" data-panel="faq" aria-expanded="false" aria-controls="p-faq">Вопросы <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
       <button class="pill" type="button" data-panel="dl" aria-expanded="false" aria-controls="p-dl">Скачать <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
-      <a class="rnd" data-dl="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip" aria-label="Скачать для Mac"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.4-.9-2.4-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg></a>
-      <a class="rnd" data-dl="win" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe" aria-label="Скачать для Windows"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.4-1v7.1H3V5.5zm0 13l7.4 1v-7H3v6zm8.2 1.1L21 21v-8.4h-9.8v7zm0-15.2v7.2H21V3l-9.8 1.4z"/></svg></a>
       <button class="rnd burger" type="button" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h16M4 16h16"/></svg></button>
     </nav>
+    <a class="pill hcta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Попробовать бесплатно</a>
   </header>
   <div class="panel" id="p-who" data-for="who">
     <div class="tiles">
@@ -434,20 +460,19 @@ d.dataset.theme="mac";})();
 <main>
 <section class="hero" id="hero" data-tone="hero">
   <div class="stage">
-    <h1 class="sr">БатонVPN: VPN для Mac и Windows в одну кнопку. 90 дней бесплатно, без регистрации</h1>
-    <div class="glow" aria-hidden="true"></div>
+        <h1 class="sr">БатонVPN: VPN для Mac и Windows в одну кнопку. 90 дней бесплатно, без регистрации</h1>
+    <div class="glow" aria-hidden="true"></div><div class="bub"><b>VPN для Mac и Windows!</b><span>Включается одной кнопкой</span></div>
     <div class="scene" data-scene="mac" aria-hidden="true">
-      <div class="stk mid sh" style="left:15vw;top:16vh;width:14vw"><img data-sp="0.6" src="/img/mana/v/i-shield.webp" alt=""></div>
-      <div class="stk mid" style="left:7vw;top:47vh;width:11vw"><img data-sp="0.7" src="/img/mana/v/d-key.webp" alt=""></div>
-      <div class="stk mid" style="right:19vw;top:17vh;width:10vw"><img data-sp="0.35" class="cl" src="/img/mana/v/i-cloudlock.webp" alt=""></div>
-      <div class="stk mid" style="right:9vw;top:39vh;width:11vw"><img data-sp="0.8" src="/img/mana/v/i-plane.webp" alt=""></div>
+      <div class="stk mid" style="left:16vw;top:19vh;width:8.5vw"><img data-sp="0.6" src="/img/mana/v/x-shield.webp" alt=""><span class="lb">Шифрование</span></div>
+      <div class="stk mid" style="left:14vw;top:51vh;width:7vw"><img data-sp="0.7" src="/img/mana/v/d-key.webp" alt=""><span class="lb">Без регистрации</span></div>
+      <div class="stk mid" style="right:19vw;top:17vh;width:10vw"><img data-sp="0.35" class="cl" src="/img/mana/v/i-cloudlock.webp" alt=""><span class="lb">Скрытый IP</span></div>
     </div>
   </div>
   <div class="baton" id="baton" aria-hidden="true"><div class="in">
     <img class="b bm" src="/img/mana/v/i-baton.webp" alt="" fetchpriority="high">
   </div></div>
   <div class="cta-hero">
-    <a class="glass" id="heroCta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span><span class="cap">90 дней бесплатно</span></a>
+    <div class="wmw"><img class="wm3d" src="/img/wordmark-flat.webp" alt="БатонVPN" width="1200" height="516"><img class="wmc l" src="/img/mana/v/cloud.webp" alt=""><img class="wmc r" src="/img/mana/v/cloud.webp" alt=""></div>
   </div>
 </section>
 
@@ -609,7 +634,7 @@ function scenes(){ var th=R.dataset.theme; $$(".scene").forEach(function(s){s.cl
 scenes(); links();
 
 /* полоса */
-$("#barX").addEventListener("click",function(){R.classList.add("nobar");try{localStorage.setItem("barClosed","1")}catch(e){}});
+
 
 /* выпадающие панели */
 var veil=$("#veil"), openP=null, hideT;
@@ -640,6 +665,7 @@ function tone(){
   if(top.dataset.forceTone){top.dataset.tone=top.dataset.forceTone;return}
   var y=parseFloat(getComputedStyle(R).getPropertyValue("--bar"))+40, t="light";
   for(var i=0;i<toned.length;i++){ var r=toned[i].getBoundingClientRect(); if(r.top<=y&&r.bottom>y) t=toned[i].dataset.tone; }
+  top.dataset.sec=t;
   if(t==="hero") t="light";
   if(aboutNear) t=aboutTone;
   top.dataset.tone=t;
