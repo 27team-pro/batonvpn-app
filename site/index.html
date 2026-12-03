@@ -401,6 +401,15 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
   .fill{height:92vw}
   .fill .bj{right:18%;top:8%;width:50%}
 }
+
+/* ===== Ничего лишнего ===== */
+.nx{width:100vw;text-align:center;transform:translateY(4vh)}
+.nx h3{font-size:clamp(44px,7.4vw,136px);line-height:.95;font-weight:700;letter-spacing:-.02em}
+.strk{display:flex;flex-wrap:wrap;gap:.4em 2.4vw;justify-content:center;font-size:clamp(16px,1.7vw,30px);margin-bottom:1.8vw}
+.strk s{opacity:.4;text-decoration-thickness:2px}
+.arc .nx>*{opacity:0;transform:translateY(24px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.arc.on .nx>*{opacity:1;transform:none}.arc.on .nx h3{transition-delay:.15s}
+@media (max-width:760px){.nx{width:auto;transform:none;padding:0 8px}.nx h3{font-size:12vw}.strk{gap:6px 14px;font-size:15px;margin-bottom:14px}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
@@ -498,7 +507,7 @@ d.dataset.theme="mac";})();
         <div class="bd ipb"><b class="st" data-ip="status">…</b><img src="/img/mana/v/padlock.webp" alt="" loading="lazy"></div>
       </div></div>
       <div class="spoke" style="transform:rotate(130deg)"><div class="item arc" id="arc">
-        <svg viewBox="0 0 1000 330" role="img" aria-label="Ничего лишнего"><path id="arcp" d="M30 310 A1038 1038 0 0 1 970 310" fill="none"/><text><textPath href="#arcp" startOffset="50%" text-anchor="middle" id="arct">НИЧЕГО ЛИШНЕГО</textPath></text></svg>
+        <div class="nx"><p class="strk" aria-label="Без регистрации, паролей, настроек и рекламы"><s>регистрация</s><s>пароли</s><s>настройки</s><s>реклама</s></p><h3>Ничего лишнего</h3></div>
       </div></div>
     </div>
     <div class="peek" id="peek"><img src="/img/mana/baton/pose-peek.webp" alt="" loading="lazy"><a class="pill pcta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Попробовать бесплатно</a></div>
