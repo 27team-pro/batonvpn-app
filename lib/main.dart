@@ -1373,16 +1373,27 @@ class _StatusTileState extends State<_StatusTile>
                       Positioned(
                         top: 14,
                         right: 16,
+                        // Надпись в кружке, как аватарка: кремовый круг на
+                        // оранжевой плитке, светло-серый на белой.
                         child: (widget.mark ?? (Widget c) => c)(
-                          ColorFiltered(
-                            colorFilter: ColorFilter.mode(
-                              Color.lerp(ink, const Color(0xFFFDEEDD), w)!,
-                              BlendMode.srcIn,
+                          Container(
+                            width: 64,
+                            height: 64,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Color.lerp(bg, const Color(0xFFFDEEDD), w),
                             ),
-                            child: Image.asset(
-                              'assets/wordmark.png',
-                              height: 40,
-                              semanticLabel: 'Батон VPN',
+                            child: ColorFiltered(
+                              colorFilter: ColorFilter.mode(
+                                Color.lerp(ink, const Color(0xFFE2560B), w)!,
+                                BlendMode.srcIn,
+                              ),
+                              child: Image.asset(
+                                'assets/wordmark.png',
+                                width: 48,
+                                semanticLabel: 'Батон VPN',
+                              ),
                             ),
                           ),
                         ),
@@ -1670,7 +1681,8 @@ class _RoutePainter extends CustomPainter {
     final cell0 = math.max(size.width / cols, size.height / rows);
     final area = Rect.fromLTWH(
       (size.width - cell0 * cols) / 2,
-      (size.height - cell0 * rows) / 2,
+      // Опущена: сверху место под подписи, низ уходит за край.
+      (size.height - cell0 * rows) / 2 + size.height * 0.16,
       cell0 * cols,
       cell0 * rows,
     );
