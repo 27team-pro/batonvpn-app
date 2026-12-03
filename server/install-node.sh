@@ -26,7 +26,7 @@ FP="${FP:-firefox}"
 XHTTP_PORT="${XHTTP_PORT:-8443}"
 XHTTP_PATH="${XHTTP_PATH:-/$(head -c 6 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
 XRAY_CONFIG=/usr/local/etc/xray/config.json
-REPO_RAW="https://raw.githubusercontent.com/27team-pro/batonvpn-app/main/server"
+REPO_RAW="${REPO_RAW:-https://raw.githubusercontent.com/27team-pro/batonvpn-app/main/server}"
 
 apt-get update -qq && apt-get install -y -qq curl python3 unzip >/dev/null
 
