@@ -33,4 +33,16 @@ void main() {
     expect(out['streamSettings']['realitySettings']['serverName'], 'www.example.com');
     expect(cfg['inbounds'][1]['port'], httpPort);
   });
+
+  test('российские сайты идут напрямую, остальное через сервер', () {
+    final cfg = jsonDecode(buildXrayConfig(VlessServer.tryParse(link)!));
+    final rules = cfg['routing']['rules'] as List;
+    final direct = rules.where((r) => r['outboundTag'] == 'direct').toList();
+    expect(direct.any((r) => (r['domain'] as List?)?.contains('geosite:category-ru') ?? false), isTrue);
+    expect(direct.any((r) => (r['ip'] as List?)?.contains('geoip:ru') ?? false), isTrue);
+    expect(cfg['outbounds'][0]['tag'], 'proxy');
+
+    final all = jsonDecode(buildXrayConfig(VlessServer.tryParse(link)!, splitRu: false));
+    expect((all['routing']['rules'] as List).length, 1);
+  });
 }

@@ -126,16 +126,26 @@ def load_servers():
 
 
 def vless_link(server: dict, user_uuid: str) -> str:
+    """Ключ для одного варианта подключения из servers.json.
+
+    type: "tcp" (по умолчанию, Reality + Vision) или "xhttp" (Reality поверх
+    XHTTP, запасной вариант на случай, если провайдер режет голый TCP).
+    """
+    net = server.get("type", "tcp")
     params = {
         "encryption": "none",
-        "flow": server.get("flow", "xtls-rprx-vision"),
         "security": "reality",
         "sni": server["sni"],
         "fp": server.get("fp", "chrome"),
         "pbk": server["pbk"],
         "sid": server.get("sid", ""),
-        "type": "tcp",
+        "type": net,
     }
+    if net == "tcp":
+        params["flow"] = server.get("flow", "xtls-rprx-vision")
+    elif net == "xhttp":
+        params["path"] = server.get("path", "/")
+        params["mode"] = server.get("mode", "auto")
     name = server.get("name", server["host"])
     return (
         f"vless://{user_uuid}@{server['host']}:{server.get('port', 443)}?"
@@ -342,31 +352,49 @@ def fetch_users():
         return json.load(r)["users"]
 
 
-def apply_users(users) -> bool:
-    with open(XRAY_CONFIG, encoding="utf-8") as f:
-        cfg = json.load(f)
-    inbound = None
+def _managed_inbounds(cfg: dict) -> list:
+    """Все vless-инбаунды узла (TCP и XHTTP), либо один по тегу из env."""
+    out = []
     for ib in cfg.get("inbounds", []):
         if ib.get("protocol") != "vless":
             continue
-        if not XRAY_INBOUND_TAG or ib.get("tag") == XRAY_INBOUND_TAG:
-            inbound = ib
-            break
-    if inbound is None:
+        if XRAY_INBOUND_TAG and ib.get("tag") != XRAY_INBOUND_TAG:
+            continue
+        out.append(ib)
+    return out
+
+
+def apply_users(users) -> bool:
+    with open(XRAY_CONFIG, encoding="utf-8") as f:
+        cfg = json.load(f)
+    inbounds = _managed_inbounds(cfg)
+    if not inbounds:
         raise RuntimeError("vless inbound not found in " + XRAY_CONFIG)
-    clients = inbound.setdefault("settings", {}).setdefault("clients", [])
-    keep = [c for c in clients if not str(c.get("email", "")).startswith(MANAGED_PREFIX)]
-    flow = next((c.get("flow") for c in keep if c.get("flow")), "xtls-rprx-vision")
-    managed = [
-        {"id": u["uuid"], "email": f"{MANAGED_PREFIX}{u['id']}", "flow": flow}
-        for u in sorted(users, key=lambda u: u["id"])
-    ]
-    old = sorted((c["id"] for c in clients if str(c.get("email", "")).startswith(MANAGED_PREFIX)))
-    new = sorted(c["id"] for c in managed)
-    if old == new:
+    changed = False
+    old_n = new_n = 0
+    for inbound in inbounds:
+        clients = inbound.setdefault("settings", {}).setdefault("clients", [])
+        keep = [c for c in clients if not str(c.get("email", "")).startswith(MANAGED_PREFIX)]
+        net = inbound.get("streamSettings", {}).get("network", "tcp")
+        # Vision работает только на голом TCP; для XHTTP flow пустой
+        flow = ""
+        if net in ("tcp", "raw"):
+            flow = next((c.get("flow") for c in keep if c.get("flow")), "xtls-rprx-vision")
+        managed = []
+        for u in sorted(users, key=lambda u: u["id"]):
+            c = {"id": u["uuid"], "email": f"{MANAGED_PREFIX}{u['id']}"}
+            if flow:
+                c["flow"] = flow
+            managed.append(c)
+        old = sorted(c["id"] for c in clients if str(c.get("email", "")).startswith(MANAGED_PREFIX))
+        new = sorted(c["id"] for c in managed)
+        old_n, new_n = len(old), len(new)
+        if old != new:
+            inbound["settings"]["clients"] = keep + managed
+            changed = True
+    if not changed:
         return False
-    inbound["settings"]["clients"] = keep + managed
-    tmp = XRAY_CONFIG + ".tmp"
+    tmp = XRAY_CONFIG + ".tmp.json"  # xray определяет формат по расширению
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
     # проверяем конфиг до замены
@@ -380,7 +408,7 @@ def apply_users(users) -> bool:
         subprocess.run(["systemctl", "restart", ENV("BATON_XRAY_SERVICE", "xray")], check=False)
     except FileNotFoundError:
         log("systemctl not found, restart xray manually")
-    log(f"xray updated: {len(old)} -> {len(new)} users")
+    log(f"xray updated: {old_n} -> {new_n} users, {len(inbounds)} inbound(s)")
     return True
 
 
