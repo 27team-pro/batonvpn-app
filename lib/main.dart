@@ -1271,15 +1271,9 @@ class _StatusTileState extends State<_StatusTile>
                             colors: const [
                               Colors.white,
                               Colors.white,
-                              Color(0x99FFFFFF),
                               Color(0x00FFFFFF),
                             ],
-                            stops: [
-                              0,
-                              1 - 80 / r.height,
-                              1 - 40 / r.height,
-                              1 - 8 / r.height,
-                            ],
+                            stops: [0, 1 - 26 / r.height, 1 - 2 / r.height],
                           ).createShader(r),
                           child: Stack(
                             clipBehavior: Clip.none,
@@ -1585,7 +1579,7 @@ class _RouteTileState extends State<_RouteTile>
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Ink(
-        color: bg,
+        color: _mapBg(),
         child: InkWell(
           onTap: widget.onTap,
           child: Stack(
@@ -1596,40 +1590,13 @@ class _RouteTileState extends State<_RouteTile>
                 duration: const Duration(milliseconds: 700),
                 builder: (context, w, _) => AnimatedBuilder(
                   animation: flow,
-                  // Пиксели растворяются к краям плитки.
-                  builder: (context, _) => ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (r) => const LinearGradient(
-                      colors: [
-                        Color(0x00FFFFFF),
-                        Colors.white,
-                        Colors.white,
-                        Color(0x00FFFFFF),
-                      ],
-                      stops: [0, 0.14, 0.86, 1],
-                    ).createShader(r),
-                    child: ShaderMask(
-                      blendMode: BlendMode.dstIn,
-                      shaderCallback: (r) => const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0x00FFFFFF),
-                          Colors.white,
-                          Colors.white,
-                          Color(0x00FFFFFF),
-                        ],
-                        stops: [0.08, 0.26, 0.78, 1],
-                      ).createShader(r),
-                      child: CustomPaint(
-                        size: Size.infinite,
-                        painter: _RoutePainter(
-                          w: w,
-                          t: flow.value,
-                          server: widget.server,
-                          country: widget.country,
-                        ),
-                      ),
+                  builder: (context, _) => CustomPaint(
+                    size: Size.infinite,
+                    painter: _RoutePainter(
+                      w: w,
+                      t: flow.value,
+                      server: widget.server,
+                      country: widget.country,
                     ),
                   ),
                 ),
@@ -1671,6 +1638,17 @@ class _RouteTileState extends State<_RouteTile>
     );
   }
 }
+
+/// Вид карты (для подбора): 1 чистые пиксели, 2 ночь, 3 персик, 4 крупно,
+/// 5 точки.
+const _mapStyle = int.fromEnvironment('BATON_MAP', defaultValue: 1);
+
+/// Фон плитки «Маршрут» под вид карты.
+Color _mapBg() => switch (_mapStyle) {
+  2 => const Color(0xFF17151A),
+  3 => const Color(0xFFFFE7D4),
+  _ => bg,
+};
 
 class _RoutePainter extends CustomPainter {
   final double w; // 0 выключено, 1 включено
@@ -1743,14 +1721,18 @@ class _RoutePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const cols = 39, rows = 28;
     // Квадратные клетки на всю плитку, от края до края; лишнее обрезается.
-    final cell0 = math.max(size.width / cols, size.height / rows);
+    final cell0 =
+        math.max(size.width / cols, size.height / rows) *
+        (_mapStyle == 4 ? 1.7 : 1);
     // По горизонтали маршрут посередине плитки.
     final from = _me, to = _places[country.toUpperCase()] ?? _places['NL']!;
     final midX = (from.$1 + to.$1) / 2 + 0.5;
     final area = Rect.fromLTWH(
       size.width / 2 - midX * cell0,
       // Опущена: сверху место под подписи, низ уходит за край.
-      (size.height - cell0 * rows) / 2 + size.height * 0.16,
+      _mapStyle == 4
+          ? size.height * 0.62 - ((from.$2 + to.$2) / 2 + 0.5) * cell0
+          : (size.height - cell0 * rows) / 2 + size.height * 0.16,
       cell0 * cols,
       cell0 * rows,
     );
@@ -1772,26 +1754,51 @@ class _RoutePainter extends CustomPainter {
       for (var i = 0; i <= 48; i++)
         metric.getTangentForOffset(metric.length * i / 48)!.position,
     ];
-    const land = Color(0xFFDAD6D0);
+    final land = switch (_mapStyle) {
+      2 => const Color(0xFF34303A),
+      3 => const Color(0xFFFFFFFF),
+      _ => const Color(0xFFDAD6D0),
+    };
     final cell = math.min(cw, ch);
     for (var y = 0; y < rows; y++) {
       for (var x = 0; x < cols; x++) {
         if (_eu[y].codeUnitAt(x) != 35) continue;
         final c = at((x, y));
-        // Пиксели: квадратики, как кубики Батона; под дугой подсвечены.
         var dmin = double.infinity;
         for (final p in samples) {
           dmin = math.min(dmin, (p - c).distance);
         }
-        final k = w * (1 - (dmin / (cell * 3)).clamp(0.0, 1.0));
-        final side = cell * 0.62;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: c, width: side, height: side),
-            Radius.circular(side * 0.18),
-          ),
-          Paint()..color = Color.lerp(land, hood, k * 0.85)!,
-        );
+        // Клетки под маршрутом: чётко оранжевые, без размытых переходов.
+        final onRoute = dmin < cell * 0.75;
+        final color = Color.lerp(land, hood, onRoute ? w : 0)!;
+        switch (_mapStyle) {
+          case 4:
+            // Крупные кубики с бликом сверху, как у Батона.
+            final side = cell * 0.82;
+            final r = Rect.fromCenter(center: c, width: side, height: side);
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(r, Radius.circular(side * 0.16)),
+              Paint()..color = color,
+            );
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromLTWH(r.left, r.top, r.width, r.height * 0.3),
+                Radius.circular(side * 0.16),
+              ),
+              Paint()..color = Colors.white.withValues(alpha: 0.35),
+            );
+          case 5:
+            canvas.drawCircle(c, cell * 0.3, Paint()..color = color);
+          default:
+            final side = cell * 0.7;
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromCenter(center: c, width: side, height: side),
+                Radius.circular(side * 0.14),
+              ),
+              Paint()..color = color,
+            );
+        }
       }
     }
 
@@ -1813,7 +1820,11 @@ class _RoutePainter extends CustomPainter {
       }
     }
 
-    canvas.drawCircle(me, 6, Paint()..color = ink);
+    canvas.drawCircle(
+      me,
+      6,
+      Paint()..color = _mapStyle == 2 ? Colors.white : ink,
+    );
     // Пульс вокруг сервера, когда VPN включён.
     final pr = (t * 2) % 1;
     canvas.drawCircle(
@@ -1919,8 +1930,7 @@ class _OnlineTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _FlatTile(
-    color: surface,
-    border: true,
+    color: bg,
     label: on ? 'В сети' : 'Не в сети',
     labelColor: muted,
     child: Text(
@@ -1987,15 +1997,12 @@ class _AccessTile extends StatelessWidget {
 class _FlatTile extends StatelessWidget {
   final Color color;
 
-  /// Тонкая рамка, чтобы белая плитка не терялась на белом фоне.
-  final bool border;
   final String label;
   final Color labelColor;
   final String? art;
   final Widget child;
   const _FlatTile({
     required this.color,
-    this.border = false,
     required this.label,
     required this.labelColor,
     this.art,
@@ -2004,12 +2011,6 @@ class _FlatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    foregroundDecoration: border
-        ? BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: line),
-          )
-        : null,
     child: ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: DecoratedBox(
@@ -2036,8 +2037,8 @@ class _FlatTile extends StatelessWidget {
               // низ растворяется в засвете.
               Positioned(
                 right: 14,
-                top: 14,
-                bottom: -14,
+                top: 26,
+                bottom: -26,
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (r) => LinearGradient(
