@@ -65,6 +65,7 @@ flutter:
     - assets/baton_icon.png
     - assets/bunny_hoodie.webp
     - assets/baton_lock.webp
+    - assets/hourglass.webp
     - assets/wordmark.png
   fonts:
     - family: Geist

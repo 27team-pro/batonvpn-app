@@ -529,36 +529,15 @@ class _HomePageState extends State<HomePage>
   Widget build(BuildContext context) {
     final code = needsCode;
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
-          const Positioned.fill(child: _GlassBlobs()),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Шапка: логотип-надпись «Батон VPN» и аватарка-меню.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 4, 4, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Image.asset(
-                              'assets/wordmark.png',
-                              height: 38,
-                              semanticLabel: 'Батон VPN',
-                            ),
-                          ),
-                        ),
-                        _menu(),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
                   Expanded(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 450),
@@ -597,18 +576,22 @@ class _HomePageState extends State<HomePage>
         (state == VpnState.disconnected || state == VpnState.error);
     final server = has ? _splitLabel(serverLabels[selected]).$2 : '';
     final on = state == VpnState.connected;
-    final acc = account;
     final days = _daysLeft;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          flex: 3,
-          child: _StatusTile(state: state, error: error, onTap: _toggle),
+          flex: 5,
+          child: _StatusTile(
+            state: state,
+            error: error,
+            onTap: _toggle,
+            mark: _menu,
+          ),
         ),
         const SizedBox(height: 12),
         Expanded(
-          flex: 2,
+          flex: 4,
           child: _RouteTile(
             on: on,
             busy: state == VpnState.connecting,
@@ -633,30 +616,12 @@ class _HomePageState extends State<HomePage>
                 child: _OnlineTile(on: on, time: on ? _timer : '00:00:00'),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: _AccessTile(
-                  value: days == null ? 'Свой ключ' : _daysText(days),
-                  period: days == null
-                      ? null
-                      : acc?.periodText.replaceFirst(RegExp(r' \d{4}$'), ''),
-                  progress: days == null ? null : (days / 90).clamp(0.0, 1.0),
-                ),
-              ),
+              Expanded(child: _AccessTile(days: days)),
             ],
           ),
         ),
       ],
     );
-  }
-
-  static String _daysText(int n) {
-    final m10 = n % 10, m100 = n % 100;
-    final w = m10 == 1 && m100 != 11
-        ? 'день'
-        : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)
-        ? 'дня'
-        : 'дней';
-    return '$n $w';
   }
 
   Widget _codeView() {
@@ -670,6 +635,7 @@ class _HomePageState extends State<HomePage>
             word: expired ? 'Пауза' : 'Спит',
             art: 'assets/baton_lock.webp',
             onTap: null,
+            mark: _menu,
           ),
         ),
         const SizedBox(height: 20),
@@ -810,7 +776,8 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _menu() => PopupMenuButton<String>(
+  /// Меню прячется за надписью BATON VPN на главной плитке.
+  Widget _menu(Widget child) => PopupMenuButton<String>(
     tooltip: 'Меню',
     color: surface,
     elevation: 0,
@@ -840,11 +807,7 @@ class _HomePageState extends State<HomePage>
         const PopupMenuItem(value: 'support', child: Text('Поддержка')),
       const PopupMenuItem(value: 'key', child: Text('Ввести ключ вручную')),
     ],
-    // Аватарка: лицо Батона, кольцо — сколько дней доступа осталось.
-    child: _Avatar(
-      progress: _daysLeft == null ? 1 : (_daysLeft! / 90).clamp(0.0, 1.0),
-      online: state == VpnState.connected,
-    ),
+    child: child,
   );
 }
 
@@ -1112,80 +1075,20 @@ class _KeyPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
-/// Белая плитка с тонкой рамкой, как на сайте.
-class _Tile extends StatelessWidget {
+/// Белая плашка под подписью поверх карты.
+class _Chip extends StatelessWidget {
   final Widget child;
-  final VoidCallback? onTap;
-  final EdgeInsets padding;
-  const _Tile({
-    required this.child,
-    this.onTap,
-    this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 16),
-  });
+  const _Chip({required this.child});
 
   @override
-  Widget build(BuildContext context) => Container(
-    // Снаружи едва заметная тёмная линия, внутри белая: край стекла.
-    foregroundDecoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: ink.withValues(alpha: 0.06)),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: surface,
+      borderRadius: BorderRadius.circular(8),
     ),
-    padding: const EdgeInsets.all(1),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(19),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Material(
-          color: Colors.white.withValues(alpha: 0.66),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(19),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.9)),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(padding: padding, child: child),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// Размытые цветные пятна на фоне, сквозь них просвечивают стеклянные плитки.
-class _GlassBlobs extends StatelessWidget {
-  const _GlassBlobs();
-
-  static Widget _blob(double w, double h, Color c) => ImageFiltered(
-    imageFilter: ImageFilter.blur(sigmaX: 50, sigmaY: 50),
-    child: Container(
-      width: w,
-      height: h,
-      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          right: -90,
-          top: 300,
-          child: _blob(260, 260, hood.withValues(alpha: 0.42)),
-        ),
-        Positioned(
-          left: -80,
-          bottom: 40,
-          child: _blob(240, 200, const Color(0x59FDA05A)),
-        ),
-        Positioned(
-          right: -40,
-          bottom: -40,
-          child: _blob(200, 160, const Color(0x1FD12A76)),
-        ),
-      ],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: child,
     ),
   );
 }
@@ -1202,12 +1105,11 @@ class _Label extends StatelessWidget {
     children: [
       if (lead != null) ...[lead!, const SizedBox(width: 7)],
       Text(
-        text.toUpperCase(),
+        text,
         style: TextStyle(
-          fontFamily: mono,
-          fontSize: 10.5,
-          height: 1.2,
-          letterSpacing: 1.2,
+          fontSize: 14,
+          height: 20 / 14,
+          fontWeight: FontWeight.w500,
           color: color,
         ),
       ),
@@ -1225,12 +1127,16 @@ class _StatusTile extends StatefulWidget {
 
   /// Другой арт Батона в цвете вместо серого «спящего».
   final String? art;
+
+  /// Оборачивает надпись BATON VPN (меню приложения).
+  final Widget Function(Widget child)? mark;
   const _StatusTile({
     required this.state,
     this.error,
     this.word,
     required this.onTap,
     this.art,
+    this.mark,
   });
 
   @override
@@ -1337,101 +1243,188 @@ class _StatusTileState extends State<_StatusTile>
                   final bunny = math.min(c.maxHeight * 0.74, c.maxWidth * 0.6);
                   return Stack(
                     children: [
+                      // Тёплый засвет из-под Батона у нижнего края.
                       Positioned(
-                        right: 4,
-                        bottom: 4,
-                        child: AnimatedBuilder(
-                          animation: Listenable.merge([idle, hop]),
-                          builder: (context, child) {
-                            final a = idle.value * 2 * math.pi;
-                            final jump = math.sin(hop.value * math.pi);
-                            return Transform.translate(
-                              offset: Offset(
-                                0,
-                                math.sin(a) * (1.5 + 3 * w) - jump * 14,
-                              ),
-                              child: child,
-                            );
-                          },
-                          child: widget.art != null
-                              ? Image.asset(
-                                  widget.art!,
-                                  width: bunny,
-                                  height: bunny,
-                                  filterQuality: FilterQuality.medium,
-                                )
-                              : Opacity(
-                                  opacity: 0.5 + 0.5 * w,
-                                  child: ColorFiltered(
-                                    colorFilter: ColorFilter.matrix(
-                                      _matrix(w, 1.02 - 0.02 * w),
-                                    ),
-                                    child: Image.asset(
-                                      'assets/bunny_hoodie.webp',
-                                      width: bunny,
-                                      height: bunny,
-                                      filterQuality: FilterQuality.medium,
-                                    ),
-                                  ),
-                                ),
+                        left: -bunny * 0.2,
+                        bottom: -bunny * 0.5,
+                        width: bunny * 1.4,
+                        height: bunny,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              colors: [
+                                const Color(0xFFFFE6CC)
+                                    .withValues(alpha: 0.75 * w),
+                                const Color(0xFFFFE6CC).withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _Label(
-                              'Статус',
-                              color: Color.lerp(
-                                muted,
-                                Colors.white.withValues(alpha: 0.85),
-                                w,
-                              )!,
-                              lead: _StatusDot(state: s),
-                            ),
-                            const SizedBox(height: 12),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: ShaderMask(
-                                blendMode: BlendMode.srcIn,
-                                shaderCallback: (r) => LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: wordColors,
-                                ).createShader(r),
-                                child: Text(
-                                  word.toUpperCase(),
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    fontFamily: pixel,
-                                    fontSize: 48,
-                                    height: 1,
-                                    color: Colors.white,
-                                  ),
+                      // Низ Батона мягко растворяется у края плитки.
+                      Positioned.fill(
+                        child: ShaderMask(
+                          blendMode: BlendMode.dstIn,
+                          shaderCallback: (r) => LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: const [
+                              Colors.white,
+                              Colors.white,
+                              Color(0x00FFFFFF),
+                            ],
+                            stops: [0, 1 - 26 / r.height, 1 - 2 / r.height],
+                          ).createShader(r),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned(
+                                left: 4,
+                                // Батон стоит на нижнем краю плитки, без зазора.
+                                bottom: -bunny * 0.08,
+                                child: AnimatedBuilder(
+                                  animation: Listenable.merge([idle, hop]),
+                                  builder: (context, child) {
+                                    final a = idle.value * 2 * math.pi;
+                                    final jump = math.sin(hop.value * math.pi);
+                                    return Transform.translate(
+                                      offset: Offset(
+                                        0,
+                                        math.sin(a) * (1.5 + 3 * w) - jump * 14,
+                                      ),
+                                      child: child,
+                                    );
+                                  },
+                                  child: widget.art != null
+                                      ? Image.asset(
+                                          widget.art!,
+                                          width: bunny,
+                                          height: bunny,
+                                          filterQuality: FilterQuality.medium,
+                                        )
+                                      : Opacity(
+                                          opacity: 0.5 + 0.5 * w,
+                                          child: ColorFiltered(
+                                            colorFilter: ColorFilter.matrix(
+                                              _matrix(w, 1.02 - 0.02 * w),
+                                            ),
+                                            child: Image.asset(
+                                              'assets/bunny_hoodie.webp',
+                                              width: bunny,
+                                              height: bunny,
+                                              filterQuality:
+                                                  FilterQuality.medium,
+                                            ),
+                                          ),
+                                        ),
                                 ),
                               ),
-                            ),
-                            if (s == VpnState.error && widget.error != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: SizedBox(
-                                  width: c.maxWidth * 0.5,
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _Label(
+                                'Статус',
+                                color: Color.lerp(
+                                  muted,
+                                  Colors.white.withValues(alpha: 0.85),
+                                  w,
+                                )!,
+                                lead: _StatusDot(state: s),
+                              ),
+                              const SizedBox(height: 12),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: ShaderMask(
+                                  blendMode: BlendMode.srcIn,
+                                  shaderCallback: (r) => LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: wordColors,
+                                  ).createShader(r),
                                   child: Text(
-                                    widget.error!,
+                                    word.toUpperCase(),
+                                    maxLines: 1,
                                     style: const TextStyle(
-                                      fontSize: 13,
-                                      height: 18 / 13,
-                                      color: muted,
+                                      fontFamily: pixel,
+                                      fontSize: 48,
+                                      height: 1,
+                                      color: Colors.white,
                                     ),
                                   ),
                                 ),
                               ),
-                            const Spacer(),
-                            if (widget.onTap != null)
-                              _BentoSwitch(on: on, busy: busy, w: w),
-                          ],
+                              if (s == VpnState.error && widget.error != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: SizedBox(
+                                    width: c.maxWidth * 0.5,
+                                    child: Text(
+                                      widget.error!,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        height: 18 / 13,
+                                        color: muted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              const Spacer(),
+                              if (widget.onTap != null)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: _BentoSwitch(on: on, busy: busy, w: w),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Надпись BATON VPN вместо аватарки: тёмная на белой
+                      // плитке, кремовая на оранжевой. За ней меню приложения.
+                      Positioned(
+                        top: 14,
+                        right: 16,
+                        // Белая надпись в кружке с закатным градиентом и кольцом.
+                        child: (widget.mark ?? (Widget c) => c)(
+                          Container(
+                            width: 66,
+                            height: 66,
+                            padding: const EdgeInsets.all(4),
+                            // Полупрозрачное кольцо вокруг круга, как у аватарки.
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withValues(alpha: 0.35),
+                            ),
+                            child: Container(
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                // Закат: сливочный, персиковый, розовый.
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFFFFC27A),
+                                    Color(0xFFFF9466),
+                                    Color(0xFFF7679A),
+                                  ],
+                                ),
+                              ),
+                              // Белая надпись: картинка уже белая.
+                              child: Image.asset(
+                                'assets/wordmark.png',
+                                width: 44,
+                                semanticLabel: 'Батон VPN',
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -1579,50 +1572,66 @@ class _RouteTileState extends State<_RouteTile>
 
   @override
   Widget build(BuildContext context) {
-    return _Tile(
-      onTap: widget.onTap,
-      padding: EdgeInsets.zero,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: widget.on ? 1.0 : (widget.busy ? 0.5 : 0.0)),
-            duration: const Duration(milliseconds: 700),
-            builder: (context, w, _) => AnimatedBuilder(
-              animation: flow,
-              builder: (context, _) => CustomPaint(
-                painter: _RoutePainter(
-                  w: w,
-                  t: flow.value,
-                  server: widget.server.toUpperCase(),
-                  country: widget.country,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 18,
-            top: 16,
-            right: 18,
-            child: Row(
-              children: [
-                const _Label('Маршрут'),
-                const Spacer(),
-                if (widget.ip != null)
-                  Text(
-                    widget.ip!,
-                    style: const TextStyle(
-                      fontFamily: mono,
-                      fontSize: 11,
-                      color: muted,
+    // Ровная светлая плитка, карта пикселями на всю её площадь.
+    return Material(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Ink(
+        color: bg,
+        child: InkWell(
+          onTap: widget.onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: widget.on ? 1.0 : (widget.busy ? 0.5 : 0.0)),
+                duration: const Duration(milliseconds: 700),
+                builder: (context, w, _) => AnimatedBuilder(
+                  animation: flow,
+                  builder: (context, _) => CustomPaint(
+                    size: Size.infinite,
+                    painter: _RoutePainter(
+                      w: w,
+                      t: flow.value,
+                      server: widget.server,
+                      country: widget.country,
                     ),
                   ),
-                if (widget.onTap != null)
-                  const PixelIcon(PixelIcons.chevron, size: 12, color: muted),
-              ],
-            ),
+                ),
+              ),
+              Positioned(
+                left: 18,
+                top: 16,
+                right: 18,
+                child: Row(
+                  children: [
+                    // Подписи на белых плашках, чтобы не путались с пикселями.
+                    const _Chip(child: _Label('Маршрут')),
+                    const Spacer(),
+                    if (widget.ip != null)
+                      _Chip(
+                        child: Text(
+                          widget.ip!,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 20 / 14,
+                            color: muted,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    if (widget.onTap != null)
+                      const PixelIcon(
+                        PixelIcons.chevron,
+                        size: 12,
+                        color: muted,
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1640,70 +1649,79 @@ class _RoutePainter extends CustomPainter {
     required this.country,
   });
 
-  /// Европа сеткой 40×22: «#» суша.
+  /// Европа сеткой 39×28 по настоящим контурам стран
+  /// (долгота −12…46, широта 35…62): «#» суша.
   static const _eu = [
-    '.........................#####..........',
-    '..........##............#######....###..',
-    '.........###...........########...####..',
-    '........####..........#########..#####..',
-    '.......####...........########..######..',
-    '.......###..##.......##########.#######.',
-    '........#..###......###########.#######.',
-    '..........####.....#####################',
-    '.........####....#######################',
-    '.........###..##########################',
-    '..............##########################',
-    '.........##.############################',
-    '........################################',
-    '.......#################################',
-    '......##################################',
-    '.....#######.###########################',
-    '....#######...######.###################',
-    '...########...#######.#####.############',
-    '...######......#####...####..######.....',
-    '....####........###.....###...####......',
-    '.................###.....##.....##......',
-    '..................##.....#..............',
+    '...........#########..#################',
+    '...........#########...################',
+    '...........##########...###############',
+    '.....#......##.#####....###############',
+    '....###.........###.#...###############',
+    '....###......##.###...#################',
+    '....###......#####....#################',
+    '..##.###......#....####################',
+    '..##..##.....##########################',
+    '..##.####..############################',
+    '..#..####..############################',
+    '.....##################################',
+    '........###############################',
+    '......#################################',
+    '.....##################################',
+    '......#################################',
+    '.......######################.##.######',
+    '.......#####################..##.######',
+    '.......##########.##########......#####',
+    '..###########..###.########........####',
+    '..########....#.##...######.........###',
+    '..########.......##..############..####',
+    '..######......#...##.###..#############',
+    '..######......#....#..##..#############',
+    '..######..........#...##..#############',
+    '..#####..........##...##..#############',
+    '....#....######............####.#######',
+    '....##.#########........#.....#.#######',
   ];
 
-  /// Где на сетке страна сервера (по коду страны) и вы (Киев).
+  /// Где на сетке столица страны сервера и вы (Киев).
   static const _places = {
-    'NL': (13, 11),
-    'DE': (16, 12),
-    'FR': (11, 15),
-    'GB': (9, 9),
-    'FI': (25, 4),
-    'SE': (20, 5),
-    'PL': (22, 12),
-    'AT': (19, 15),
-    'CH': (14, 15),
-    'ES': (6, 18),
-    'IT': (17, 18),
-    'CZ': (19, 13),
-    'LV': (25, 8),
-    'LT': (25, 10),
-    'EE': (26, 6),
-    'RO': (27, 16),
-    'TR': (32, 20),
+    'NL': (11, 9),
+    'DE': (17, 9),
+    'FR': (9, 13),
+    'GB': (7, 10),
+    'FI': (24, 1),
+    'SE': (20, 2),
+    'PL': (22, 10),
+    'AT': (19, 14),
+    'CH': (13, 15),
+    'ES': (5, 22),
+    'IT': (16, 20),
+    'CZ': (17, 12),
+    'LV': (24, 5),
+    'LT': (25, 7),
+    'EE': (24, 2),
+    'RO': (25, 18),
+    'TR': (27, 21),
   };
-  static const _me = (31, 13);
+  static const _me = (28, 11);
 
   @override
   void paint(Canvas canvas, Size size) {
-    const cols = 40, rows = 22;
-    final area = Rect.fromLTRB(14, 36, size.width - 14, size.height - 8);
+    const cols = 39, rows = 28;
+    // Квадратные клетки на всю плитку, от края до края; лишнее обрезается.
+    final cell0 = math.max(size.width / cols, size.height / rows);
+    // По горизонтали маршрут посередине плитки.
+    final from = _me, to = _places[country.toUpperCase()] ?? _places['NL']!;
+    final midX = (from.$1 + to.$1) / 2 + 0.5;
+    final area = Rect.fromLTWH(
+      size.width / 2 - midX * cell0,
+      // Опущена: сверху место под подписи, низ уходит за край.
+      (size.height - cell0 * rows) / 2 + size.height * 0.16,
+      cell0 * cols,
+      cell0 * rows,
+    );
     final cw = area.width / cols, ch = area.height / rows;
     Offset at((int, int) p) =>
         Offset(area.left + (p.$1 + .5) * cw, area.top + (p.$2 + .5) * ch);
-    final dotR = math.min(cw, ch) * 0.26;
-    final dot = Paint()..color = const Color(0xFFDAD6D0);
-    for (var y = 0; y < rows; y++) {
-      for (var x = 0; x < cols; x++) {
-        if (_eu[y].codeUnitAt(x) == 35) {
-          canvas.drawCircle(at((x, y)), dotR, dot);
-        }
-      }
-    }
 
     final me = at(_me);
     final srv = at(_places[country.toUpperCase()] ?? _places['NL']!);
@@ -1714,66 +1732,162 @@ class _RoutePainter extends CustomPainter {
     final arc = Path()
       ..moveTo(me.dx, me.dy)
       ..quadraticBezierTo(ctrl.dx, ctrl.dy, srv.dx, srv.dy);
-    final arcColor = Color.lerp(const Color(0xFFB9B4AE), hood, w)!;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round
-      ..color = arcColor.withValues(alpha: 0.5 + 0.5 * w);
-    // Штрихи бегут от вас к серверу, когда VPN работает.
-    for (final m in arc.computeMetrics()) {
-      const dash = 5.0, gap = 5.0;
-      var d = -((t * (dash + gap) * w) % (dash + gap)) + (dash + gap);
-      d = d % (dash + gap) - (dash + gap);
-      for (; d < m.length; d += dash + gap) {
-        final a = math.max(0.0, d), b = math.min(m.length, d + dash);
-        if (b > a) canvas.drawPath(m.extractPath(a, b), stroke);
+    final metric = arc.computeMetrics().first;
+    // К краям плитки клетки тают и размываются.
+    double edge(Offset c) {
+      double ease(double v) {
+        final x = v.clamp(0.0, 1.0);
+        return x * x * (3 - 2 * x);
+      }
+
+      return ease(c.dx / (size.width * 0.2)) *
+          ease((size.width - c.dx) / (size.width * 0.2)) *
+          ease((c.dy - size.height * 0.12) / (size.height * 0.3)) *
+          ease((size.height - c.dy) / (size.height * 0.28));
+    }
+
+    final cell = math.min(cw, ch);
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        if (_eu[y].codeUnitAt(x) != 35) continue;
+        final c = at((x, y));
+        final e = edge(c);
+        if (e <= 0.01) continue;
+        final side = cell * 0.62;
+        final paint = Paint()
+          ..color = const Color(0xFFE0DCD6).withValues(alpha: e);
+        if (e < 0.9) {
+          paint.maskFilter = MaskFilter.blur(BlurStyle.normal, (1 - e) * 2.5);
+        }
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: c, width: side, height: side),
+            Radius.circular(side * 0.16),
+          ),
+          paint,
+        );
       }
     }
 
-    canvas.drawCircle(me, 6, Paint()..color = ink);
+    // Сплошная дуга на белой подложке, как в навигаторе.
+    final arcColor = Color.lerp(const Color(0xFFB9B4AE), hood, w)!;
+    canvas.drawPath(
+      arc,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round
+        ..color = surface,
+    );
+    canvas.drawPath(
+      arc,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..color = arcColor,
+    );
+    // Бегущий огонёк по дуге, когда VPN включён.
+    final headPos = metric.getTangentForOffset(metric.length * t)!.position;
+    canvas.drawCircle(
+      headPos,
+      5,
+      Paint()..color = surface.withValues(alpha: w),
+    );
+    canvas.drawCircle(headPos, 3, Paint()..color = hood.withValues(alpha: w));
+
+    void dot(Offset c, Color color) {
+      canvas.drawCircle(c, 8.5, Paint()..color = surface);
+      canvas.drawCircle(c, 5.5, Paint()..color = color);
+    }
+
+    dot(me, ink);
     // Пульс вокруг сервера, когда VPN включён.
     final pr = (t * 2) % 1;
     canvas.drawCircle(
       srv,
-      7 + 12 * pr,
-      Paint()..color = hood.withValues(alpha: 0.28 * w * (1 - pr)),
+      9 + 12 * pr,
+      Paint()..color = hood.withValues(alpha: 0.25 * w * (1 - pr)),
     );
-    canvas.drawCircle(
-      srv,
-      6,
-      Paint()..color = Color.lerp(const Color(0xFFB9B4AE), hood, w)!,
-    );
+    dot(srv, arcColor);
 
-    void label(String text, Offset at, Color color) {
+    void label(String text, Offset at, Color color, {String flag = ''}) {
       final tp = TextPainter(
         text: TextSpan(
           text: text,
           style: TextStyle(
-            fontFamily: mono,
-            fontSize: 10,
-            letterSpacing: 0.8,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
             color: color,
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
+      final stripes = _flags[flag.toUpperCase()];
+      final fw = stripes == null ? 0.0 : 16.0, fh = 11.0, fg = fw > 0 ? 6.0 : 0;
+      final full = fw + fg + tp.width;
       final box = Rect.fromLTWH(
-        at.dx - tp.width / 2 - 6,
+        at.dx - full / 2 - 6,
         at.dy - 3,
-        tp.width + 12,
+        full + 12,
         tp.height + 6,
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(box, const Radius.circular(6)),
         Paint()..color = surface,
       );
-      tp.paint(canvas, at - Offset(tp.width / 2, 0));
+      if (stripes != null) {
+        final fr = Rect.fromLTWH(box.left + 6, box.center.dy - fh / 2, fw, fh);
+        canvas.save();
+        canvas.clipRRect(RRect.fromRectAndRadius(fr, const Radius.circular(2)));
+        final (vertical, colors) = stripes;
+        for (var i = 0; i < colors.length; i++) {
+          final r = vertical
+              ? Rect.fromLTWH(
+                  fr.left + fr.width * i / colors.length,
+                  fr.top,
+                  fr.width / colors.length + 0.5,
+                  fr.height,
+                )
+              : Rect.fromLTWH(
+                  fr.left,
+                  fr.top + fr.height * i / colors.length,
+                  fr.width,
+                  fr.height / colors.length + 0.5,
+                );
+          canvas.drawRect(r, Paint()..color = Color(colors[i]));
+        }
+        canvas.restore();
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(fr, const Radius.circular(2)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.5
+            ..color = ink.withValues(alpha: 0.12),
+        );
+      }
+      tp.paint(canvas, Offset(box.left + 6 + fw + fg, at.dy));
     }
 
-    label('ВЫ', me + const Offset(0, 12), muted);
-    if (server.isNotEmpty) label(server, srv + const Offset(0, 14), ink);
+    label('Вы', me + const Offset(0, 12), muted);
+    if (server.isNotEmpty) {
+      label(server, srv + const Offset(0, 14), ink, flag: country);
+    }
   }
+
+  /// Флаги из полос: (вертикальные ли, цвета).
+  static const _flags = <String, (bool, List<int>)>{
+    'NL': (false, [0xFFAE1C28, 0xFFFFFFFF, 0xFF21468B]),
+    'DE': (false, [0xFF000000, 0xFFDD0000, 0xFFFFCE00]),
+    'FR': (true, [0xFF0055A4, 0xFFFFFFFF, 0xFFEF4135]),
+    'IT': (true, [0xFF009246, 0xFFFFFFFF, 0xFFCE2B37]),
+    'AT': (false, [0xFFED2939, 0xFFFFFFFF, 0xFFED2939]),
+    'PL': (false, [0xFFFFFFFF, 0xFFDC143C]),
+    'EE': (false, [0xFF0072CE, 0xFF000000, 0xFFFFFFFF]),
+    'LT': (false, [0xFFFDB913, 0xFF006A44, 0xFFC1272D]),
+    'LV': (false, [0xFF9E3039, 0xFFFFFFFF, 0xFF9E3039]),
+    'RO': (true, [0xFF002B7F, 0xFFFCD116, 0xFFCE1126]),
+  };
 
   @override
   bool shouldRepaint(_RoutePainter o) =>
@@ -1788,227 +1902,160 @@ class _OnlineTile extends StatelessWidget {
   const _OnlineTile({required this.on, required this.time});
 
   @override
-  Widget build(BuildContext context) {
-    const green = Color(0xFF18A058);
-    final c = on ? green : dim;
-    return _Tile(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: c,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.withValues(alpha: 0.18),
-                      spreadRadius: 4,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'в сети',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: on ? green : muted,
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              time,
-              maxLines: 1,
-              style: TextStyle(
-                fontFamily: _mono,
-                fontSize: 24,
-                height: 1,
-                fontWeight: FontWeight.w500,
-                color: on ? ink : const Color(0xFFB9B4AE),
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => _FlatTile(
+    color: bg,
+    label: on ? 'В сети' : 'Не в сети',
+    labelColor: muted,
+    child: Text(
+      time,
+      maxLines: 1,
+      style: TextStyle(
+        fontSize: 30,
+        height: 36 / 30,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.5,
+        color: on ? ink : const Color(0xFFB9B4AE),
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
-    );
-  }
-}
-
-/// Плитка «Доступ»: до какого числа, сколько дней и полоска остатка из 90.
-class _AccessTile extends StatelessWidget {
-  final String value;
-  final String? period;
-  final double? progress;
-  const _AccessTile({required this.value, this.period, this.progress});
-
-  @override
-  Widget build(BuildContext context) => _Tile(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          period == null ? 'Доступ' : 'Доступ $period',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 13, color: muted),
-        ),
-        const Spacer(),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            maxLines: 1,
-            style: const TextStyle(
-              fontSize: 24,
-              height: 1,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.8,
-              color: ink,
-            ),
-          ),
-        ),
-        if (progress != null) ...[
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: SizedBox(
-              height: 6,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: progress),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeOutCubic,
-                builder: (_, v, _) => LinearProgressIndicator(
-                  value: v,
-                  backgroundColor: ink.withValues(alpha: 0.06),
-                  color: hood,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
     ),
   );
 }
 
-const _mono = mono;
-
-/// Аватарка в шапке: крупно лицо Батона в круге, вокруг кольцо оставшихся
-/// дней доступа, зелёная точка, когда VPN включён.
-class _Avatar extends StatelessWidget {
-  final double progress;
-  final bool online;
-  const _Avatar({required this.progress, required this.online});
+/// Плитка «Доступ»: персиковая, сколько дней осталось и Батон в углу.
+class _AccessTile extends StatelessWidget {
+  final int? days;
+  const _AccessTile({required this.days});
 
   @override
   Widget build(BuildContext context) {
-    const size = 56.0, inner = 44.0, big = inner * 2.05;
-    // Центр лица на картинке Батона (доли ширины и высоты).
-    const fx = 0.53, fy = 0.58;
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: progress),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOutCubic,
-              builder: (context, p, _) => CustomPaint(painter: _RingPainter(p)),
-            ),
-          ),
-          Center(
-            child: Container(
-              width: inner,
-              height: inner,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFFFF1E6), Color(0xFFFFD9BC)],
-                ),
-              ),
-              child: ClipOval(
-                child: Stack(
-                  children: [
-                    Positioned(
-                      left: inner / 2 - fx * big,
-                      top: inner / 2 - fy * big,
-                      width: big,
-                      height: big,
-                      child: Image.asset(
-                        'assets/bunny_hoodie.webp',
-                        filterQuality: FilterQuality.medium,
-                      ),
+    const brown = Color(0xFF9A3412);
+    final d = days;
+    return _FlatTile(
+      color: const Color(0xFFFFE7D4),
+      label: 'Доступ',
+      labelColor: brown,
+      art: 'assets/hourglass.webp',
+      child: Text.rich(
+        d == null
+            ? const TextSpan(text: 'Свой ключ')
+            : TextSpan(
+                text: '$d ',
+                children: [
+                  TextSpan(
+                    text: _daysWord(d),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0,
+                      color: brown,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ),
-          ),
-          Positioned(
-            right: 2,
-            bottom: 2,
-            child: AnimatedScale(
-              scale: online ? 1 : 0,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutBack,
-              child: Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF18A058),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: bg, width: 2.5),
-                ),
-              ),
-            ),
-          ),
-        ],
+        maxLines: 1,
+        style: const TextStyle(
+          fontSize: 30,
+          height: 36 / 30,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.8,
+          color: brown,
+        ),
       ),
     );
   }
 }
 
-class _RingPainter extends CustomPainter {
-  final double p;
-  _RingPainter(this.p);
+/// Нижние плитки: ровная заливка без обводки и стекла, подпись, число и
+/// строка под ним.
+class _FlatTile extends StatelessWidget {
+  final Color color;
+
+  final String label;
+  final Color labelColor;
+  final String? art;
+  final Widget child;
+  const _FlatTile({
+    required this.color,
+    required this.label,
+    required this.labelColor,
+    this.art,
+    required this.child,
+  });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(1.5, 1.5, size.width - 3, size.height - 3);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, 0, 2 * math.pi, false, paint..color = line);
-    if (p > 0) {
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        2 * math.pi * p,
-        false,
-        paint..color = hood,
-      );
-    }
-  }
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: color),
+      child: Stack(
+        children: [
+          if (art != null)
+            // Мягкий светлый засвет у нижнего края, за часами.
+            const Positioned(
+              right: -40,
+              bottom: -70,
+              width: 190,
+              height: 140,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    colors: [Color(0xE6FFFFFF), Color(0x00FFFFFF)],
+                  ),
+                ),
+              ),
+            ),
+          if (art != null)
+            // Воксельные песочные часы в стиле Батона: стоят ниже края,
+            // низ растворяется в засвете.
+            Positioned(
+              right: 14,
+              top: 26,
+              bottom: -26,
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (r) => LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: const [Colors.white, Colors.white, Color(0x00FFFFFF)],
+                  stops: [0, 1 - 40 / r.height, 1 - 10 / r.height],
+                ).createShader(r),
+                child: Image.asset(art!, filterQuality: FilterQuality.medium),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 20 / 14,
+                    fontWeight: FontWeight.w500,
+                    color: labelColor,
+                  ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: child,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
-  @override
-  bool shouldRepaint(_RingPainter o) => o.p != p;
+String _daysWord(int n) {
+  final m10 = n % 10, m100 = n % 100;
+  return m10 == 1 && m100 != 11
+      ? 'день'
+      : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)
+      ? 'дня'
+      : 'дней';
 }
