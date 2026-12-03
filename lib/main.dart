@@ -529,10 +529,9 @@ class _HomePageState extends State<HomePage>
   Widget build(BuildContext context) {
     final code = needsCode;
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
-          const Positioned.fill(child: _GlassBlobs()),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -582,7 +581,7 @@ class _HomePageState extends State<HomePage>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          flex: 3,
+          flex: 5,
           child: _StatusTile(
             state: state,
             error: error,
@@ -592,7 +591,7 @@ class _HomePageState extends State<HomePage>
         ),
         const SizedBox(height: 12),
         Expanded(
-          flex: 2,
+          flex: 4,
           child: _RouteTile(
             on: on,
             busy: state == VpnState.connecting,
@@ -1076,84 +1075,6 @@ class _KeyPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
-/// Белая плитка с тонкой рамкой, как на сайте.
-class _Tile extends StatelessWidget {
-  final Widget child;
-  final VoidCallback? onTap;
-  final EdgeInsets padding;
-  const _Tile({
-    required this.child,
-    this.onTap,
-    this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 16),
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-    // Снаружи едва заметная тёмная линия, внутри белая: край стекла.
-    foregroundDecoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: ink.withValues(alpha: 0.06)),
-    ),
-    padding: const EdgeInsets.all(1),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(19),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Material(
-          color: Colors.white.withValues(alpha: 0.66),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(19),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.9)),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(padding: padding, child: child),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// Размытые цветные пятна на фоне, сквозь них просвечивают стеклянные плитки.
-class _GlassBlobs extends StatelessWidget {
-  const _GlassBlobs();
-
-  static Widget _blob(double w, double h, Color c) => ImageFiltered(
-    imageFilter: ImageFilter.blur(sigmaX: 50, sigmaY: 50),
-    child: Container(
-      width: w,
-      height: h,
-      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          right: -90,
-          top: 300,
-          child: _blob(260, 260, hood.withValues(alpha: 0.42)),
-        ),
-        Positioned(
-          left: -80,
-          bottom: 40,
-          child: _blob(240, 200, const Color(0x59FDA05A)),
-        ),
-        Positioned(
-          right: -40,
-          bottom: -40,
-          child: _blob(200, 160, const Color(0x1FD12A76)),
-        ),
-      ],
-    ),
-  );
-}
-
 class _Label extends StatelessWidget {
   final String text;
   final Color color;
@@ -1322,7 +1243,7 @@ class _StatusTileState extends State<_StatusTile>
                             clipBehavior: Clip.none,
                             children: [
                               Positioned(
-                                left: 4,
+                                right: 4,
                                 // Батон стоит на нижнем краю плитки, без зазора.
                                 bottom: -bunny * 0.08,
                                 child: AnimatedBuilder(
@@ -1370,7 +1291,7 @@ class _StatusTileState extends State<_StatusTile>
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _Label(
                                 'Статус',
@@ -1384,7 +1305,7 @@ class _StatusTileState extends State<_StatusTile>
                               const SizedBox(height: 12),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
+                                alignment: Alignment.centerLeft,
                                 child: ShaderMask(
                                   blendMode: BlendMode.srcIn,
                                   shaderCallback: (r) => LinearGradient(
@@ -1411,7 +1332,6 @@ class _StatusTileState extends State<_StatusTile>
                                     width: c.maxWidth * 0.5,
                                     child: Text(
                                       widget.error!,
-                                      textAlign: TextAlign.right,
                                       style: const TextStyle(
                                         fontSize: 13,
                                         height: 18 / 13,
@@ -1427,12 +1347,11 @@ class _StatusTileState extends State<_StatusTile>
                           ),
                         ),
                       ),
-                      // Слева надпись и Батон, справа статус и переключатель.
                       // Надпись BATON VPN вместо аватарки: тёмная на белой
                       // плитке, кремовая на оранжевой. За ней меню приложения.
                       Positioned(
                         top: 14,
-                        left: 16,
+                        right: 16,
                         child: (widget.mark ?? (Widget c) => c)(
                           ColorFiltered(
                             colorFilter: ColorFilter.mode(
@@ -1592,58 +1511,72 @@ class _RouteTileState extends State<_RouteTile>
 
   @override
   Widget build(BuildContext context) {
-    return _Tile(
-      onTap: widget.onTap,
-      padding: EdgeInsets.zero,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: widget.on ? 1.0 : (widget.busy ? 0.5 : 0.0)),
-            duration: const Duration(milliseconds: 700),
-            builder: (context, w, _) => AnimatedBuilder(
-              animation: flow,
-              builder: (context, _) => CustomPaint(
-                painter: _RoutePainter(
-                  w: w,
-                  t: flow.value,
-                  server: widget.server,
-                  country: widget.country,
-                ),
-              ),
-            ),
+    // Тёплый градиент: сливки сверху, персик и розовый снизу.
+    return Material(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Ink(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFF7F0), Color(0xFFFFE6D6), Color(0xFFFFDCE6)],
           ),
-          Positioned(
-            left: 18,
-            top: 16,
-            right: 18,
-            child: Row(
-              children: [
-                const _Label('Маршрут'),
-                const Spacer(),
-                if (widget.ip != null)
-                  Text(
-                    widget.ip!,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 20 / 14,
-                      color: muted,
-                      fontFeatures: [FontFeature.tabularFigures()],
+        ),
+        child: InkWell(
+          onTap: widget.onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: widget.on ? 1.0 : (widget.busy ? 0.5 : 0.0)),
+                duration: const Duration(milliseconds: 700),
+                builder: (context, w, _) => AnimatedBuilder(
+                  animation: flow,
+                  builder: (context, _) => CustomPaint(
+                    painter: _RoutePainter(
+                      w: w,
+                      t: flow.value,
+                      server: widget.server,
+                      country: widget.country,
                     ),
                   ),
-                if (widget.onTap != null)
-                  const PixelIcon(PixelIcons.chevron, size: 12, color: muted),
-              ],
-            ),
+                ),
+              ),
+              Positioned(
+                left: 18,
+                top: 16,
+                right: 18,
+                child: Row(
+                  children: [
+                    const _Label('Маршрут'),
+                    const Spacer(),
+                    if (widget.ip != null)
+                      Text(
+                        widget.ip!,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          height: 20 / 14,
+                          color: muted,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    if (widget.onTap != null)
+                      const PixelIcon(
+                        PixelIcons.chevron,
+                        size: 12,
+                        color: muted,
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
-
-/// Вид карты (для подбора дизайна): 1 светлячки, 2 пиксели, 3 волна.
-const _mapStyle = int.fromEnvironment('BATON_MAP', defaultValue: 2);
 
 class _RoutePainter extends CustomPainter {
   final double w; // 0 выключено, 1 включено
@@ -1657,61 +1590,76 @@ class _RoutePainter extends CustomPainter {
     required this.country,
   });
 
-  /// Европа сеткой 40×22: «#» суша.
+  /// Европа сеткой 39×28 по настоящим контурам стран
+  /// (долгота −12…46, широта 35…62): «#» суша.
   static const _eu = [
-    '.........................#####..........',
-    '..........##............#######....###..',
-    '.........###...........########...####..',
-    '........####..........#########..#####..',
-    '.......####...........########..######..',
-    '.......###..##.......##########.#######.',
-    '........#..###......###########.#######.',
-    '..........####.....#####################',
-    '.........####....#######################',
-    '.........###..##########################',
-    '..............##########################',
-    '.........##.############################',
-    '........################################',
-    '.......#################################',
-    '......##################################',
-    '.....#######.###########################',
-    '....#######...######.###################',
-    '...########...#######.#####.############',
-    '...######......#####...####..######.....',
-    '....####........###.....###...####......',
-    '.................###.....##.....##......',
-    '..................##.....#..............',
+    '...........#########..#################',
+    '...........#########...################',
+    '...........##########...###############',
+    '.....#......##.#####....###############',
+    '....###.........###.#...###############',
+    '....###......##.###...#################',
+    '....###......#####....#################',
+    '..##.###......#....####################',
+    '..##..##.....##########################',
+    '..##.####..############################',
+    '..#..####..############################',
+    '.....##################################',
+    '........###############################',
+    '......#################################',
+    '.....##################################',
+    '......#################################',
+    '.......######################.##.######',
+    '.......#####################..##.######',
+    '.......##########.##########......#####',
+    '..###########..###.########........####',
+    '..########....#.##...######.........###',
+    '..########.......##..############..####',
+    '..######......#...##.###..#############',
+    '..######......#....#..##..#############',
+    '..######..........#...##..#############',
+    '..#####..........##...##..#############',
+    '....#....######............####.#######',
+    '....##.#########........#.....#.#######',
   ];
 
-  /// Где на сетке страна сервера (по коду страны) и вы (Киев).
+  /// Где на сетке столица страны сервера и вы (Киев).
   static const _places = {
-    'NL': (13, 11),
-    'DE': (16, 12),
-    'FR': (11, 15),
-    'GB': (9, 9),
-    'FI': (25, 4),
-    'SE': (20, 5),
-    'PL': (22, 12),
-    'AT': (19, 15),
-    'CH': (14, 15),
-    'ES': (6, 18),
-    'IT': (17, 18),
-    'CZ': (19, 13),
-    'LV': (25, 8),
-    'LT': (25, 10),
-    'EE': (26, 6),
-    'RO': (27, 16),
-    'TR': (32, 20),
+    'NL': (11, 9),
+    'DE': (17, 9),
+    'FR': (9, 13),
+    'GB': (7, 10),
+    'FI': (24, 1),
+    'SE': (20, 2),
+    'PL': (22, 10),
+    'AT': (19, 14),
+    'CH': (13, 15),
+    'ES': (5, 22),
+    'IT': (16, 20),
+    'CZ': (17, 12),
+    'LV': (24, 5),
+    'LT': (25, 7),
+    'EE': (24, 2),
+    'RO': (25, 18),
+    'TR': (27, 21),
   };
-  static const _me = (31, 13);
+  static const _me = (28, 11);
 
   @override
   void paint(Canvas canvas, Size size) {
-    const cols = 40, rows = 22;
-    // Карта опущена к низу плитки и уходит за нижний край.
-    final top = 56.0;
-    final ch0 = (size.height - top) / (rows - 2.5);
-    final area = Rect.fromLTRB(4, top, size.width - 4, top + ch0 * rows);
+    const cols = 39, rows = 28;
+    // Квадратные клетки: вся Европа влезает по высоте под подписью,
+    // нижний ряд слегка уходит за край плитки.
+    final cell0 = math.min(
+      (size.width - 8) / cols,
+      (size.height - 44) / (rows - 1),
+    );
+    final area = Rect.fromLTWH(
+      (size.width - cell0 * cols) / 2,
+      size.height - cell0 * (rows - 1),
+      cell0 * cols,
+      cell0 * rows,
+    );
     final cw = area.width / cols, ch = area.height / rows;
     Offset at((int, int) p) =>
         Offset(area.left + (p.$1 + .5) * cw, area.top + (p.$2 + .5) * ch);
@@ -1736,46 +1684,20 @@ class _RoutePainter extends CustomPainter {
       for (var x = 0; x < cols; x++) {
         if (_eu[y].codeUnitAt(x) != 35) continue;
         final c = at((x, y));
-        switch (_mapStyle) {
-          case 2:
-            // Пиксели: квадратики, как кубики Батона; под дугой подсвечены.
-            var dmin = double.infinity;
-            for (final p in samples) {
-              dmin = math.min(dmin, (p - c).distance);
-            }
-            final k = w * (1 - (dmin / (cell * 3)).clamp(0.0, 1.0));
-            final side = cell * 0.62;
-            canvas.drawRRect(
-              RRect.fromRectAndRadius(
-                Rect.fromCenter(center: c, width: side, height: side),
-                Radius.circular(side * 0.18),
-              ),
-              Paint()..color = Color.lerp(land, hood, k * 0.85)!,
-            );
-          case 3:
-            // Волна: от вас к серверу по суше бежит рябь.
-            final dd = (c - me).distance / (srv - me).distance;
-            final ph = (dd - t * 1.2) * math.pi * 2;
-            final crest = math.pow(math.max(0.0, math.cos(ph)), 6).toDouble();
-            final k = w * crest;
-            canvas.drawCircle(
-              c,
-              cell * (0.24 + 0.14 * k),
-              Paint()..color = Color.lerp(land, hood, k * 0.9)!,
-            );
-          default:
-            // Светлячки: точки рядом с маршрутом светятся оранжевым.
-            var dmin = double.infinity;
-            for (final p in samples) {
-              dmin = math.min(dmin, (p - c).distance);
-            }
-            final k = w * (1 - (dmin / (cell * 4)).clamp(0.0, 1.0));
-            canvas.drawCircle(
-              c,
-              cell * (0.24 + 0.1 * k),
-              Paint()..color = Color.lerp(land, hood, k)!,
-            );
+        // Пиксели: квадратики, как кубики Батона; под дугой подсвечены.
+        var dmin = double.infinity;
+        for (final p in samples) {
+          dmin = math.min(dmin, (p - c).distance);
         }
+        final k = w * (1 - (dmin / (cell * 3)).clamp(0.0, 1.0));
+        final side = cell * 0.62;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: c, width: side, height: side),
+            Radius.circular(side * 0.18),
+          ),
+          Paint()..color = Color.lerp(land, hood, k * 0.85)!,
+        );
       }
     }
 
