@@ -453,6 +453,8 @@ h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
 .cta-hero{bottom:clamp(10px,2.5vh,30px)}
 .cta-hero::before,.cta-hero::after{left:0;right:0;border-radius:0}
 .cta-hero::after{height:100vh}
+
+@media (max-width:760px){.wmw::before{display:none}.cta-hero{bottom:9svh}.bub{top:calc(var(--bar) + 104px)}.stk[style*="left:16vw"]{top:31svh!important;left:6vw!important}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
