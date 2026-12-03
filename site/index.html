@@ -431,6 +431,30 @@ h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
 .pill{font-size:14px;font-weight:600}
 .fbtns .pill,.pcta{font-size:16px;font-weight:600}
 @media (max-width:760px){.heading h2,.ip h2{font-size:48px}.free h2,.nx h3{font-size:48px}.slide h3{font-size:36px}}
+.top.open .hcta{background:var(--plum);color:var(--cream)}
+
+/* фон без сливового, карточки выше, кнопка в конце блока */
+.fbox{background:transparent;color:var(--ink);border-radius:0}
+.fb2{color:var(--ink);box-shadow:inset 0 0 0 1px rgba(27,18,20,.25)}
+.dt.d2{background:var(--orange);color:var(--ink)}
+@media (min-width:761px){.wheel{top:calc(38vh + 225vw)}
+.pcta{opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .4s var(--ease),transform .5s var(--ease)}
+.peek.btn .pcta{opacity:1;transform:none;pointer-events:auto}
+.peek img{transition:transform .6s var(--ease)}
+.peek:not(.btn) img,.peek:not(.btn) .pcta{transform:translateY(calc(clamp(44px,3.6vw,56px) + 12px + clamp(18px,3.2vh,36px)))}}
+
+/* херо: пропорции Батона и надписи (вариант 3) */
+.baton .in{-webkit-mask:linear-gradient(#000 64%,transparent 74%)!important;mask:linear-gradient(#000 64%,transparent 74%)!important}@media (min-width:761px){.baton{height:82vh!important;width:calc(82vh * .658)!important;top:52.5%!important}.wmw{width:min(36vw,72vh)!important;margin-bottom:-.5vh!important}}
+
+/* херо без скругления и рамки */
+.hero .stage{margin:0;border-radius:0}
+@media (min-width:761px){.hero .stage{top:0;height:100vh}}
+.hdr::before{left:0;right:0;top:0;border-radius:0}
+.cta-hero{bottom:clamp(10px,2.5vh,30px)}
+.cta-hero::before,.cta-hero::after{left:0;right:0;border-radius:0}
+.cta-hero::after{height:100vh}
+
+@media (max-width:760px){.hdr{flex-direction:row-reverse}.wmw::before{display:none}.cta-hero{bottom:9svh}.bub{top:calc(var(--bar) + 17svh)}.stk[style*="left:16vw"]{top:31svh!important;left:6vw!important}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
@@ -438,7 +462,7 @@ try{if(sessionStorage.getItem("seenIntro")||/nointro/.test(q)||matchMedia("(pref
 d.classList.add("nobar");
 d.dataset.theme="mac";})();
 </script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://batonvpn.com/#org","name":"БатонVPN","alternateName":["Baton VPN","BatonVPN","Батон VPN"],"url":"https://batonvpn.com/","logo":"https://batonvpn.com/img/apple-touch-icon.png"},{"@type":"WebSite","@id":"https://batonvpn.com/#site","url":"https://batonvpn.com/","name":"БатонVPN","inLanguage":"ru","publisher":{"@id":"https://batonvpn.com/#org"}},{"@type":"SoftwareApplication","@id":"https://batonvpn.com/#app","name":"БатонVPN","alternateName":"Baton VPN","applicationCategory":"SecurityApplication","operatingSystem":"macOS 12+, Windows 10, Windows 11","description":"БатонVPN: простой VPN для Mac и Windows. Одна кнопка, без регистрации и настроек, протокол VLESS Reality, сервер в Нидерландах. 90 дней бесплатно, без карты.","url":"https://batonvpn.com/","image":"https://batonvpn.com/img/og.png","downloadUrl":["https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip","https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe"],"publisher":{"@id":"https://batonvpn.com/#org"},"offers":[{"@type":"Offer","price":"0","priceCurrency":"RUB","description":"90 дней бесплатно, без регистрации и без карты"},{"@type":"Offer","price":"199","priceCurrency":"RUB","description":"Подписка на месяц после пробного периода, до 3 устройств"},{"@type":"Offer","price":"1490","priceCurrency":"RUB","description":"Подписка на год после пробного периода, до 3 устройств"}]},{"@type":"FAQPage","@id":"https://batonvpn.com/#faq","mainEntity":[{"@type":"Question","name":"Как подключиться?","acceptedAnswer":{"@type":"Answer","text":"Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает."}},{"@type":"Question","name":"Нужна ли регистрация?","acceptedAnswer":{"@type":"Answer","text":"Нет. Ни почты, ни телефона, ни карты."}},{"@type":"Question","name":"Это правда бесплатно?","acceptedAnswer":{"@type":"Answer","text":"Да, 90 дней бесплатно. Карта не нужна."}},{"@type":"Question","name":"Что будет через 90 дней?","acceptedAnswer":{"@type":"Answer","text":"Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы."}},{"@type":"Question","name":"Какие данные вы храните?","acceptedAnswer":{"@type":"Answer","text":"Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал."}},{"@type":"Question","name":"На каких устройствах работает?","acceptedAnswer":{"@type":"Answer","text":"На Mac и Windows. Версии для iPhone и Android скоро."}}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://batonvpn.com/#org","name":"БатонVPN","alternateName":["Baton VPN","BatonVPN","Батон VPN"],"url":"https://batonvpn.com/","logo":"https://batonvpn.com/img/apple-touch-icon.png"},{"@type":"WebSite","@id":"https://batonvpn.com/#site","url":"https://batonvpn.com/","name":"БатонVPN","inLanguage":"ru","publisher":{"@id":"https://batonvpn.com/#org"}},{"@type":"SoftwareApplication","@id":"https://batonvpn.com/#app","name":"БатонVPN","alternateName":"Baton VPN","applicationCategory":"SecurityApplication","operatingSystem":"macOS 12+, Windows 10, Windows 11","description":"БатонVPN: простой VPN для Mac и Windows. Одна кнопка, без регистрации и настроек, протокол VLESS Reality, сервер в Нидерландах. 90 дней бесплатно, без карты.","url":"https://batonvpn.com/","image":"https://batonvpn.com/img/og.png","downloadUrl":["https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip","https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe"],"publisher":{"@id":"https://batonvpn.com/#org"},"offers":[{"@type":"Offer","price":"0","priceCurrency":"RUB","description":"90 дней бесплатно, без регистрации и без карты"},{"@type":"Offer","price":"199","priceCurrency":"RUB","description":"Подписка на месяц после пробного периода, до 3 устройств"},{"@type":"Offer","price":"1490","priceCurrency":"RUB","description":"Подписка на год после пробного периода, до 3 устройств"}]},{"@type":"FAQPage","@id":"https://batonvpn.com/#faq","mainEntity":[{"@type":"Question","name":"Как подключиться?","acceptedAnswer":{"@type":"Answer","text":"Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает."}},{"@type":"Question","name":"Нужна ли регистрация?","acceptedAnswer":{"@type":"Answer","text":"Нет. Ни почты, ни телефона, ни карты."}},{"@type":"Question","name":"Это правда бесплатно?","acceptedAnswer":{"@type":"Answer","text":"Да, 90 дней бесплатно. Карта не нужна."}},{"@type":"Question","name":"Что будет через 90 дней?","acceptedAnswer":{"@type":"Answer","text":"Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы."}},{"@type":"Question","name":"Какие данные вы храните?","acceptedAnswer":{"@type":"Answer","text":"Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал."}},{"@type":"Question","name":"На каких устройствах работает?","acceptedAnswer":{"@type":"Answer","text":"На Mac и Windows. Версии для iPhone и Android скоро."}},{"@type":"Question","name":"Работает ли в России?","acceptedAnswer":{"@type":"Answer","text":"Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим."}}]}]}</script>
 </head>
 <body>
 
@@ -470,7 +494,7 @@ d.dataset.theme="mac";})();
     <div class="cta"><a class="lip" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span><span class="t"><i data-auto-label>Скачать</i><i data-auto-label>Скачать</i></span></span></a></div>
   </div>
   <div class="panel" id="p-faq" data-for="faq">
-    <div class="faq" id="faqList"><div><h3>Как подключиться?</h3><p>Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает.</p></div><div><h3>Нужна ли регистрация?</h3><p>Нет. Ни почты, ни телефона, ни карты.</p></div><div><h3>Это правда бесплатно?</h3><p>Да, 90 дней бесплатно. Карта не нужна.</p></div><div><h3>Что будет через 90 дней?</h3><p>Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы.</p></div><div><h3>Какие данные вы храните?</h3><p>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</p></div><div><h3>На каких устройствах работает?</h3><p>На Mac и Windows. Версии для iPhone и Android скоро.</p></div></div>
+    <div class="faq" id="faqList"><div><h3>Как подключиться?</h3><p>Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает.</p></div><div><h3>Нужна ли регистрация?</h3><p>Нет. Ни почты, ни телефона, ни карты.</p></div><div><h3>Это правда бесплатно?</h3><p>Да, 90 дней бесплатно. Карта не нужна.</p></div><div><h3>Что будет через 90 дней?</h3><p>Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы.</p></div><div><h3>Какие данные вы храните?</h3><p>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</p></div><div><h3>На каких устройствах работает?</h3><p>На Mac и Windows. Версии для iPhone и Android скоро.</p></div><div><h3>Работает ли в России?</h3><p>Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим.</p></div></div>
   </div>
 </div>
 <div class="veil" id="veil"></div>
@@ -481,7 +505,7 @@ d.dataset.theme="mac";})();
   <a class="big" href="#about">О нас</a>
   <a class="big" href="#free">90 дней бесплатно</a>
   <h4>Вопросы</h4>
-  <div id="faqSheet"><details><summary>Как подключиться?</summary><p>Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает.</p></details><details><summary>Нужна ли регистрация?</summary><p>Нет. Ни почты, ни телефона, ни карты.</p></details><details><summary>Это правда бесплатно?</summary><p>Да, 90 дней бесплатно. Карта не нужна.</p></details><details><summary>Что будет через 90 дней?</summary><p>Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы.</p></details><details><summary>Какие данные вы храните?</summary><p>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</p></details><details><summary>На каких устройствах работает?</summary><p>На Mac и Windows. Версии для iPhone и Android скоро.</p></details></div>
+  <div id="faqSheet"><details><summary>Как подключиться?</summary><p>Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает.</p></details><details><summary>Нужна ли регистрация?</summary><p>Нет. Ни почты, ни телефона, ни карты.</p></details><details><summary>Это правда бесплатно?</summary><p>Да, 90 дней бесплатно. Карта не нужна.</p></details><details><summary>Что будет через 90 дней?</summary><p>Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы.</p></details><details><summary>Какие данные вы храните?</summary><p>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</p></details><details><summary>На каких устройствах работает?</summary><p>На Mac и Windows. Версии для iPhone и Android скоро.</p></details><details><summary>Работает ли в России?</summary><p>Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим.</p></details></div>
 </div>
 
 <main>
@@ -551,19 +575,6 @@ d.dataset.theme="mac";})();
     <img class="bn" src="/img/mana/v/b-phone.webp" alt="" loading="lazy"></div>
 </template>
 
-<section class="free" id="free" data-tone="light">
-  <div class="fbox">
-    <div class="ftxt rv">
-      <p class="flabel">Без регистрации и без карты</p>
-      <h2>90 дней<br>бесплатно</h2>
-      <p class="flead">Скачайте Батон, нажмите на&nbsp;переключатель и&nbsp;пользуйтесь. Через 90&nbsp;дней решите сами, продлевать или нет.</p>
-      <div class="fbtns"><a class="pill fb1" data-dl="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Скачать для Mac</a><a class="pill fb2" data-dl="win" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe">Скачать для Windows</a></div>
-      <small>Потом 199&nbsp;₽ в месяц или 1490&nbsp;₽ за год, до 3 устройств.</small>
-    </div>
-    <div class="fill rv" aria-hidden="true"><img class="trail" src="/img/mana/v/ribbon.webp" alt="" loading="lazy"><img class="bj" src="/img/mana/baton/pose-jump.webp" alt="" loading="lazy"></div>
-  </div>
-</section>
-
 <section class="ip" id="ip" data-tone="light">
   <p class="label">Четыре факта без мелкого шрифта</p>
   <h2>Что такое<br><span class="hl">Батон VPN?</span></h2>
@@ -577,6 +588,19 @@ d.dataset.theme="mac";})();
   </div>
 </section>
 <svg class="ip-wave" viewBox="0 0 100 6.5" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H100C80 8.5 20 8.5 0 0Z" fill="#FFB938"/></svg>
+
+<section class="free" id="free" data-tone="light">
+  <div class="fbox">
+    <div class="ftxt rv">
+      <p class="flabel">Без регистрации и без карты</p>
+      <h2>90 дней<br>бесплатно</h2>
+      <p class="flead">Скачайте Батон, нажмите на&nbsp;переключатель и&nbsp;пользуйтесь. Через 90&nbsp;дней решите сами, продлевать или нет.</p>
+      <div class="fbtns"><a class="pill fb1" data-dl="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Скачать для Mac</a><a class="pill fb2" data-dl="win" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe">Скачать для Windows</a></div>
+      <small>Потом 199&nbsp;₽ в месяц или 1490&nbsp;₽ за год, до 3 устройств. В&nbsp;России работает на домашнем интернете и&nbsp;Wi‑Fi, мобильный интернет скоро.</small>
+    </div>
+    <div class="fill rv" aria-hidden="true"><img class="trail" src="/img/mana/v/ribbon.webp" alt="" loading="lazy"><img class="bj" src="/img/mana/baton/pose-jump.webp" alt="" loading="lazy"></div>
+  </div>
+</section>
 </main>
 
 <footer class="foot" data-tone="light">
@@ -732,7 +756,7 @@ function frameLoop(){
       sw.style.opacity=clamp(1-(s-0.45)/0.3,0,1); sw.style.pointerEvents=s>0.7?"none":"";
     }
     /* колесо */
-    var q=clamp((sy-aTop)/(aH-vh),0,1);
+    var q=clamp((sy-aTop)/(aH-vh),0,1); peek.classList.toggle("btn",q>0.88);
     if(!reduce){
       var ang=wheelAngle(q); wheel.style.transform="rotate("+ang+"deg)";
       var r=clamp((sy-(aTop-0.55*vh))/(0.5*vh),0,1);
