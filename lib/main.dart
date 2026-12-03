@@ -1643,7 +1643,7 @@ class _RouteTileState extends State<_RouteTile>
 }
 
 /// Вид карты (для подбора дизайна): 1 светлячки, 2 пиксели, 3 волна.
-const _mapStyle = int.fromEnvironment('BATON_MAP', defaultValue: 1);
+const _mapStyle = int.fromEnvironment('BATON_MAP', defaultValue: 2);
 
 class _RoutePainter extends CustomPainter {
   final double w; // 0 выключено, 1 включено
