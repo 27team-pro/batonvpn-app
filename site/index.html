@@ -445,6 +445,14 @@ h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
 
 /* херо: пропорции Батона и надписи (вариант 3) */
 .baton .in{-webkit-mask:linear-gradient(#000 64%,transparent 74%)!important;mask:linear-gradient(#000 64%,transparent 74%)!important}@media (min-width:761px){.baton{height:82vh!important;width:calc(82vh * .658)!important;top:52.5%!important}.wmw{width:min(36vw,72vh)!important;margin-bottom:-.5vh!important}}
+
+/* херо без скругления и рамки */
+.hero .stage{margin:0;border-radius:0}
+@media (min-width:761px){.hero .stage{top:0;height:100vh}}
+.hdr::before{left:0;right:0;top:0;border-radius:0}
+.cta-hero{bottom:clamp(10px,2.5vh,30px)}
+.cta-hero::before,.cta-hero::after{left:0;right:0;border-radius:0}
+.cta-hero::after{height:100vh}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
