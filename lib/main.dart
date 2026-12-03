@@ -549,7 +549,7 @@ class _HomePageState extends State<HomePage>
                             alignment: Alignment.centerLeft,
                             child: Image.asset(
                               'assets/wordmark.png',
-                              height: 38,
+                              height: 46,
                               semanticLabel: 'Батон VPN',
                             ),
                           ),
