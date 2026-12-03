@@ -396,9 +396,7 @@ html[data-theme="mac"] .baton .bm,html[data-theme="win"] .baton .bw{opacity:1;tr
 @media (max-width:760px){.wm3d{filter:none}.baton .in{-webkit-mask:linear-gradient(#000 76%,transparent 87%);mask:linear-gradient(#000 76%,transparent 87%)}}
 .logo .wm{height:clamp(26px,2.6vw,40px)}
 .top[data-sec="hero"] .logo .ll{opacity:1}.top[data-sec="hero"] .logo .ld{opacity:0}
-.cta-hero .glass{pointer-events:auto;margin-top:.8vh}
-@media (min-width:761px){.wmw{width:34vw}.baton{top:43%}.bub{top:17vh}}
-@media (max-width:760px){.wmw{width:62vw}.baton{top:55%}.baton .in{-webkit-mask:linear-gradient(#000 72%,transparent 84%);mask:linear-gradient(#000 72%,transparent 84%)}}
+.hcta{background:var(--ink);color:#fff;text-decoration:none;white-space:nowrap}.hcta:hover{transform:scale(1.03)}@media (max-width:760px){.hdr .hcta{display:inline-flex;font-size:15px;padding:0 18px}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
@@ -420,7 +418,6 @@ d.dataset.theme="mac";})();
 
 <div class="top" id="top" data-tone="dark">
     <header class="hdr">
-    <a class="logo" href="/" aria-label="БатонVPN, на главную"><span class="wm"><img class="ll" src="/img/logo-wordmark.webp" alt="" width="1000" height="172"><img class="ld" src="/img/logo-wordmark-dark.webp" alt="" width="1000" height="172"></span></a>
     <nav class="nav" aria-label="Главное меню">
       <a class="pill" href="#about">О нас</a>
       <button class="pill" type="button" data-panel="who" aria-expanded="false" aria-controls="p-who">Для кого <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
@@ -428,6 +425,7 @@ d.dataset.theme="mac";})();
       <button class="pill" type="button" data-panel="dl" aria-expanded="false" aria-controls="p-dl">Скачать <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
       <button class="rnd burger" type="button" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h16M4 16h16"/></svg></button>
     </nav>
+    <a class="pill hcta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Попробовать бесплатно</a>
   </header>
   <div class="panel" id="p-who" data-for="who">
     <div class="tiles">
@@ -475,7 +473,6 @@ d.dataset.theme="mac";})();
   </div></div>
   <div class="cta-hero">
     <div class="wmw"><img class="wm3d" src="/img/wordmark-flat.webp" alt="БатонVPN" width="1200" height="516"><img class="wmc l" src="/img/mana/v/cloud.webp" alt=""><img class="wmc r" src="/img/mana/v/cloud.webp" alt=""></div>
-    <div class="glass"><a class="go-a" id="heroCta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span class="go-btn"><span class="t"><i>Попробовать бесплатно</i><i>Попробовать бесплатно</i></span></span></a><span class="cap">90 дней бесплатно</span></div>
   </div>
 </section>
 
