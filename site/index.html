@@ -439,7 +439,12 @@ h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
 .dt.d2{background:var(--orange);color:var(--ink)}
 @media (min-width:761px){.wheel{top:calc(38vh + 225vw)}
 .pcta{opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .4s var(--ease),transform .5s var(--ease)}
-.peek.btn .pcta{opacity:1;transform:none;pointer-events:auto}}
+.peek.btn .pcta{opacity:1;transform:none;pointer-events:auto}
+.peek img{transition:transform .6s var(--ease)}
+.peek:not(.btn) img,.peek:not(.btn) .pcta{transform:translateY(calc(clamp(44px,3.6vw,56px) + 12px + clamp(18px,3.2vh,36px)))}}
+
+/* херо: пропорции Батона и надписи (вариант 3) */
+.baton .in{-webkit-mask:linear-gradient(#000 64%,transparent 74%)!important;mask:linear-gradient(#000 64%,transparent 74%)!important}@media (min-width:761px){.baton{height:82vh!important;width:calc(82vh * .658)!important;top:52.5%!important}.wmw{width:min(36vw,72vh)!important;margin-bottom:-.5vh!important}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
