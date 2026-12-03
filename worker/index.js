@@ -1,11 +1,44 @@
 // batonvpn.com: отдаёт статический сайт из site/ и маленький API /api/ip
 // (какой IP видят сайты, провайдер и страна). Данные берутся из Cloudflare,
 // сторонние сервисы не нужны.
-const VPN_ASNS = new Set([20473]); // сеть, где стоят серверы БатонVPN
+// сети, где стоят серверы БатонVPN: Vultr (Амстердам), HostHatch (Стокгольм)
+const VPN_ASNS = new Set([20473, 63473]);
+
+// Бэкенд аккаунтов (batond). Приложение ходит сюда по https через
+// batonvpn.com, а воркер передаёт запрос на сервер. Если в стране
+// заблокирован IP сервера, ключи всё равно выдаются через Cloudflare.
+const BACKEND = "http://95.179.151.68:8080";
+
+async function proxyBackend(request, url) {
+  const target = BACKEND + url.pathname + url.search;
+  const headers = new Headers();
+  for (const h of ["authorization", "content-type", "user-agent"]) {
+    const v = request.headers.get(h);
+    if (v) headers.set(h, v);
+  }
+  try {
+    const res = await fetch(target, {
+      method: request.method,
+      headers,
+      body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
+    });
+    const out = new Response(res.body, res);
+    out.headers.set("cache-control", "no-store");
+    return out;
+  } catch (e) {
+    return new Response(JSON.stringify({ error: "backend_unreachable" }), {
+      status: 502,
+      headers: { "content-type": "application/json; charset=utf-8" },
+    });
+  }
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/v1/") || url.pathname.startsWith("/sub/")) {
+      return proxyBackend(request, url);
+    }
     if (url.pathname === "/api/ip") {
       const cf = request.cf || {};
       const asn = Number(cf.asn) || null;

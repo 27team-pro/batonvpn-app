@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,10 +9,17 @@ import 'vless.dart';
 
 /// Адрес бэкенда БатонVPN. Можно переопределить при сборке:
 /// flutter build macos --dart-define=BATON_API=https://api.example.com
-const apiBase = String.fromEnvironment(
-  'BATON_API',
-  defaultValue: 'http://95.179.151.68:8080',
-);
+const _apiOverride = String.fromEnvironment('BATON_API');
+
+/// Куда ходит приложение за аккаунтом и ключами, по порядку.
+/// Сначала https через batonvpn.com (Cloudflare проксирует на бэкенд),
+/// если недоступно — напрямую на сервер. Так приложение получит ключи,
+/// даже если в стране заблокирован один из адресов.
+const apiBases = [
+  if (_apiOverride != '') _apiOverride,
+  'https://batonvpn.com',
+  'http://95.179.151.68:8080',
+];
 
 class ServerInfo {
   final String id;
@@ -153,19 +161,45 @@ class AccountApi {
     return Account(data);
   }
 
+  /// Индекс адреса из [apiBases], который ответил последним.
+  static int _apiIndex = 0;
+
   static Future<Map<String, dynamic>> _call(
     String method,
     String path, {
     Map<String, dynamic>? body,
     String? token,
   }) async {
+    ApiException? last;
+    for (var i = 0; i < apiBases.length; i++) {
+      final idx = (_apiIndex + i) % apiBases.length;
+      try {
+        final data = await _callOnce(apiBases[idx], method, path, body: body, token: token);
+        _apiIndex = idx;
+        return data;
+      } on ApiException catch (e) {
+        // 4xx — ответ самого бэкенда (неверный токен и т. п.), другой адрес не поможет
+        if (e.code >= 400 && e.code < 500) rethrow;
+        last = e;
+      }
+    }
+    throw last ?? ApiException(0, 'Нет связи с сервером БатонVPN');
+  }
+
+  static Future<Map<String, dynamic>> _callOnce(
+    String base,
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    String? token,
+  }) async {
     final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 10)
+      ..connectionTimeout = const Duration(seconds: 8)
       ..userAgent = 'BatonVPN/1.0 (${Platform.operatingSystem})';
     // Запросы к своему бэкенду идут напрямую, мимо системного прокси.
     client.findProxy = (_) => 'DIRECT';
     try {
-      final req = await client.openUrl(method, Uri.parse('$apiBase$path'));
+      final req = await client.openUrl(method, Uri.parse('$base$path'));
       if (token != null) req.headers.set('Authorization', 'Bearer $token');
       if (body != null) {
         req.headers.contentType = ContentType.json;
@@ -176,9 +210,17 @@ class AccountApi {
       if (res.statusCode != 200) {
         throw ApiException(res.statusCode, text);
       }
-      return jsonDecode(text) as Map<String, dynamic>;
+      final data = jsonDecode(text);
+      if (data is! Map<String, dynamic>) throw ApiException(502, 'bad response');
+      return data;
     } on SocketException {
       throw ApiException(0, 'Нет связи с сервером БатонVPN');
+    } on HandshakeException {
+      throw ApiException(0, 'Нет связи с сервером БатонVPN');
+    } on TimeoutException {
+      throw ApiException(0, 'Нет связи с сервером БатонVPN');
+    } on FormatException {
+      throw ApiException(502, 'bad response');
     } finally {
       client.close(force: true);
     }
