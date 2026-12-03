@@ -1391,8 +1391,7 @@ class _StatusTileState extends State<_StatusTile>
                       Positioned(
                         top: 14,
                         right: 16,
-                        // Надпись в градиентном кружке с кольцом, как аватарка,
-                        // буквы чёрным градиентом.
+                        // Белая надпись в кружке с закатным градиентом и кольцом.
                         child: (widget.mark ?? (Widget c) => c)(
                           Container(
                             width: 66,
@@ -1407,20 +1406,22 @@ class _StatusTileState extends State<_StatusTile>
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: _avaBg,
-                              ),
-                              child: ShaderMask(
-                                blendMode: BlendMode.srcIn,
-                                shaderCallback: (r) => LinearGradient(
+                                // Закат: сливочный, персиковый, розовый.
+                                gradient: const LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
-                                  colors: _avaInk,
-                                ).createShader(r),
-                                child: Image.asset(
-                                  'assets/wordmark.png',
-                                  width: 44,
-                                  semanticLabel: 'Батон VPN',
+                                  colors: [
+                                    Color(0xFFFFC27A),
+                                    Color(0xFFFF9466),
+                                    Color(0xFFF7679A),
+                                  ],
                                 ),
+                              ),
+                              // Белая надпись: картинка уже белая.
+                              child: Image.asset(
+                                'assets/wordmark.png',
+                                width: 44,
+                                semanticLabel: 'Батон VPN',
                               ),
                             ),
                           ),
@@ -1635,34 +1636,6 @@ class _RouteTileState extends State<_RouteTile>
     );
   }
 }
-
-/// Вид круга с лого (выбор из вариантов).
-const _ava = int.fromEnvironment('BATON_AVA', defaultValue: 1);
-
-/// Фон круга: 1 цвета бренда, 2 закат, 3 слива.
-final Gradient _avaBg = switch (_ava) {
-  2 => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFFFF4C2), Color(0xFFFFC08A), Color(0xFFFF8FB8)],
-  ),
-  3 => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF8A3A6E), Color(0xFF4A1C44), Color(0xFF2A0F28)],
-  ),
-  _ => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFFD8143), Color(0xFFD12A76), Color(0xFF8026E6)],
-  ),
-};
-
-/// Цвет надписи на круге.
-List<Color> get _avaInk => switch (_ava) {
-  2 => const [Color(0xFF1A0E14), Color(0xFF5A2A3A)],
-  _ => const [Color(0xFFFFFFFF), Color(0xFFFFE3CC)],
-};
 
 class _RoutePainter extends CustomPainter {
   final double w; // 0 выключено, 1 включено
