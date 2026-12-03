@@ -432,6 +432,14 @@ h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
 .fbtns .pill,.pcta{font-size:16px;font-weight:600}
 @media (max-width:760px){.heading h2,.ip h2{font-size:48px}.free h2,.nx h3{font-size:48px}.slide h3{font-size:36px}}
 .top.open .hcta{background:var(--plum);color:var(--cream)}
+
+/* фон без сливового, карточки выше, кнопка в конце блока */
+.fbox{background:transparent;color:var(--ink);border-radius:0}
+.fb2{color:var(--ink);box-shadow:inset 0 0 0 1px rgba(27,18,20,.25)}
+.dt.d2{background:var(--orange);color:var(--ink)}
+@media (min-width:761px){.wheel{top:calc(38vh + 225vw)}
+.pcta{opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .4s var(--ease),transform .5s var(--ease)}
+.peek.btn .pcta{opacity:1;transform:none;pointer-events:auto}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
@@ -733,7 +741,7 @@ function frameLoop(){
       sw.style.opacity=clamp(1-(s-0.45)/0.3,0,1); sw.style.pointerEvents=s>0.7?"none":"";
     }
     /* колесо */
-    var q=clamp((sy-aTop)/(aH-vh),0,1);
+    var q=clamp((sy-aTop)/(aH-vh),0,1); peek.classList.toggle("btn",q>0.88);
     if(!reduce){
       var ang=wheelAngle(q); wheel.style.transform="rotate("+ang+"deg)";
       var r=clamp((sy-(aTop-0.55*vh))/(0.5*vh),0,1);
