@@ -1663,9 +1663,18 @@ class _RouteTileState extends State<_RouteTile>
     duration: const Duration(milliseconds: 1600),
   );
 
+  /// Пиксельный Батон с айфоном рядом с точкой «Вы».
+  ImageInfo? pin;
+  final _pinStream = const AssetImage('assets/baton_you.png')
+      .resolve(ImageConfiguration.empty);
+  late final _pinListener = ImageStreamListener((info, _) {
+    if (mounted) setState(() => pin = info);
+  });
+
   @override
   void initState() {
     super.initState();
+    _pinStream.addListener(_pinListener);
     _sync();
   }
 
@@ -1687,6 +1696,7 @@ class _RouteTileState extends State<_RouteTile>
 
   @override
   void dispose() {
+    _pinStream.removeListener(_pinListener);
     flow.dispose();
     super.dispose();
   }
@@ -1730,6 +1740,7 @@ class _RouteTileState extends State<_RouteTile>
                       t: flow.value,
                       server: widget.server,
                       country: widget.country,
+                      pin: pin,
                     ),
                   ),
                 ),
@@ -1807,6 +1818,7 @@ class _RoutePainter extends CustomPainter {
   final double t; // бег штрихов по дуге
   final String server;
   final String country;
+  final ImageInfo? pin;
 
   /// true — только карта точками, false — только дуга, точки и подписи.
   final bool mapOnly;
@@ -1815,6 +1827,7 @@ class _RoutePainter extends CustomPainter {
     required this.t,
     required this.server,
     required this.country,
+    this.pin,
     this.mapOnly = false,
   });
 
@@ -2050,12 +2063,23 @@ class _RoutePainter extends CustomPainter {
     }
   }
 
-  /// Точка «Вы»: оранжевая мишень с белым центром и мягким кругом.
+  /// Точка «Вы»: оранжевая мишень с белым центром и мягким кругом,
+  /// слева от неё стоит пиксельный Батон с айфоном.
   void _paintPin(Canvas canvas, Offset at) {
     canvas.drawCircle(at, 16, Paint()..color = hood.withValues(alpha: 0.14));
     canvas.drawCircle(at, 10.5, Paint()..color = surface);
     canvas.drawCircle(at, 7.5, Paint()..color = hood);
     canvas.drawCircle(at, 2.8, Paint()..color = surface);
+    final img = pin?.image;
+    if (img == null) return;
+    const h = 56.0;
+    final w = h * img.width / img.height;
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      Rect.fromLTWH(at.dx - 14 - w, at.dy + 10 - h, w, h),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
   }
 
   /// Европа точками: к краям плитки клетки плавно тают.
@@ -2105,6 +2129,7 @@ class _RoutePainter extends CustomPainter {
       o.t != t ||
       o.server != server ||
       o.country != country ||
+      o.pin != pin ||
       o.mapOnly != mapOnly;
 }
 
