@@ -36,10 +36,10 @@ const page = Color(0xFFFAFAFA);
 const plate = Color(0xFFFFFFFF);
 // Плитки чуть темнее фона, чтобы не сливались с ним.
 const tileFill = Color(0xCCFFFFFF);
-const pageGradient = LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [Color(0xFFFFF6EC), Color(0xFFFAFAFA)],
+const pageGradient = RadialGradient(
+  center: Alignment.topLeft,
+  radius: 1.3,
+  colors: [Color(0xFFFFE3DC), Color(0xFFF7F7F8)],
 );
 
 // Системный шрифт: SF Pro на Mac, Segoe UI на Windows.
