@@ -120,8 +120,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (demo.isEmpty) {
       _load();
     } else {
-      // Вариант плитки «Маршрут» для сравнения на скриншотах: ?rv=1…5.
-      _rv = int.tryParse(Uri.base.queryParameters['rv'] ?? '') ?? 0;
       _demo(demo);
     }
     refresher = Timer.periodic(
@@ -1165,24 +1163,6 @@ class _KeyPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
-/// Белая плашка под подписью поверх карты.
-class _Chip extends StatelessWidget {
-  final Widget child;
-  const _Chip({required this.child});
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: surface,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: child,
-    ),
-  );
-}
-
 class _Label extends StatelessWidget {
   final String text;
   final Color color;
@@ -1639,96 +1619,24 @@ class _BentoSwitch extends StatelessWidget {
   }
 }
 
-/// Вариант подписей плитки «Маршрут» (0 — как сейчас), только для демо.
-int _rv = 0;
-
-/// Флаг полосами в прямоугольнике или круге.
-void _paintFlag(Canvas canvas, Rect fr, String country, {bool round = false}) {
-  final stripes = _RoutePainter._flags[country.toUpperCase()];
-  if (stripes == null) return;
-  final shape = round
-      ? RRect.fromRectAndRadius(fr, Radius.circular(fr.height / 2))
-      : RRect.fromRectAndRadius(fr, const Radius.circular(3));
-  canvas.save();
-  canvas.clipRRect(shape);
-  final (vertical, colors) = stripes;
-  for (var i = 0; i < colors.length; i++) {
-    final r = vertical
-        ? Rect.fromLTWH(
-            fr.left + fr.width * i / colors.length,
-            fr.top,
-            fr.width / colors.length + 0.5,
-            fr.height,
-          )
-        : Rect.fromLTWH(
-            fr.left,
-            fr.top + fr.height * i / colors.length,
-            fr.width,
-            fr.height / colors.length + 0.5,
-          );
-    canvas.drawRect(r, Paint()..color = Color(colors[i]));
-  }
-  canvas.restore();
-  canvas.drawRRect(
-    shape,
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.75
-      ..color = ink.withValues(alpha: 0.14),
-  );
-}
-
-class _Flag extends StatelessWidget {
-  final String country;
-  final double w, h;
-  const _Flag(this.country, {this.w = 24, this.h = 16});
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: Size(w, h),
-    painter: _FlagPainter(country),
-  );
-}
-
-class _FlagPainter extends CustomPainter {
-  final String country;
-  _FlagPainter(this.country);
-  @override
-  void paint(Canvas canvas, Size size) =>
-      _paintFlag(canvas, Offset.zero & size, country);
-  @override
-  bool shouldRepaint(_FlagPainter o) => o.country != country;
-}
-
-/// Крупная белая плашка верхнего ряда (варианты 1–5).
-class _BigChip extends StatelessWidget {
+/// Крупная плашка верхнего ряда плитки «Маршрут».
+class _RouteChip extends StatelessWidget {
   final Widget child;
-  final bool pill;
-  const _BigChip({required this.child, this.pill = false});
+  final Color color;
+  const _RouteChip({required this.child, this.color = surface});
+
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: surface,
-      borderRadius: BorderRadius.circular(pill ? 999 : 10),
+      color: color,
+      borderRadius: BorderRadius.circular(10),
     ),
     child: Padding(
-      padding: EdgeInsets.symmetric(horizontal: pill ? 14 : 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: child,
     ),
   );
 }
-
-const _big = TextStyle(
-  fontSize: 16,
-  height: 22 / 16,
-  fontWeight: FontWeight.w500,
-  color: ink,
-);
-const _bigIp = TextStyle(
-  fontSize: 16,
-  height: 22 / 16,
-  color: muted,
-  fontFeatures: [FontFeature.tabularFigures()],
-);
 
 /// Плитка «Маршрут»: карта точками и дуга от вас до сервера.
 class _RouteTile extends StatefulWidget {
@@ -1786,216 +1694,6 @@ class _RouteTileState extends State<_RouteTile>
     super.dispose();
   }
 
-  Widget get _chevron => widget.onTap == null
-      ? const SizedBox.shrink()
-      : const Padding(
-          padding: EdgeInsets.only(left: 8),
-          child: PixelIcon(PixelIcons.chevron, size: 14, color: muted),
-        );
-
-  /// Верхний ряд и плашки поверх карты в вариантах 1–5.
-  List<Widget> _overlay() {
-    final ip = widget.ip;
-    switch (_rv) {
-      case 2:
-        // Пилюли: «Маршрут» и IP с точкой «в сети».
-        return [
-          Positioned(
-            left: 16,
-            top: 14,
-            right: 16,
-            child: Row(
-              children: [
-                const _BigChip(pill: true, child: Text('Маршрут', style: _big)),
-                const Spacer(),
-                if (ip != null)
-                  _BigChip(
-                    pill: true,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF22A35A),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(ip, style: _bigIp),
-                      ],
-                    ),
-                  ),
-                _chevron,
-              ],
-            ),
-          ),
-        ];
-      case 3:
-        // Одна широкая плашка-шапка: «Маршрут» слева, IP справа.
-        return [
-          Positioned(
-            left: 14,
-            top: 14,
-            right: 14,
-            child: Container(
-              height: 46,
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  const Text(
-                    'Маршрут',
-                    style: TextStyle(
-                      fontSize: 17,
-                      height: 22 / 17,
-                      fontWeight: FontWeight.w600,
-                      color: ink,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (ip != null) Text(ip, style: _bigIp),
-                  _chevron,
-                ],
-              ),
-            ),
-          ),
-        ];
-      case 4:
-        // Карточка назначения внизу: флаг, страна и IP.
-        return [
-          const Positioned(
-            left: 16,
-            top: 14,
-            child: _BigChip(child: Text('Маршрут', style: _big)),
-          ),
-          if (widget.server.isNotEmpty)
-            Positioned(
-              left: 16,
-              bottom: 14,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _Flag(widget.country, w: 30, h: 20),
-                      const SizedBox(width: 12),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.server,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              height: 22 / 17,
-                              fontWeight: FontWeight.w600,
-                              color: ink,
-                            ),
-                          ),
-                          Text(
-                            ip ?? 'Не подключено',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              height: 18 / 14,
-                              color: muted,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ],
-                      ),
-                      _chevron,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ];
-      default:
-        // 1 и 5: те же места, плашки крупнее. В 5-м IP уходит к серверу.
-        return [
-          Positioned(
-            left: 16,
-            top: 14,
-            right: 16,
-            child: Row(
-              children: [
-                const _BigChip(child: Text('Маршрут', style: _big)),
-                const Spacer(),
-                if (ip != null && _rv == 1)
-                  _BigChip(child: Text(ip, style: _bigIp)),
-                // 6 и 7: вариант 1, IP выделен зелёным или оранжевым.
-                if (ip != null && _rv == 6)
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDDF3E5),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF1F9D55),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            ip,
-                            style: _bigIp.copyWith(
-                              color: const Color(0xFF14653A),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (ip != null && _rv == 7)
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: hood,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      child: Text(
-                        ip,
-                        style: _bigIp.copyWith(
-                          color: surface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                _chevron,
-              ],
-            ),
-          ),
-        ];
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     // Ровная светлая плитка, карта пикселями на всю её площадь.
@@ -2035,44 +1733,70 @@ class _RouteTileState extends State<_RouteTile>
                       t: flow.value,
                       server: widget.server,
                       country: widget.country,
-                      ip: widget.ip,
                     ),
                   ),
                 ),
               ),
-              if (_rv == 0) ...[
               Positioned(
-                left: 18,
-                top: 16,
-                right: 18,
+                left: 16,
+                top: 14,
+                right: 16,
                 child: Row(
                   children: [
                     // Подписи на белых плашках, чтобы не путались с пикселями.
-                    const _Chip(child: _Label('Маршрут')),
+                    const _RouteChip(
+                      child: Text(
+                        'Маршрут',
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 22 / 16,
+                          fontWeight: FontWeight.w500,
+                          color: ink,
+                        ),
+                      ),
+                    ),
                     const Spacer(),
+                    // IP выделен зелёным: VPN включён и трафик идёт через него.
                     if (widget.ip != null)
-                      _Chip(
-                        child: Text(
-                          widget.ip!,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            height: 20 / 14,
-                            color: muted,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
+                      _RouteChip(
+                        color: const Color(0xFFDDF3E5),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF1F9D55),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              widget.ip!,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                height: 22 / 16,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF14653A),
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     if (widget.onTap != null)
-                      const PixelIcon(
-                        PixelIcons.chevron,
-                        size: 12,
-                        color: muted,
+                      const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: PixelIcon(
+                          PixelIcons.chevron,
+                          size: 14,
+                          color: muted,
+                        ),
                       ),
                   ],
                 ),
               ),
-              ] else
-                ..._overlay(),
             ],
           ),
         ),
@@ -2086,7 +1810,6 @@ class _RoutePainter extends CustomPainter {
   final double t; // бег штрихов по дуге
   final String server;
   final String country;
-  final String? ip;
 
   /// true — только карта точками, false — только дуга, точки и подписи.
   final bool mapOnly;
@@ -2095,7 +1818,6 @@ class _RoutePainter extends CustomPainter {
     required this.t,
     required this.server,
     required this.country,
-    this.ip,
     this.mapOnly = false,
   });
 
@@ -2244,35 +1966,44 @@ class _RoutePainter extends CustomPainter {
     );
     dot(srv, arcColor);
 
-    void label(String text, Offset at, Color color, {String flag = ''}) {
+    void label(
+      String text,
+      Offset at,
+      Color color, {
+      String flag = '',
+      double size = 15,
+      FontWeight weight = FontWeight.w500,
+    }) {
       final tp = TextPainter(
         text: TextSpan(
           text: text,
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
+            fontSize: size,
+            height: 1.25,
+            fontWeight: weight,
             color: color,
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
       final stripes = _flags[flag.toUpperCase()];
-      final fw = stripes == null ? 0.0 : 16.0, fh = 11.0, fg = fw > 0 ? 6.0 : 0;
+      final fw = stripes == null ? 0.0 : 22.0, fh = 15.0, fg = fw > 0 ? 8.0 : 0;
+      const px = 10.0, py = 6.0;
       final full = fw + fg + tp.width;
       final box = Rect.fromLTWH(
-        at.dx - full / 2 - 6,
-        at.dy - 3,
-        full + 12,
-        tp.height + 6,
+        at.dx - full / 2 - px,
+        at.dy - py,
+        full + px * 2,
+        tp.height + py * 2,
       );
       canvas.drawRRect(
-        RRect.fromRectAndRadius(box, const Radius.circular(6)),
+        RRect.fromRectAndRadius(box, const Radius.circular(9)),
         Paint()..color = surface,
       );
       if (stripes != null) {
-        final fr = Rect.fromLTWH(box.left + 6, box.center.dy - fh / 2, fw, fh);
+        final fr = Rect.fromLTWH(box.left + px, box.center.dy - fh / 2, fw, fh);
         canvas.save();
-        canvas.clipRRect(RRect.fromRectAndRadius(fr, const Radius.circular(2)));
+        canvas.clipRRect(RRect.fromRectAndRadius(fr, const Radius.circular(3)));
         final (vertical, colors) = stripes;
         for (var i = 0; i < colors.length; i++) {
           final r = vertical
@@ -2292,104 +2023,27 @@ class _RoutePainter extends CustomPainter {
         }
         canvas.restore();
         canvas.drawRRect(
-          RRect.fromRectAndRadius(fr, const Radius.circular(2)),
+          RRect.fromRectAndRadius(fr, const Radius.circular(3)),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 0.5
+            ..strokeWidth = 0.75
             ..color = ink.withValues(alpha: 0.12),
         );
       }
-      tp.paint(canvas, Offset(box.left + 6 + fw + fg, at.dy));
+      tp.paint(canvas, Offset(box.left + px + fw + fg, at.dy));
     }
 
-    if (_rv != 0) {
-      _bigLabels(canvas, me, srv);
-      return;
-    }
-    label('Вы', me + const Offset(0, 12), muted);
+    label('Вы', me + const Offset(0, 19), muted);
     if (server.isNotEmpty) {
-      label(server, srv + const Offset(0, 14), ink, flag: country);
+      label(
+        server,
+        srv + const Offset(0, 21),
+        ink,
+        flag: country,
+        size: 16,
+        weight: FontWeight.w600,
+      );
     }
-  }
-
-  /// Крупные плашки «Вы» и страны с флагом (варианты 1–5).
-  void _bigLabels(Canvas canvas, Offset me, Offset srv) {
-    final pill = _rv == 2;
-    final tail = _rv == 3;
-    TextPainter tp(String t, double fs, FontWeight fw, Color c) => TextPainter(
-      text: TextSpan(
-        text: t,
-        style: TextStyle(
-          fontSize: fs,
-          height: 1.25,
-          fontWeight: fw,
-          color: c,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    void plate(
-      Offset anchor, {
-      required TextPainter main,
-      TextPainter? sub,
-      String flag = '',
-    }) {
-      final hasFlag = _flags.containsKey(flag.toUpperCase());
-      final fw = !hasFlag ? 0.0 : (pill ? 18.0 : 22.0);
-      final fh = pill ? 18.0 : 15.0;
-      final gap = hasFlag ? 8.0 : 0.0;
-      final px = pill ? 12.0 : 10.0, py = 6.0;
-      final textW = math.max(main.width, sub?.width ?? 0);
-      final w = px * 2 + fw + gap + textW;
-      final h = py * 2 + main.height + (sub?.height ?? 0);
-      final box = Rect.fromLTWH(anchor.dx - w / 2, anchor.dy, w, h);
-      final r = pill ? h / 2 : (sub != null ? 12.0 : 9.0);
-      final paint = Paint()..color = surface;
-      if (tail) {
-        // Уголок к точке.
-        final cx = anchor.dx;
-        canvas.drawPath(
-          Path()
-            ..moveTo(cx - 7, box.top + 1)
-            ..lineTo(cx, box.top - 6)
-            ..lineTo(cx + 7, box.top + 1)
-            ..close(),
-          paint,
-        );
-      }
-      canvas.drawRRect(RRect.fromRectAndRadius(box, Radius.circular(r)), paint);
-      if (hasFlag) {
-        final fy = sub == null
-            ? box.center.dy - fh / 2
-            : box.top + py + (main.height - fh) / 2;
-        _paintFlag(
-          canvas,
-          Rect.fromLTWH(box.left + px, fy, fw, fh),
-          flag,
-          round: pill,
-        );
-      }
-      final tx = box.left + px + fw + gap;
-      main.paint(canvas, Offset(tx, box.top + py));
-      sub?.paint(canvas, Offset(tx, box.top + py + main.height));
-    }
-
-    final drop = tail ? 16.0 : 13.0;
-    plate(
-      me + Offset(0, drop),
-      main: tp('Вы', 15, FontWeight.w500, muted),
-    );
-    if (server.isEmpty || _rv == 4) return;
-    plate(
-      srv + Offset(0, drop + 2),
-      main: tp(server, 16, FontWeight.w600, ink),
-      sub: _rv == 5 && ip != null
-          ? tp(ip!, 13, FontWeight.w400, muted)
-          : null,
-      flag: country,
-    );
   }
 
   /// Европа точками: к краям плитки клетки тают и размываются.
@@ -2442,7 +2096,6 @@ class _RoutePainter extends CustomPainter {
       o.t != t ||
       o.server != server ||
       o.country != country ||
-      o.ip != ip ||
       o.mapOnly != mapOnly;
 }
 
