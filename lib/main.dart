@@ -31,8 +31,12 @@ const hood = Color(0xFFF97316);
 const hoodHover = Color(0xFFFF8A33);
 const onHood = Color(0xFF1B0D05);
 const bad = Color(0xFFB42318);
+// Фон экрана под плитками и плашки подписей на белой карте.
+const page = Color(0xFFFAFAFA);
+const plate = Color(0xFFF3F2F0);
 
-const sans = 'Geist';
+// Системный шрифт: SF Pro на Mac, Segoe UI на Windows.
+const String? sans = null;
 const mono = 'GeistMono';
 const pixel = 'Tiny5';
 
@@ -588,7 +592,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final code = needsCode;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: page,
       body: Stack(
         children: [
           SafeArea(
@@ -1618,7 +1622,7 @@ class _BentoSwitch extends StatelessWidget {
 class _RouteChip extends StatelessWidget {
   final Widget child;
   final Color color;
-  const _RouteChip({required this.child, this.color = surface});
+  const _RouteChip({required this.child, this.color = plate});
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -1696,7 +1700,7 @@ class _RouteTileState extends State<_RouteTile>
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Ink(
-        color: bg,
+        color: surface,
         child: InkWell(
           onTap: widget.onTap,
           child: Stack(
@@ -1738,7 +1742,7 @@ class _RouteTileState extends State<_RouteTile>
                 right: 16,
                 child: Row(
                   children: [
-                    // Подписи на белых плашках, чтобы не путались с пикселями.
+                    // Подписи на светлых плашках, чтобы не путались с пикселями.
                     const _RouteChip(
                       child: Text(
                         'Маршрут',
@@ -1993,7 +1997,7 @@ class _RoutePainter extends CustomPainter {
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(box, const Radius.circular(9)),
-        Paint()..color = surface,
+        Paint()..color = plate,
       );
       if (stripes != null) {
         final fr = Rect.fromLTWH(box.left + px, box.center.dy - fh / 2, fw, fh);
@@ -2144,7 +2148,7 @@ class _StatsTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
     decoration: BoxDecoration(
-      color: bg,
+      color: surface,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Row(
