@@ -122,6 +122,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     } else {
       // Вариант нижней части экрана для сравнения на скриншотах: ?lv=1…5.
       _lv = int.tryParse(Uri.base.queryParameters['lv'] ?? '') ?? 0;
+      _ipTone = int.tryParse(Uri.base.queryParameters['ip'] ?? '') ?? 1;
       _demo(demo);
     }
     refresher = Timer.periodic(
@@ -1774,10 +1775,10 @@ class _RouteTileState extends State<_RouteTile>
                       ),
                     ),
                     const Spacer(),
-                    // IP выделен зелёным: VPN включён и трафик идёт через него.
+                    // IP выделен мягким персиковым, в тон плитке «Доступ».
                     if (widget.ip != null)
                       _RouteChip(
-                        color: const Color(0xFFDDF3E5),
+                        color: _ipTone == 2 ? const Color(0xFFFFD6B5) : const Color(0xFFFFE7D4),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1785,19 +1786,23 @@ class _RouteTileState extends State<_RouteTile>
                               width: 8,
                               height: 8,
                               decoration: const BoxDecoration(
-                                color: Color(0xFF1F9D55),
+                                color: hood,
                                 shape: BoxShape.circle,
                               ),
                             ),
                             const SizedBox(width: 8),
                             Text(
                               widget.ip!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 height: 22 / 16,
                                 fontWeight: FontWeight.w500,
-                                color: Color(0xFF14653A),
-                                fontFeatures: [FontFeature.tabularFigures()],
+                                color: _ipTone == 2
+                                    ? const Color(0xFF7C2D12)
+                                    : const Color(0xFF9A3412),
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],
@@ -2326,6 +2331,9 @@ class _FlatTile extends StatelessWidget {
     ),
   );
 }
+
+/// Оттенок IP-пилюли: 1 светлее, 2 чуть насыщеннее (демо: ?ip=2).
+int _ipTone = 1;
 
 /// Вариант нижней части экрана (0 — как сейчас), только для демо.
 int _lv = 0;
