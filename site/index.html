@@ -30,7 +30,7 @@
 <link rel="preload" href="/fonts/manrope-var-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/img/mana/v/b-laptop.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="/css/game.css">
-<script>(function(){var q=new URLSearchParams(location.search),h=document.documentElement;var d={pk:"1",hb:"4",pl:"3",ib:"1",fr:"1",ic:"1"};Object.keys(d).forEach(function(k){var v=q.get(k);h.classList.add(k+(/^[1-5]$/.test(v||"")?v:d[k]))})})();</script>
+<script>(function(){var q=new URLSearchParams(location.search),h=document.documentElement;var d={hb:"4",pl:"3",ib:"1",fr:"1",ic:"1"};Object.keys(d).forEach(function(k){var v=q.get(k);h.classList.add(k+(/^[1-5]$/.test(v||"")?v:d[k]))})})();</script>
 <style>
 /* Версия по образцу en.manayerbamate.com: та же композиция, сетка и движение, весь контент свой. */
 @font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url(/fonts/manrope-var-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -459,38 +459,10 @@ h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
 
 /* ===== правки 6 дек: варианты (?pv ?hb ?pl ?ib ?fr = 1..5) ===== */
 
-/* 1. Батон внизу «Это видит любой сайт»: 5 сцен (?pk=1..5), без кнопки */
+/* 1. Батон внизу «Это видит любой сайт»: без кнопки, лапы ровно на краю секции */
 .peek .pcta{display:none!important}
 .peek{padding-bottom:0}
-.peek img.pk-b{position:relative;z-index:2;transform:none!important}
-.peek .pk-fx{display:none;position:absolute;pointer-events:none}
-.peek .pk-fx,.peek:not(.btn) .pk-fx{transform:none}
-@media (min-width:761px){
-/* pk1: кирпичная стена, Батон выглядывает из-за неё */
-.pk1 .peek .pk-wall{display:block;left:50%;bottom:0;width:100vw;height:10vh;translate:-50% 0;z-index:1;background:url(/img/mana/v/wall-strip.webp) center bottom/auto 10vh repeat-x}
-.pk1 .peek img.pk-b{margin-bottom:8.6vh}
-/* pk2: облака */
-.pk2 .peek .pk-cl{display:block;z-index:3;bottom:-4vh;height:16vh;width:auto}
-.pk2 .peek .pk-cl.a{left:calc(50% - 20vw)}.pk2 .peek .pk-cl.b{left:calc(50% - 7vw);height:11vh;bottom:-4vh}.pk2 .peek .pk-cl.c{left:calc(50% + 6vw);scale:-1 1}
-.pk2 .peek .pk-cl.d{left:calc(50% - 40vw);height:12vh;bottom:-3vh}.pk2 .peek .pk-cl.e{left:calc(50% + 24vw);height:12vh;bottom:-3vh;scale:-1 1}
-.pk2 .peek img.pk-b{margin-bottom:-3vh}
-/* pk3: карточка с IP, Батон держится за неё лапами */
-.pk3 .peek .pk-card{display:flex;left:50%;bottom:0;translate:-50% 0;z-index:1;width:min(560px,40vw);height:12vh;background:#fff;border-radius:28px 28px 0 0;align-items:center;justify-content:center;gap:12px;font-size:var(--fs-s);font-weight:600;color:var(--ink)}
-.pk3 .peek .pk-card i{font-style:normal;opacity:.55;font-weight:500}
-.pk3 .peek img.pk-b{margin-bottom:10.6vh}
-/* pk4: Батон за большим щитом */
-.pk4 .peek .pk-sh{display:block;z-index:3;left:calc(50% + 3vw);bottom:-1vh;height:13vh;translate:0 0;rotate:8deg}
-.pk4 .peek img.pk-b{margin-bottom:2vh}
-.pk4 .peek .pk-sh2{display:block;z-index:1;bottom:3vh;height:9vh;left:calc(50% - 22vw);rotate:-10deg}
-.pk4 .peek .pk-sh3{display:block;z-index:1;bottom:4vh;height:9vh;left:calc(50% + 16vw);rotate:12deg}
-/* pk5: облачко с репликой */
-.pk5 .peek .pk-bub{display:block;z-index:3;left:calc(100% - 2vh);bottom:13vh;background:#fff;border-radius:22px 22px 22px 6px;padding:14px 20px;white-space:nowrap;color:var(--ink)}
-.pk5 .peek .pk-bub b{display:block;font-weight:700;font-size:clamp(18px,1.6vw,28px);letter-spacing:-.02em;line-height:1.1}
-.pk5 .peek .pk-bub span{display:block;font-size:var(--fs-xs);opacity:.65;margin-top:4px}
-.pk5 .peek .pk-key{display:block;z-index:1;left:calc(50% - 20vw);bottom:4vh;height:12vh;rotate:-14deg}
-}
-@media (max-width:760px){.pk3 .peek .pk-card{display:flex;position:relative;margin:-2px auto 0;background:#fff;border-radius:20px;padding:12px 16px;gap:8px;font-size:15px;font-weight:600;justify-content:center}}
-
+.peek img.pk-b{transform:none!important;margin-bottom:-1px}
 /* 2. Херо: облачный блюр снизу, чуть заходит на VPN */
 .hfog{position:absolute;left:0;right:0;bottom:calc(-1 * clamp(22px,4.5vh,56px));height:15vh;z-index:3;pointer-events:none}
 .hb1 .hfog{height:11vh;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask:linear-gradient(to top,#000 20%,rgba(0,0,0,.6) 50%,transparent);mask:linear-gradient(to top,#000 20%,rgba(0,0,0,.6) 50%,transparent);background:linear-gradient(to top,rgba(255,253,246,.35),rgba(255,253,246,0))}
@@ -837,7 +809,7 @@ d.dataset.theme="mac";})();
         <div class="nx"><p class="strk" aria-label="Без регистрации, паролей, настроек и рекламы"><s>регистрация</s><s>пароли</s><s>настройки</s><s>реклама</s></p><h3>Ничего лишнего</h3></div>
       </div></div>
     </div>
-    <div class="peek" id="peek"><span class="pk-fx pk-wall" aria-hidden="true"></span><img class="pk-fx pk-cl a" src="/img/mana/v/cloud.webp" alt=""><img class="pk-fx pk-cl b" src="/img/mana/v/cloud.webp" alt=""><img class="pk-fx pk-cl c" src="/img/mana/v/cloud.webp" alt=""><img class="pk-fx pk-cl d" src="/img/mana/v/cloud.webp" alt=""><img class="pk-fx pk-cl e" src="/img/mana/v/cloud.webp" alt=""><div class="pk-fx pk-card"><i>Сайты видят</i><span data-ip="ip">ваш IP</span></div><img class="pk-fx pk-sh" src="/img/mana/v/shield.webp" alt=""><img class="pk-fx pk-sh2" src="/img/mana/v/eye.webp" alt=""><img class="pk-fx pk-sh3" src="/img/mana/v/padlock.webp" alt=""><div class="pk-fx pk-bub"><b>Тсс, я тут</b><span>С Батоном ваш IP не видно</span></div><img class="pk-fx pk-key" src="/img/mana/v/d-key.webp" alt=""><img class="pk-b" src="/img/mana/baton/pose-peek.webp" alt="" loading="lazy"><a class="pill pcta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Попробовать бесплатно</a></div>
+    <div class="peek" id="peek"><img class="pk-b" src="/img/mana/baton/pose-peek.webp" alt="" loading="lazy"><a class="pill pcta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Попробовать бесплатно</a></div>
   </div>
 </section>
 
