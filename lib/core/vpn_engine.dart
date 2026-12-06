@@ -48,6 +48,38 @@ class VpnEngine {
 
   Future<void> stop() => _serial(_stop);
 
+  /// Последняя известная страна пользователя (код вида RU, UA).
+  static String? _country;
+
+  /// Российские сайты пускаем напрямую только из России. Из других стран
+  /// (например, из Украины, где они заблокированы) напрямую они не
+  /// откроются, поэтому там всё идёт через VPN.
+  /// Страну узнаём у Cloudflare через свой домен; системный прокси к этому
+  /// моменту уже выключен, так что видна настоящая страна.
+  static Future<bool> _inRussia() async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 3)
+      ..findProxy = (_) => 'DIRECT';
+    try {
+      final req = await client
+          .getUrl(Uri.parse('https://batonvpn.com/cdn-cgi/trace'))
+          .timeout(const Duration(seconds: 3));
+      final res = await req.close().timeout(const Duration(seconds: 3));
+      final body = await res
+          .transform(utf8.decoder)
+          .join()
+          .timeout(const Duration(seconds: 3));
+      final m = RegExp(r'^loc=([A-Z]{2})$', multiLine: true).firstMatch(body);
+      if (m != null) _country = m.group(1);
+    } catch (_) {
+      // Нет ответа — оставляем прошлую страну.
+    } finally {
+      client.close(force: true);
+    }
+    // Не знаем страну — ведём себя как раньше (РФ напрямую).
+    return _country == null || _country == 'RU';
+  }
+
   Future<void> _start(VlessServer server) async {
     await _stop();
     final xray = findXray();
@@ -60,7 +92,9 @@ class VpnEngine {
     await _killStray(xray);
     final dir = await getApplicationSupportDirectory();
     final cfg = File('${dir.path}${Platform.pathSeparator}config.json');
-    await cfg.writeAsString(buildXrayConfig(server));
+    await cfg.writeAsString(
+      buildXrayConfig(server, splitRu: await _inRussia()),
+    );
 
     if (!Platform.isWindows) {
       await Process.run('chmod', ['+x', xray.path]);
