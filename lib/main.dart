@@ -326,15 +326,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     try {
       final body = await VpnEngine.fetchSubscription(url);
       final list = parseServers(body);
-      if (list.isEmpty) throw Exception('В подписке нет серверов');
+      if (list.isEmpty) {
+        if (!silent) _toast('В подписке пока нет серверов. Попробуйте позже.');
+        return;
+      }
       setState(() {
         servers = list;
         serverLabels = list.map((s) => s.name).toList();
         if (selected >= list.length) selected = 0;
       });
       await _save(body);
-    } catch (e) {
-      if (!silent) _toast('Не удалось обновить подписку: $e');
+    } catch (_) {
+      if (!silent) _toast('Не удалось обновить подписку. Проверьте интернет.');
     }
   }
 
