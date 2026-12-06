@@ -1921,13 +1921,18 @@ class _RoutePainter extends CustomPainter {
     final b = at(_places[country.toUpperCase()] ?? _places['NL']!);
     final me = a.dx <= b.dx ? a : b;
     final srv = a.dx <= b.dx ? b : a;
-    final ctrl = Offset(
-      (me.dx + srv.dx) / 2,
-      math.min(me.dy, srv.dy) - area.height * 0.45,
-    );
+    // Волна: вверх от вас, вниз и мягко вверх к серверу.
+    final half = (srv.dx - me.dx) * 0.5;
     final arc = Path()
       ..moveTo(me.dx, me.dy)
-      ..quadraticBezierTo(ctrl.dx, ctrl.dy, srv.dx, srv.dy);
+      ..cubicTo(
+        me.dx + half,
+        me.dy - area.height * 0.35,
+        srv.dx - half,
+        srv.dy + area.height * 0.2,
+        srv.dx,
+        srv.dy,
+      );
     final metric = arc.computeMetrics().first;
     final shown = arc;
     // К краям плитки клетки плавно тают.
@@ -2064,7 +2069,7 @@ class _RoutePainter extends CustomPainter {
     if (server.isNotEmpty) {
       label(
         server,
-        srv + const Offset(0, 30),
+        srv - const Offset(0, 50),
         ink,
         flag: country,
         size: 16,
