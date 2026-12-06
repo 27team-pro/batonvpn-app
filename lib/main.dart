@@ -120,9 +120,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (demo.isEmpty) {
       _load();
     } else {
-      // Вариант нижней части экрана для сравнения на скриншотах: ?lv=1…5.
-      _lv = int.tryParse(Uri.base.queryParameters['lv'] ?? '') ?? 0;
-      _ipTone = int.tryParse(Uri.base.queryParameters['ip'] ?? '') ?? 1;
       _demo(demo);
     }
     refresher = Timer.periodic(
@@ -653,13 +650,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 12),
         Expanded(
-          flex: _lv == 2 || _lv == 3 ? 6 : 4,
+          flex: 4,
           child: _RouteTile(
-            footer: switch (_lv) {
-              2 => _StatsStrip(on: on, time: on ? _timer : '00:00:00', days: days),
-              3 => _StatsCards(on: on, time: on ? _timer : '00:00:00', days: days),
-              _ => null,
-            },
             on: on,
             busy: state == VpnState.connecting,
             server: server,
@@ -673,27 +665,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             onTap: canPick ? () => _pickServer(context) : null,
           ),
         ),
-        if (_lv != 2 && _lv != 3) ...[
-          const SizedBox(height: 12),
-          SizedBox(
-            height: _lv == 4 ? 84 : 100,
-            child: _lv == 4
-                ? _StatsWide(on: on, time: on ? _timer : '00:00:00', days: days)
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _OnlineTile(
-                          on: on,
-                          time: on ? _timer : '00:00:00',
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(child: _AccessTile(days: days)),
-                    ],
-                  ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 84,
+          child: _StatsTile(
+            on: on,
+            time: on ? _timer : '00:00:00',
+            days: days,
           ),
-        ],
+        ),
       ],
     );
   }
@@ -1661,11 +1641,7 @@ class _RouteTile extends StatefulWidget {
   final String country;
   final String? ip;
   final VoidCallback? onTap;
-
-  /// Что лежит поверх карты у нижнего края (варианты нижней части).
-  final Widget? footer;
   const _RouteTile({
-    this.footer,
     this.country = '',
     required this.on,
     required this.busy,
@@ -1775,10 +1751,10 @@ class _RouteTileState extends State<_RouteTile>
                       ),
                     ),
                     const Spacer(),
-                    // IP выделен мягким персиковым, в тон плитке «Доступ».
+                    // IP выделен мягким персиковым, в тон плашке доступа.
                     if (widget.ip != null)
                       _RouteChip(
-                        color: _ipTone == 2 ? const Color(0xFFFFD6B5) : const Color(0xFFFFE7D4),
+                        color: const Color(0xFFFFE7D4),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1793,16 +1769,12 @@ class _RouteTileState extends State<_RouteTile>
                             const SizedBox(width: 8),
                             Text(
                               widget.ip!,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 16,
                                 height: 22 / 16,
                                 fontWeight: FontWeight.w500,
-                                color: _ipTone == 2
-                                    ? const Color(0xFF7C2D12)
-                                    : const Color(0xFF9A3412),
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                                color: Color(0xFF9A3412),
+                                fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
                           ],
@@ -1820,13 +1792,6 @@ class _RouteTileState extends State<_RouteTile>
                   ],
                 ),
               ),
-              if (widget.footer != null)
-                Positioned(
-                  left: 14,
-                  right: 14,
-                  bottom: 14,
-                  child: widget.footer!,
-                ),
             ],
           ),
         ),
@@ -2129,217 +2094,9 @@ class _RoutePainter extends CustomPainter {
       o.mapOnly != mapOnly;
 }
 
-/// Маленькая плитка: подпись и одно значение.
-/// Плитка «В сети»: живая зелёная точка и время подключения.
-class _OnlineTile extends StatelessWidget {
-  final bool on;
-  final String time;
-  const _OnlineTile({required this.on, required this.time});
-
-  @override
-  Widget build(BuildContext context) => _FlatTile(
-    color: _lv == 5 ? ink : bg,
-    label: on ? 'В сети' : 'Не в сети',
-    labelColor: _lv == 5 ? const Color(0xFFB9B4AE) : muted,
-    dot: _lv == 5 && on ? _green : null,
-    child: Text(
-      time,
-      maxLines: 1,
-      style: TextStyle(
-        fontSize: 30,
-        height: 36 / 30,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.5,
-        color: _lv == 5
-            ? (on ? surface : const Color(0xFF6F6A72))
-            : (on ? ink : const Color(0xFFB9B4AE)),
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    ),
-  );
-}
-
-/// Плитка «Доступ»: персиковая, сколько дней осталось и Батон в углу.
-class _AccessTile extends StatelessWidget {
-  final int? days;
-  const _AccessTile({required this.days});
-
-  @override
-  Widget build(BuildContext context) {
-    const brown = Color(0xFF9A3412);
-    final d = days;
-    return _FlatTile(
-      color: const Color(0xFFFFE7D4),
-      label: 'Доступ',
-      labelColor: brown,
-      art: 'assets/hourglass.webp',
-      child: Text.rich(
-        d == null
-            ? const TextSpan(text: 'Свой ключ')
-            : TextSpan(
-                text: '$d ',
-                children: [
-                  TextSpan(
-                    text: _daysWord(d),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0,
-                      color: brown,
-                    ),
-                  ),
-                ],
-              ),
-        maxLines: 1,
-        style: const TextStyle(
-          fontSize: 30,
-          height: 36 / 30,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.8,
-          color: brown,
-        ),
-      ),
-    );
-  }
-}
-
-/// Нижние плитки: ровная заливка без обводки и стекла, подпись, число и
-/// строка под ним.
-class _FlatTile extends StatelessWidget {
-  final Color color;
-
-  final String label;
-  final Color labelColor;
-  final String? art;
-  final Widget child;
-  final Color? dot;
-  const _FlatTile({
-    this.dot,
-    required this.color,
-    required this.label,
-    required this.labelColor,
-    this.art,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(20),
-    child: DecoratedBox(
-      decoration: BoxDecoration(color: color),
-      child: Stack(
-        children: [
-          if (art != null)
-            // Мягкий светлый засвет у нижнего края, за часами.
-            const Positioned(
-              right: -40,
-              bottom: -70,
-              width: 190,
-              height: 140,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [Color(0xE6FFFFFF), Color(0x00FFFFFF)],
-                  ),
-                ),
-              ),
-            ),
-          if (art != null)
-            // Воксельные песочные часы в стиле Батона: стоят ниже края,
-            // низ растворяется в засвете.
-            Positioned(
-              right: 14,
-              top: 26,
-              bottom: -26,
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (r) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: const [Colors.white, Colors.white, Color(0x00FFFFFF)],
-                  stops: [0, 1 - 40 / r.height, 1 - 10 / r.height],
-                ).createShader(r),
-                child: Image.asset(art!, filterQuality: FilterQuality.medium),
-              ),
-            ),
-          Padding(
-            padding: _lv == 1
-                ? const EdgeInsets.fromLTRB(14, 14, 16, 10)
-                : const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (_lv == 1)
-                  // Подпись на белой плашке, как «Маршрут» на карте.
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 20 / 15,
-                          fontWeight: FontWeight.w500,
-                          color: labelColor == muted ? ink : labelColor,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Row(
-                    children: [
-                      if (dot != null) ...[
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: dot,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 20 / 14,
-                          fontWeight: FontWeight.w500,
-                          color: labelColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: child,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Оттенок IP-пилюли: 1 светлее, 2 чуть насыщеннее (демо: ?ip=2).
-int _ipTone = 1;
-
-/// Вариант нижней части экрана (0 — как сейчас), только для демо.
-int _lv = 0;
 const _green = Color(0xFF1F9D55);
 
-TextStyle _statLabel = const TextStyle(
+const _statLabel = TextStyle(
   fontSize: 14,
   height: 20 / 14,
   fontWeight: FontWeight.w500,
@@ -2377,99 +2134,12 @@ Widget _onlineLabel(bool on) => Row(
   ],
 );
 
-/// Вариант 2: белая полоса внутри плитки маршрута, две половины.
-class _StatsStrip extends StatelessWidget {
+/// Нижняя плитка: время в сети и дни доступа через разделитель.
+class _StatsTile extends StatelessWidget {
   final bool on;
   final String time;
   final int? days;
-  const _StatsStrip({required this.on, required this.time, this.days});
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-    decoration: BoxDecoration(
-      color: surface,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: IntrinsicHeight(
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _onlineLabel(on),
-                const SizedBox(height: 4),
-                _statValue(time, color: on ? ink : const Color(0xFFB9B4AE)),
-              ],
-            ),
-          ),
-          Container(width: 1, color: line),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Доступ', style: _statLabel),
-                const SizedBox(height: 4),
-                _statValue(_daysText(days), color: const Color(0xFF9A3412)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Вариант 3: две отдельные белые карточки поверх карты.
-class _StatsCards extends StatelessWidget {
-  final bool on;
-  final String time;
-  final int? days;
-  const _StatsCards({required this.on, required this.time, this.days});
-  Widget _card(Widget label, Widget value, {Color color = surface}) =>
-      Expanded(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [label, const SizedBox(height: 4), value],
-          ),
-        ),
-      );
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      _card(
-        _onlineLabel(on),
-        _statValue(time, color: on ? ink : const Color(0xFFB9B4AE)),
-      ),
-      const SizedBox(width: 10),
-      _card(
-        Text(
-          'Доступ',
-          style: _statLabel.copyWith(color: const Color(0xFF9A3412)),
-        ),
-        _statValue(_daysText(days), color: const Color(0xFF9A3412)),
-        color: const Color(0xFFFFE7D4),
-      ),
-    ],
-  );
-}
-
-/// Вариант 4: одна широкая плитка, время и доступ через разделитель.
-class _StatsWide extends StatelessWidget {
-  final bool on;
-  final String time;
-  final int? days;
-  const _StatsWide({required this.on, required this.time, this.days});
+  const _StatsTile({required this.on, required this.time, this.days});
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
