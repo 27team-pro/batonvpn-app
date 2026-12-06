@@ -43,6 +43,9 @@ def code_of(entry):
 
 
 def main():
+    # Консоль Windows по умолчанию не в UTF-8: без этого print падает на кириллице.
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8')
     path, keep = sys.argv[1], {c.upper() for c in sys.argv[2:]}
     data = open(path, 'rb').read()
     out, found, i = bytearray(), set(), 0
