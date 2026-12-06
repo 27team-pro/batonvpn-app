@@ -37,6 +37,12 @@ NODE_TOKEN = ENV("BATON_NODE_TOKEN", "")
 TRIAL_DAYS = float(ENV("BATON_TRIAL_DAYS", "90"))
 PAY_URL = ENV("BATON_PAY_URL", "")
 SUPPORT_URL = ENV("BATON_SUPPORT_URL", "")
+# Telegram-бот (server/batonbot.py) ходит в /bot/* с этим секретом
+BOT_SECRET = ENV("BATON_BOT_SECRET", "")
+SUB_BASE = ENV("BATON_SUB_BASE", "https://batonvpn.com/sub/")
+MAX_DEVICES = int(ENV("BATON_MAX_DEVICES", "3"))
+REF_DAYS = float(ENV("BATON_REF_DAYS", "30"))  # бонус пригласившему за первую оплату друга
+LOGIN_CODE_MINUTES = int(ENV("BATON_LOGIN_CODE_MINUTES", "30"))
 
 MASTER_URL = ENV("BATON_MASTER_URL", "http://127.0.0.1:8080")
 XRAY_CONFIG = ENV("BATON_XRAY_CONFIG", "/usr/local/etc/xray/config.json")
@@ -97,7 +103,47 @@ def db_init():
             source      TEXT,
             created_at  REAL NOT NULL
         );
+        -- пользователи Telegram-бота; у каждого свой аккаунт
+        CREATE TABLE IF NOT EXISTS tg_users (
+            tg_id       INTEGER PRIMARY KEY,
+            account_id  INTEGER NOT NULL,
+            lang        TEXT,
+            ref_by      INTEGER,
+            ref_paid    INTEGER NOT NULL DEFAULT 0,
+            created_at  REAL NOT NULL
+        );
+        -- коды: login — вход в приложение в аккаунт из бота, days — бонусные дни
+        CREATE TABLE IF NOT EXISTS codes (
+            code        TEXT PRIMARY KEY,
+            kind        TEXT NOT NULL,
+            account_id  INTEGER,
+            days        REAL NOT NULL DEFAULT 0,
+            max_uses    INTEGER NOT NULL DEFAULT 1,
+            uses        INTEGER NOT NULL DEFAULT 0,
+            expires_at  REAL,
+            created_at  REAL NOT NULL
+        );
+        -- устройства, вошедшие в аккаунт по коду (лимит MAX_DEVICES)
+        CREATE TABLE IF NOT EXISTS devices (
+            account_id  INTEGER NOT NULL,
+            device_id   TEXT NOT NULL,
+            platform    TEXT,
+            created_at  REAL NOT NULL,
+            PRIMARY KEY (account_id, device_id)
+        );
+        CREATE TABLE IF NOT EXISTS code_uses (
+            code        TEXT NOT NULL,
+            account_id  INTEGER NOT NULL,
+            PRIMARY KEY (code, account_id)
+        );
         """
+    )
+    cols = [r[1] for r in DB.execute("PRAGMA table_info(payments)")]
+    if "charge_id" not in cols:
+        DB.execute("ALTER TABLE payments ADD COLUMN charge_id TEXT")
+    DB.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS payments_charge ON payments(charge_id)"
+        " WHERE charge_id IS NOT NULL"
     )
     # Если пробный период стал длиннее, продлеваем его и тем, кто уже на пробном.
     DB.execute(
@@ -202,17 +248,154 @@ def register(device_id: str, platform: str):
     return q("SELECT * FROM accounts WHERE token=?", (token,), one=True), True
 
 
-def extend(acc_id: int, days: float, amount="", source="admin"):
+def extend(acc_id: int, days: float, amount="", source="admin", charge_id=None, paid=True):
+    """Продлевает доступ. paid=False — бонус (код, рефералка): не отменяет «пробный»."""
     acc = q("SELECT * FROM accounts WHERE id=?", (acc_id,), one=True)
     if not acc:
         return None
     base = max(acc["expires_at"], now())
     q("UPDATE accounts SET expires_at=? WHERE id=?", (base + days * 86400, acc_id))
-    q(
-        "INSERT INTO payments(account_id, days, amount, source, created_at) VALUES (?,?,?,?,?)",
-        (acc_id, days, str(amount), source, now()),
-    )
+    if paid:
+        q(
+            "INSERT INTO payments(account_id, days, amount, source, created_at, charge_id)"
+            " VALUES (?,?,?,?,?,?)",
+            (acc_id, days, str(amount), source, now(), charge_id),
+        )
     return q("SELECT * FROM accounts WHERE id=?", (acc_id,), one=True)
+
+
+class CodeError(Exception):
+    """bad_code | code_used | code_expired | device_limit"""
+
+
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # без 0/O и 1/I
+
+
+def new_code(n=8) -> str:
+    raw = "".join(secrets.choice(CODE_ALPHABET) for _ in range(n))
+    return raw[:4] + "-" + raw[4:]
+
+
+def norm_code(code: str) -> str:
+    c = "".join(ch for ch in str(code).upper() if ch.isalnum())
+    return c[:4] + "-" + c[4:] if len(c) == 8 else c
+
+
+def get_code(code: str):
+    for c in {norm_code(code), str(code).strip()}:
+        row = q("SELECT * FROM codes WHERE code=?", (c,), one=True)
+        if row:
+            return row
+    return None
+
+
+def add_device(acc_id: int, device_id: str, platform: str):
+    device_id = (device_id or "").strip()[:128]
+    if not device_id:
+        return
+    if q("SELECT 1 FROM devices WHERE account_id=? AND device_id=?", (acc_id, device_id), one=True):
+        return
+    n = q("SELECT COUNT(*) c FROM devices WHERE account_id=?", (acc_id,), one=True)["c"]
+    if n >= MAX_DEVICES:
+        raise CodeError("device_limit")
+    q(
+        "INSERT INTO devices(account_id, device_id, platform, created_at) VALUES (?,?,?,?)",
+        (acc_id, device_id, (platform or "")[:32], now()),
+    )
+
+
+def use_code(code: str, acc=None, device_id="", platform=""):
+    """Применяет код. Возвращает аккаунт, которым должно пользоваться приложение.
+
+    login: приложение входит в аккаунт из бота (тот же срок, те же ключи).
+    days:  к аккаунту acc (или новому) добавляются бонусные дни.
+    """
+    row = get_code(code)
+    if not row:
+        raise CodeError("bad_code")
+    if row["expires_at"] and row["expires_at"] < now():
+        raise CodeError("code_expired")
+    if row["uses"] >= row["max_uses"]:
+        raise CodeError("code_used")
+    if row["kind"] == "login":
+        target = q("SELECT * FROM accounts WHERE id=?", (row["account_id"],), one=True)
+        if not target:
+            raise CodeError("bad_code")
+        add_device(target["id"], device_id, platform)
+        q("UPDATE codes SET uses=uses+1 WHERE code=?", (row["code"],))
+        return target
+    if acc is None:
+        acc, _ = register(device_id, platform)
+    if q("SELECT 1 FROM code_uses WHERE code=? AND account_id=?", (row["code"], acc["id"]), one=True):
+        raise CodeError("code_used")
+    q("INSERT INTO code_uses(code, account_id) VALUES (?,?)", (row["code"], acc["id"]))
+    q("UPDATE codes SET uses=uses+1 WHERE code=?", (row["code"],))
+    return extend(acc["id"], row["days"], source="code:" + row["code"], paid=False)
+
+
+# ---------------------------------------------------------------- master: Telegram-бот
+
+
+def tg_user(tg_id: int):
+    return q("SELECT * FROM tg_users WHERE tg_id=?", (tg_id,), one=True)
+
+
+def bot_get_user(tg_id: int, lang="", ref=None):
+    """Пользователь бота и его аккаунт; новому — аккаунт с пробным периодом."""
+    u = tg_user(tg_id)
+    if not u:
+        acc, _ = register("", "telegram")
+        ref_by = None
+        try:
+            ref_by = int(ref) if ref not in (None, "") else None
+        except (TypeError, ValueError):
+            ref_by = None
+        if ref_by == tg_id or (ref_by and not tg_user(ref_by)):
+            ref_by = None
+        q(
+            "INSERT INTO tg_users(tg_id, account_id, lang, ref_by, created_at) VALUES (?,?,?,?,?)",
+            (tg_id, acc["id"], (lang or "")[:8], ref_by, now()),
+        )
+        log("new tg user", tg_id, "account", acc["id"], "ref", ref_by)
+        u = tg_user(tg_id)
+    return u
+
+
+def bot_view(u) -> dict:
+    acc = q("SELECT * FROM accounts WHERE id=?", (u["account_id"],), one=True)
+    v = account_view(acc)
+    v["tg_id"] = u["tg_id"]
+    v["lang"] = u["lang"] or ""
+    v["sub_url"] = SUB_BASE + acc["token"]
+    v["devices"] = q("SELECT COUNT(*) c FROM devices WHERE account_id=?", (acc["id"],), one=True)["c"]
+    v["max_devices"] = MAX_DEVICES
+    v["ref_count"] = q("SELECT COUNT(*) c FROM tg_users WHERE ref_by=?", (u["tg_id"],), one=True)["c"]
+    v["ref_paid"] = q(
+        "SELECT COUNT(*) c FROM tg_users WHERE ref_by=? AND ref_paid=1", (u["tg_id"],), one=True
+    )["c"]
+    v["ref_days"] = REF_DAYS
+    return v
+
+
+def bot_paid(tg_id: int, days: float, amount: str, charge_id: str) -> dict:
+    """Оплата из бота. Повтор с тем же charge_id ничего не меняет."""
+    u = tg_user(tg_id)
+    if not u:
+        u = bot_get_user(tg_id)
+    if charge_id and q("SELECT 1 FROM payments WHERE charge_id=?", (charge_id,), one=True):
+        return {"duplicate": True, **bot_view(u)}
+    extend(u["account_id"], days, amount, "telegram_stars", charge_id or None)
+    log("tg paid", tg_id, days, amount)
+    rewarded = None
+    if u["ref_by"] and not u["ref_paid"]:
+        q("UPDATE tg_users SET ref_paid=1 WHERE tg_id=?", (tg_id,))
+        ref = tg_user(u["ref_by"])
+        if ref and REF_DAYS > 0:
+            extend(ref["account_id"], REF_DAYS, source=f"ref:{tg_id}", paid=False)
+            rewarded = ref["tg_id"]
+    out = bot_view(tg_user(tg_id))
+    out["ref_rewarded"] = rewarded
+    return out
 
 
 def find_account(ref: str):
@@ -288,6 +471,12 @@ class Api(BaseHTTPRequestHandler):
                 return self._send(
                     200, {"users": [{"id": r["id"], "uuid": r["uuid"]} for r in rows]}
                 )
+            if path == "/bot/user":
+                if not self._is(BOT_SECRET):
+                    return self._send(403, {"error": "forbidden"})
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                u = bot_get_user(int(qs.get("tg_id", ["0"])[0]))
+                return self._send(200, bot_view(u))
             if path == "/admin/stats":
                 if not self._is(ADMIN_TOKEN):
                     return self._send(403, {"error": "forbidden"})
@@ -305,10 +494,81 @@ class Api(BaseHTTPRequestHandler):
         body = self._json()
         try:
             if path == "/api/v1/register":
+                code = str(body.get("code", "")).strip()
+                if code:
+                    acc = find_account(body.get("device_id", "")) if body.get("device_id") else None
+                    acc = use_code(code, acc, body.get("device_id", ""), body.get("platform", ""))
+                    return self._send(200, account_view(acc))
                 acc, created = register(body.get("device_id", ""), body.get("platform", ""))
                 if created:
                     log("new account", acc["id"], acc["platform"])
                 return self._send(200, account_view(acc))
+            if path == "/api/v1/redeem":
+                acc = q("SELECT * FROM accounts WHERE token=?", (self._bearer(),), one=True)
+                if not acc:
+                    return self._send(401, {"error": "unknown_token"})
+                acc = use_code(
+                    str(body.get("code", "")), acc, acc["device_id"] or "", acc["platform"] or ""
+                )
+                return self._send(200, account_view(acc))
+            if path.startswith("/bot/"):
+                if not self._is(BOT_SECRET):
+                    return self._send(403, {"error": "forbidden"})
+                tg_id = int(body.get("tg_id", 0))
+                if tg_id <= 0:
+                    return self._send(400, {"error": "bad_tg_id"})
+                if path == "/bot/user":
+                    u = bot_get_user(tg_id, body.get("lang", ""), body.get("ref"))
+                    return self._send(200, bot_view(u))
+                if path == "/bot/lang":
+                    bot_get_user(tg_id)
+                    q("UPDATE tg_users SET lang=? WHERE tg_id=?", (str(body.get("lang", ""))[:8], tg_id))
+                    return self._send(200, bot_view(tg_user(tg_id)))
+                if path == "/bot/code":
+                    u = bot_get_user(tg_id)
+                    code = new_code()
+                    q(
+                        "INSERT INTO codes(code, kind, account_id, max_uses, expires_at, created_at)"
+                        " VALUES (?,?,?,?,?,?)",
+                        (code, "login", u["account_id"], 1, now() + LOGIN_CODE_MINUTES * 60, now()),
+                    )
+                    return self._send(200, {"code": code, "minutes": LOGIN_CODE_MINUTES})
+                if path == "/bot/redeem":
+                    u = bot_get_user(tg_id)
+                    row = get_code(str(body.get("code", "")))
+                    if not row or row["kind"] != "days":
+                        raise CodeError("bad_code")
+                    acc = q("SELECT * FROM accounts WHERE id=?", (u["account_id"],), one=True)
+                    use_code(row["code"], acc)
+                    out = bot_view(tg_user(tg_id))
+                    out["bonus_days"] = row["days"]
+                    return self._send(200, out)
+                if path == "/bot/paid":
+                    days = float(body.get("days", 0))
+                    if not 0 < days <= 3660:
+                        return self._send(400, {"error": "bad_days"})
+                    return self._send(
+                        200,
+                        bot_paid(tg_id, days, str(body.get("amount", "")), str(body.get("charge_id", ""))),
+                    )
+                return self._send(404, {"error": "not_found"})
+            if path == "/admin/code":
+                if not self._is(ADMIN_TOKEN):
+                    return self._send(403, {"error": "forbidden"})
+                code = norm_code(body.get("code") or new_code())
+                q(
+                    "INSERT INTO codes(code, kind, days, max_uses, expires_at, created_at)"
+                    " VALUES (?,?,?,?,?,?)",
+                    (
+                        code,
+                        "days",
+                        float(body.get("days", 30)),
+                        int(body.get("uses", 1)),
+                        now() + float(body["valid_days"]) * 86400 if body.get("valid_days") else None,
+                        now(),
+                    ),
+                )
+                return self._send(200, {"code": code})
             if path == "/admin/extend":
                 if not self._is(ADMIN_TOKEN):
                     return self._send(403, {"error": "forbidden"})
@@ -327,6 +587,8 @@ class Api(BaseHTTPRequestHandler):
                 q("UPDATE accounts SET blocked=? WHERE id=?", (1 if body.get("blocked", True) else 0, acc["id"]))
                 return self._send(200, {"ok": True})
             return self._send(404, {"error": "not_found"})
+        except CodeError as e:
+            return self._send(400, {"error": str(e)})
         except Exception as e:  # noqa
             log("POST error", path, repr(e))
             return self._send(500, {"error": "server_error"})
