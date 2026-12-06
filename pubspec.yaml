@@ -66,15 +66,9 @@ flutter:
     - assets/bunny_hoodie.webp
     - assets/baton_lock.webp
     - assets/hourglass.webp
+    - assets/you_phone.png
     - assets/wordmark.png
   fonts:
-    - family: Geist
-      fonts:
-        - asset: assets/fonts/Geist-Regular.ttf
-        - asset: assets/fonts/Geist-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Geist-SemiBold.ttf
-          weight: 600
     - family: GeistMono
       fonts:
         - asset: assets/fonts/GeistMono-Medium.ttf
