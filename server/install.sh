@@ -43,6 +43,10 @@ BATON_XRAY_BIN=${XRAY_BIN}
 EOF
   chmod 600 "$ENV_FILE"
 fi
+# Токен партнёров (klinch.app выдаёт промокоды своим юзерам), добавляется и в старые файлы настроек
+if ! grep -q '^BATON_PARTNER_TOKEN=' "$ENV_FILE"; then
+  echo "BATON_PARTNER_TOKEN=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')" >> "$ENV_FILE"
+fi
 # Секрет для Telegram-бота (добавляется и в старые файлы настроек)
 if ! grep -q '^BATON_BOT_SECRET=' "$ENV_FILE"; then
   echo "BATON_BOT_SECRET=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')" >> "$ENV_FILE"

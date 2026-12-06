@@ -39,6 +39,8 @@ PAY_URL = ENV("BATON_PAY_URL", "")
 SUPPORT_URL = ENV("BATON_SUPPORT_URL", "")
 # Telegram-бот (server/batonbot.py) ходит в /bot/* с этим секретом
 BOT_SECRET = ENV("BATON_BOT_SECRET", "")
+# Партнёры (klinch.app и др.) выдают своим юзерам личные промокоды через /api/v1/partner/promo
+PARTNER_TOKEN = ENV("BATON_PARTNER_TOKEN", "")
 SUB_BASE = ENV("BATON_SUB_BASE", "https://batonvpn.com/sub/")
 MAX_DEVICES = int(ENV("BATON_MAX_DEVICES", "3"))
 REF_DAYS = float(ENV("BATON_REF_DAYS", "30"))  # бонус пригласившему за первую оплату друга
@@ -141,6 +143,19 @@ def db_init():
     cols = [r[1] for r in DB.execute("PRAGMA table_info(payments)")]
     if "charge_id" not in cols:
         DB.execute("ALTER TABLE payments ADD COLUMN charge_id TEXT")
+    # промокоды партнёров: пачка (batch) и чей код (ref, например id юзера у партнёра)
+    ccols = [r[1] for r in DB.execute("PRAGMA table_info(codes)")]
+    if "batch" not in ccols:
+        DB.execute("ALTER TABLE codes ADD COLUMN batch TEXT")
+    if "ref" not in ccols:
+        DB.execute("ALTER TABLE codes ADD COLUMN ref TEXT")
+    DB.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS codes_batch_ref ON codes(batch, ref)"
+        " WHERE batch IS NOT NULL AND ref IS NOT NULL"
+    )
+    ucols = [r[1] for r in DB.execute("PRAGMA table_info(code_uses)")]
+    if "used_at" not in ucols:
+        DB.execute("ALTER TABLE code_uses ADD COLUMN used_at REAL")
     DB.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS payments_charge ON payments(charge_id)"
         " WHERE charge_id IS NOT NULL"
@@ -328,7 +343,10 @@ def use_code(code: str, acc=None, device_id="", platform=""):
         acc, _ = register(device_id, platform)
     if q("SELECT 1 FROM code_uses WHERE code=? AND account_id=?", (row["code"], acc["id"]), one=True):
         raise CodeError("code_used")
-    q("INSERT INTO code_uses(code, account_id) VALUES (?,?)", (row["code"], acc["id"]))
+    q(
+        "INSERT INTO code_uses(code, account_id, used_at) VALUES (?,?,?)",
+        (row["code"], acc["id"], now()),
+    )
     q("UPDATE codes SET uses=uses+1 WHERE code=?", (row["code"],))
     return extend(acc["id"], row["days"], source="code:" + row["code"], paid=False)
 
@@ -396,6 +414,108 @@ def bot_paid(tg_id: int, days: float, amount: str, charge_id: str) -> dict:
     out = bot_view(tg_user(tg_id))
     out["ref_rewarded"] = rewarded
     return out
+
+
+# ---------------------------------------------------------------- master: промокоды партнёров
+
+BATCH_OK = set("abcdefghijklmnopqrstuvwxyz0123456789_-")
+
+
+def clean_batch(b) -> str:
+    b = str(b or "").strip().lower()
+    if not 1 <= len(b) <= 32 or not set(b) <= BATCH_OK:
+        raise CodeError("bad_batch")
+    return b
+
+
+def partner_issue(batch: str, ref: str, days: float, valid_days=None) -> dict:
+    """Личный код юзера партнёра: один на (batch, ref). Повторный вызов отдаёт тот же код."""
+    batch = clean_batch(batch)
+    ref = str(ref or "").strip()[:64]
+    if not ref:
+        raise CodeError("bad_ref")
+    if not 0 < days <= 366:
+        raise CodeError("bad_days")
+    row = q("SELECT * FROM codes WHERE batch=? AND ref=?", (batch, ref), one=True)
+    created = False
+    if not row:
+        for _ in range(5):
+            code = new_code()
+            try:
+                q(
+                    "INSERT INTO codes(code, kind, days, max_uses, expires_at, created_at, batch, ref)"
+                    " VALUES (?,?,?,?,?,?,?,?)",
+                    (
+                        code,
+                        "days",
+                        float(days),
+                        1,
+                        now() + float(valid_days) * 86400 if valid_days else None,
+                        now(),
+                        batch,
+                        ref,
+                    ),
+                )
+                created = True
+                break
+            except sqlite3.IntegrityError:
+                # тот же ref уже успел получить код в соседнем запросе, или совпал сам код
+                if q("SELECT 1 FROM codes WHERE batch=? AND ref=?", (batch, ref), one=True):
+                    break
+        row = q("SELECT * FROM codes WHERE batch=? AND ref=?", (batch, ref), one=True)
+        if not row:
+            raise CodeError("server_busy")
+    return {"code": row["code"], "days": row["days"], "created": created, **promo_state(row)}
+
+
+def promo_state(row) -> dict:
+    use = q(
+        "SELECT cu.account_id, cu.used_at, a.platform, a.expires_at FROM code_uses cu"
+        " LEFT JOIN accounts a ON a.id = cu.account_id WHERE cu.code=? LIMIT 1",
+        (row["code"],),
+        one=True,
+    )
+    return {
+        "issued_at": iso(row["created_at"]),
+        "expires_at": iso(row["expires_at"]) if row["expires_at"] else None,
+        "activated": bool(row["uses"]),
+        "activated_at": iso(use["used_at"]) if use and use["used_at"] else None,
+        "account_id": use["account_id"] if use else None,
+        "platform": (use["platform"] or "") if use else "",
+        "vpn_until": iso(use["expires_at"]) if use and use["expires_at"] else None,
+    }
+
+
+def partner_list(batch: str) -> dict:
+    batch = clean_batch(batch)
+    rows = q(
+        "SELECT c.*, cu.account_id used_by, cu.used_at, a.platform, a.expires_at vpn_until FROM codes c"
+        " LEFT JOIN code_uses cu ON cu.code = c.code"
+        " LEFT JOIN accounts a ON a.id = cu.account_id"
+        " WHERE c.batch=? ORDER BY c.created_at DESC",
+        (batch,),
+    )
+    codes = [
+        {
+            "code": r["code"],
+            "ref": r["ref"],
+            "days": r["days"],
+            "issued_at": iso(r["created_at"]),
+            "expires_at": iso(r["expires_at"]) if r["expires_at"] else None,
+            "activated": bool(r["uses"]),
+            "activated_at": iso(r["used_at"]) if r["used_at"] else None,
+            "account_id": r["used_by"],
+            "platform": r["platform"] or "",
+            "vpn_until": iso(r["vpn_until"]) if r["vpn_until"] else None,
+        }
+        for r in rows
+    ]
+    return {
+        "batch": batch,
+        "issued": len(codes),
+        "activated": sum(1 for c in codes if c["activated"]),
+        "codes": codes,
+    }
 
 
 def find_account(ref: str):
@@ -471,6 +591,11 @@ class Api(BaseHTTPRequestHandler):
                 return self._send(
                     200, {"users": [{"id": r["id"], "uuid": r["uuid"]} for r in rows]}
                 )
+            if path == "/api/v1/partner/promo":
+                if not (self._is(PARTNER_TOKEN) or self._is(ADMIN_TOKEN)):
+                    return self._send(403, {"error": "forbidden"})
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                return self._send(200, partner_list(qs.get("batch", [""])[0]))
             if path == "/bot/user":
                 if not self._is(BOT_SECRET):
                     return self._send(403, {"error": "forbidden"})
@@ -485,6 +610,8 @@ class Api(BaseHTTPRequestHandler):
                 paid = q("SELECT COUNT(DISTINCT account_id) c FROM payments", one=True)["c"]
                 return self._send(200, {"accounts": total, "active": active, "paid": paid})
             return self._send(404, {"error": "not_found"})
+        except CodeError as e:
+            return self._send(400, {"error": str(e)})
         except Exception as e:  # noqa
             log("GET error", path, repr(e))
             return self._send(500, {"error": "server_error"})
@@ -511,6 +638,18 @@ class Api(BaseHTTPRequestHandler):
                     str(body.get("code", "")), acc, acc["device_id"] or "", acc["platform"] or ""
                 )
                 return self._send(200, account_view(acc))
+            if path == "/api/v1/partner/promo":
+                if not (self._is(PARTNER_TOKEN) or self._is(ADMIN_TOKEN)):
+                    return self._send(403, {"error": "forbidden"})
+                return self._send(
+                    200,
+                    partner_issue(
+                        body.get("batch", ""),
+                        body.get("ref", ""),
+                        float(body.get("days", 90) or 0),
+                        body.get("valid_days"),
+                    ),
+                )
             if path.startswith("/bot/"):
                 if not self._is(BOT_SECRET):
                     return self._send(403, {"error": "forbidden"})
