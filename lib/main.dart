@@ -674,11 +674,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         const SizedBox(height: 12),
         SizedBox(
           height: 84,
-          child: _StatsTile(
-            on: on,
-            time: on ? _timer : '00:00:00',
-            days: days,
-          ),
+          child: _StatsTile(on: on, time: on ? _timer : '00:00:00', days: days),
         ),
       ],
     );
@@ -1669,9 +1665,8 @@ class _RouteTileState extends State<_RouteTile>
 
   /// Пиксельный Батон с айфоном рядом с точкой «Вы».
   ImageInfo? pin;
-  final _pinStream = const AssetImage(
-    'assets/baton_you.png',
-  ).resolve(ImageConfiguration.empty);
+  final _pinStream = const AssetImage('assets/baton_you.png')
+      .resolve(ImageConfiguration.empty);
   late final _pinListener = ImageStreamListener((info, _) {
     if (mounted) setState(() => pin = info);
   });
@@ -1910,8 +1905,12 @@ class _RoutePainter extends CustomPainter {
     Offset at((int, int) p) =>
         Offset(area.left + (p.$1 + .5) * cw, area.top + (p.$2 + .5) * ch);
 
-    final me = at(_me);
-    final srv = at(_places[country.toUpperCase()] ?? _places['NL']!);
+    // Вы всегда слева, сервер справа: линия читается слева направо.
+    // Карта при этом условная, точки просто меняются местами.
+    final a = at(_me);
+    final b = at(_places[country.toUpperCase()] ?? _places['NL']!);
+    final me = a.dx <= b.dx ? a : b;
+    final srv = a.dx <= b.dx ? b : a;
     final ctrl = Offset(
       (me.dx + srv.dx) / 2,
       math.min(me.dy, srv.dy) - area.height * 0.45,
@@ -1982,6 +1981,7 @@ class _RoutePainter extends CustomPainter {
     );
     dot(srv, arcColor);
 
+    final tileW = size.width;
     void label(
       String text,
       Offset at,
@@ -2003,15 +2003,17 @@ class _RoutePainter extends CustomPainter {
         textDirection: TextDirection.ltr,
       )..layout();
       final stripes = _flags[flag.toUpperCase()];
-      final fw = stripes == null ? 0.0 : 22.0, fh = 15.0, fg = fw > 0 ? 8.0 : 0;
+      final fw = stripes == null ? 0.0 : 22.0,
+          fh = 15.0,
+          fg = fw > 0 ? 8.0 : 0.0;
       const px = 10.0, py = 6.0;
       final full = fw + fg + tp.width;
-      final box = Rect.fromLTWH(
-        at.dx - full / 2 - px,
-        at.dy - py,
-        full + px * 2,
-        tp.height + py * 2,
-      );
+      // Плашка не вылезает за края плитки.
+      final bw = full + px * 2;
+      final left = (at.dx - bw / 2)
+          .clamp(12.0, math.max(12.0, tileW - 12 - bw))
+          .toDouble();
+      final box = Rect.fromLTWH(left, at.dy - py, bw, tp.height + py * 2);
       canvas.drawRRect(
         RRect.fromRectAndRadius(box, const Radius.circular(9)),
         Paint()..color = plate,
@@ -2061,8 +2063,8 @@ class _RoutePainter extends CustomPainter {
     }
   }
 
-  /// Точка «Вы» и рядом с ней пиксельный Батон с айфоном: стоит справа,
-  /// чтобы линия входила в точку, а не в него.
+  /// Точка «Вы» и рядом с ней пиксельный Батон с айфоном: стоит слева,
+  /// чтобы линия выходила из точки, а не из него.
   void _paintPin(Canvas canvas, Offset at) {
     canvas.drawCircle(at, 8.5, Paint()..color = surface);
     canvas.drawCircle(at, 5.5, Paint()..color = ink);
@@ -2073,7 +2075,7 @@ class _RoutePainter extends CustomPainter {
     canvas.drawImageRect(
       img,
       Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-      Rect.fromLTWH(at.dx + 9, at.dy + 10 - h, w, h),
+      Rect.fromLTWH(at.dx - 9 - w, at.dy + 10 - h, w, h),
       Paint()..filterQuality = FilterQuality.medium,
     );
   }
