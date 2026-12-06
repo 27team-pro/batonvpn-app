@@ -33,7 +33,7 @@ const onHood = Color(0xFF1B0D05);
 const bad = Color(0xFFB42318);
 // Фон экрана под плитками и плашки подписей на белой карте.
 const page = Color(0xFFFAFAFA);
-const plate = Color(0xFFF3F2F0);
+const plate = Color(0xFFF4F4F5);
 
 // Системный шрифт: SF Pro на Mac, Segoe UI на Windows.
 const String? sans = null;
@@ -1918,7 +1918,7 @@ class _RoutePainter extends CustomPainter {
       ..moveTo(me.dx, me.dy)
       ..quadraticBezierTo(ctrl.dx, ctrl.dy, srv.dx, srv.dy);
     final metric = arc.computeMetrics().first;
-    // К краям плитки клетки тают и размываются.
+    // К краям плитки клетки плавно тают.
     double edge(Offset c) {
       double ease(double v) {
         final x = v.clamp(0.0, 1.0);
@@ -2079,7 +2079,7 @@ class _RoutePainter extends CustomPainter {
     }
   }
 
-  /// Европа точками: к краям плитки клетки тают и размываются.
+  /// Европа точками: к краям плитки клетки плавно тают.
   void _paintMap(
     Canvas canvas,
     double cell,
@@ -2094,10 +2094,7 @@ class _RoutePainter extends CustomPainter {
         if (e <= 0.01) continue;
         final side = cell * 0.62;
         final paint = Paint()
-          ..color = const Color(0xFFE0DCD6).withValues(alpha: e);
-        if (e < 0.9) {
-          paint.maskFilter = MaskFilter.blur(BlurStyle.normal, (1 - e) * 2.5);
-        }
+          ..color = const Color(0xFFEBEBEB).withValues(alpha: e);
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(center: c, width: side, height: side),
@@ -2203,7 +2200,7 @@ class _StatsTile extends StatelessWidget {
             ],
           ),
         ),
-        Container(width: 1, height: 44, color: line),
+        Container(width: 1, height: 44, color: const Color(0xFFEDEDED)),
         const SizedBox(width: 18),
         Expanded(
           child: Row(
