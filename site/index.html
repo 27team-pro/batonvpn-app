@@ -30,6 +30,7 @@
 <link rel="preload" href="/fonts/manrope-var-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/img/mana/v/b-laptop.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="/css/game.css">
+<script>(function(){var q=new URLSearchParams(location.search),h=document.documentElement;["pv","hb","pl","ib","fr"].forEach(function(k){var v=q.get(k);h.classList.add(k+(/^[1-5]$/.test(v||"")?v:"1"))})})();</script>
 <style>
 /* Версия по образцу en.manayerbamate.com: та же композиция, сетка и движение, весь контент свой. */
 @font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url(/fonts/manrope-var-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -118,8 +119,8 @@ html.nobar .bar{display:none}
 .panel.on{opacity:1;visibility:visible;transform:none}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1vw}
 .tile{display:block;color:var(--ink)}
-.tile .ph{aspect-ratio:16/10;border:1px solid var(--ink);display:grid;place-items:center;overflow:hidden}
-.tile .ph img{height:86%;width:auto;transition:transform .5s var(--spring)}
+.tile .ph{position:relative;aspect-ratio:16/10;border:1px solid var(--ink);overflow:hidden}
+.tile .ph img{position:absolute;left:0;top:7%;width:100%;height:86%;object-fit:contain;transition:transform .5s var(--spring)}
 .tile:hover .ph img{transform:translateY(-4%) rotate(-3deg)}
 .tile b{display:block;font-weight:400;font-size:clamp(15px,1.39vw,22px);margin-top:.5em}
 .tile small{display:block;font-size:var(--fs-xs);opacity:.6}
@@ -455,6 +456,191 @@ h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
 .cta-hero::after{height:100vh}
 
 @media (max-width:760px){.hdr{flex-direction:row-reverse}.wmw::before{display:none}.cta-hero{bottom:9svh}.bub{top:calc(var(--bar) + 17svh)}.stk[style*="left:16vw"]{top:31svh!important;left:6vw!important}}
+
+/* ===== правки 6 дек: варианты (?pv ?hb ?pl ?ib ?fr = 1..5) ===== */
+
+/* 1. Батон-peek: ниже, без лишнего отступа */
+@media (min-width:761px){
+.peek{padding-bottom:0}
+.peek img{position:relative;z-index:2}
+/* pv1: лапы лежат на кнопке */
+.pv1 .peek{padding-bottom:24px}
+.pv1 .peek .pcta{margin-top:-1.4vh;position:relative;z-index:1}
+.pv1 .peek:not(.btn) img{transform:translateY(calc(clamp(44px,3.6vw,56px) - 1.4vh + 24px))}
+/* pv2: Батон у самого края, кнопка справа */
+.pv2 .peek .pcta,.pv3 .peek .pcta,.pv5 .peek .pcta{position:absolute;margin:0}
+.pv2 .peek .pcta{left:calc(100% + 16px);bottom:4.5vh}
+.pv2 .peek:not(.btn) img,.pv3 .peek:not(.btn) img,.pv4 .peek:not(.btn) img,.pv5 .peek:not(.btn) img{transform:none}
+/* pv3: Батон у края, кнопка над ушами */
+.pv3 .peek .pcta{left:50%;bottom:calc(24vh + 16px);translate:-50% 0}
+/* pv4: Батон у края, вместо кнопки облачко с подписью */
+.pv4 .peek .pcta{position:absolute;margin:0;left:calc(100% - 3vh);bottom:15vh;background:#fff;color:var(--ink);border-radius:22px 22px 22px 6px}
+/* pv5: Батон наполовину спрятан за краем, кнопка слева */
+.pv5 .peek img{height:30vh;margin-bottom:-6vh}
+.pv5 .peek .pcta{right:calc(100% + 16px);bottom:4.5vh}
+}
+
+/* 2. Херо: облачный блюр снизу, чуть заходит на VPN */
+.hfog{position:absolute;left:0;right:0;bottom:calc(-1 * clamp(22px,4.5vh,56px));height:15vh;z-index:3;pointer-events:none}
+.hb1 .hfog{height:11vh;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask:linear-gradient(to top,#000 20%,rgba(0,0,0,.6) 50%,transparent);mask:linear-gradient(to top,#000 20%,rgba(0,0,0,.6) 50%,transparent);background:linear-gradient(to top,rgba(255,253,246,.35),rgba(255,253,246,0))}
+.hb2 .hfog{height:12vh;background:linear-gradient(to top,rgba(255,255,255,.75),rgba(255,255,255,.35) 45%,rgba(255,255,255,0))}
+.hb3 .hfog{height:16vh;background:url(/img/mana/v/cloud.webp) 0% 130%/auto 14vh no-repeat,url(/img/mana/v/cloud.webp) 22% 175%/auto 11vh no-repeat,url(/img/mana/v/cloud.webp) 50% 210%/auto 13vh no-repeat,url(/img/mana/v/cloud.webp) 78% 175%/auto 11vh no-repeat,url(/img/mana/v/cloud.webp) 100% 130%/auto 14vh no-repeat;filter:blur(4px) saturate(.3) brightness(1.2)}
+.hb4 .hfog{height:11vh;-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);background:rgba(255,255,255,.28);-webkit-mask:linear-gradient(to top,#000 30%,transparent);mask:linear-gradient(to top,#000 30%,transparent)}
+.hb5 .hfog{height:15vh}
+.hfog i{display:none}
+.hb5 .hfog i{display:block;position:absolute;inset:0}
+.hb5 .hfog i:nth-child(1){-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);-webkit-mask:linear-gradient(to top,#000 60%,transparent 100%);mask:linear-gradient(to top,#000 60%,transparent 100%)}
+.hb5 .hfog i:nth-child(2){-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(to top,#000 40%,transparent 75%);mask:linear-gradient(to top,#000 40%,transparent 75%)}
+.hb5 .hfog i:nth-child(3){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(to top,#000 15%,transparent 50%);mask:linear-gradient(to top,#000 15%,transparent 50%);background:linear-gradient(to top,rgba(255,255,255,.22),rgba(255,255,255,0) 50%)}
+@media (max-width:760px){.hfog{left:12px;right:12px;bottom:calc(-1 * clamp(10px,2.5vh,30px));border-radius:0 0 16px 16px;overflow:hidden;height:16vh}}
+
+/* 3. Платформы: три блока */
+.plats{padding:clamp(64px,8vw,140px) var(--pad);position:relative}
+.plats-hd{text-align:center;max-width:760px;margin:0 auto clamp(32px,4vw,64px)}
+.plats h2{font-size:var(--fs-h2);line-height:.98;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
+.plats-sub{font-size:var(--fs-s);opacity:.7;margin-top:clamp(12px,1.4vw,24px);text-wrap:pretty}
+.pgrid{display:grid;gap:16px;max-width:1440px;margin:0 auto}
+.pc{position:relative;border-radius:24px;padding:clamp(24px,2.2vw,40px);display:flex;flex-direction:column;overflow:hidden}
+.pc h3{font-size:clamp(24px,2.4vw,44px);font-weight:600;line-height:1.05;letter-spacing:-.02em}
+.pc p{font-size:var(--fs-s);line-height:1.4;opacity:.75;margin-top:12px;max-width:34ch;text-wrap:pretty}
+.pc-art{display:flex;justify-content:center;align-items:flex-end;gap:4%;min-height:clamp(140px,14vw,260px)}
+.pc-art img{width:auto;height:clamp(130px,13vw,240px);object-fit:contain;transition:transform .5s var(--ease)}
+.pc:hover .pc-art img{transform:translateY(-6px) rotate(-2deg)}
+.pc-desk .pc-art img+img{height:clamp(120px,12vw,220px)}
+.pc-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:24px}
+.pc-btns .pill{height:clamp(46px,3.6vw,56px);padding:0 clamp(18px,1.6vw,26px);font-size:clamp(15px,1.1vw,18px);text-decoration:none;transition:transform .35s var(--spring),background .2s}
+.pc-btns .pill:hover{transform:scale(1.04)}
+.pc-btns .pill:active{transform:scale(.98)}
+.pc-btns .pb1{background:var(--ink);color:#fff}
+.pc-btns .pb2{background:#fff;color:var(--ink)}
+.soon{display:inline-flex;align-items:center;gap:8px;margin-top:auto;padding-top:24px;font-size:var(--fs-s);font-weight:600}
+.soon::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.5}
+.pc-tx{display:flex;flex-direction:column;flex:1}
+.pc-body{display:flex;flex-direction:column;flex:1}
+/* pl1: три цветные колонки, центр шире */
+.pl1 .pgrid{grid-template-columns:1fr 1.35fr 1fr}
+.pl1 .pc-phone{background:var(--butter)} .pl1 .pc-desk{background:var(--orange)} .pl1 .pc-ext{background:var(--plum);color:var(--cream)}
+.pl1 .pc{min-height:clamp(420px,36vw,640px)}
+.pl1 .pc-art{order:2;margin-top:auto}
+.pl1 .pc-tx{flex:0}
+.pl1 .pc-desk .pc-tx{order:1}
+.pl1 .soon,.pl1 .pc-btns{margin-top:16px;padding-top:0}
+/* pl2: бенто, компьютер слева на две строки */
+.pl2 .pgrid{grid-template-columns:1.3fr 1fr;grid-template-areas:"d p" "d e"}
+.pl2 .pc-desk{grid-area:d;background:var(--plum);color:var(--cream)} .pl2 .pc-phone{grid-area:p;background:#fff} .pl2 .pc-ext{grid-area:e;background:var(--butter)}
+.pl2 .pc-desk .pc-art{min-height:clamp(220px,22vw,400px)}
+.pl2 .pc-desk .pc-art img{height:clamp(200px,20vw,360px)} .pl2 .pc-desk .pc-art img+img{height:clamp(180px,18vw,330px)}
+.pl2 .pc-phone,.pl2 .pc-ext{flex-direction:row;align-items:center;gap:24px}
+.pl2 .pc-phone .pc-art,.pl2 .pc-ext .pc-art{order:2;min-height:0;flex:0 0 38%}
+.pl2 .pc-phone .pc-art img,.pl2 .pc-ext .pc-art img{height:clamp(110px,10vw,180px)}
+.pl2 .pc-desk .pb2{background:transparent;color:var(--cream);box-shadow:inset 0 0 0 1px rgba(251,244,233,.45)}
+.pl2 .pc-desk .pb1{background:var(--orange);color:var(--ink)}
+/* pl3: карточки как «Это видит любой сайт» — плашка сверху, белое тело, лёгкий наклон */
+.pl3 .pgrid{grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,40px);padding:0 2vw}
+.pl3 .pc{background:transparent;padding:0;overflow:visible;transform:rotate(var(--r,0deg))}
+.pl3 .pc-phone{--r:-2deg} .pl3 .pc-ext{--r:2deg}
+.pl3 .pc h3{order:-1;height:clamp(56px,5.2vw,88px);border-radius:clamp(16px,1.5vw,24px);display:grid;place-items:center;font-size:clamp(18px,1.8vw,30px);font-weight:500;transform:rotate(2deg);position:relative;z-index:1;text-align:center;padding:0 12px}
+.pl3 .pc-phone h3{background:var(--butter)} .pl3 .pc-desk h3{background:var(--orange)} .pl3 .pc-ext h3{background:var(--plum);color:var(--cream)}
+.pl3 .pc-tx{display:contents}
+.pl3 .pc-body{background:#fff;border-radius:clamp(20px,1.8vw,28px);margin-top:-8px;padding:clamp(20px,2vw,36px);display:flex;flex-direction:column;flex:1;text-align:center;align-items:center}
+.pl3 .pc p{margin:16px auto 0}
+.pl3 .pc-art{background:#fff;border-radius:clamp(20px,1.8vw,28px) clamp(20px,1.8vw,28px) 0 0;margin-top:-8px;padding-top:clamp(24px,2.4vw,40px)}
+.pl3 .pc-body{margin-top:0;border-radius:0 0 clamp(20px,1.8vw,28px) clamp(20px,1.8vw,28px);padding-top:16px}
+.pl3 .pc-btns{justify-content:center}
+.pl3 .pc-btns .pb2{box-shadow:inset 0 0 0 1px rgba(27,18,20,.25)}
+/* pl4: строки-список во всю ширину */
+.pl4 .pgrid{grid-template-columns:1fr;gap:0;border-top:1px solid var(--ink)}
+.pl4 .pc{border-radius:0;padding:clamp(20px,2vw,32px) 0;border-bottom:1px solid var(--ink);flex-direction:row;align-items:center;gap:clamp(16px,3vw,56px);transition:background .3s}
+.pl4 .pc:hover{background:#fff}
+.pl4 .pc-art{order:-1;min-height:0;flex:0 0 clamp(96px,10vw,180px);justify-content:center}
+.pl4 .pc-art img,.pl4 .pc-desk .pc-art img+img{height:clamp(80px,8vw,140px)}
+.pl4 .pc-desk .pc-art img+img{display:none}
+.pl4 .pc-tx{flex-direction:row;align-items:center;gap:clamp(16px,3vw,56px)}
+.pl4 .pc h3{flex:0 0 36%;font-size:clamp(28px,3.6vw,64px);font-weight:500}
+.pl4 .pc p{margin:0;flex:1}
+.pl4 .soon,.pl4 .pc-btns{margin:0 0 0 auto;padding:0;flex:0 0 auto}
+.pl4 .pc-desk{order:-1}
+/* pl5: сцена с Батоном */
+.pl5 .pgrid{grid-template-columns:1fr 1.6fr 1fr;align-items:end;background:var(--orange);border-radius:32px;padding:clamp(24px,3vw,48px);gap:clamp(16px,2vw,32px)}
+.pl5 .pc-phone,.pl5 .pc-ext{background:#fff;transform:rotate(var(--r));align-self:center}
+.pl5 .pc-phone{--r:-3deg} .pl5 .pc-ext{--r:3deg}
+.pl5 .pc-desk{padding:0;text-align:center;align-items:center}
+.pl5 .pc-desk .pc-art{min-height:0}
+.pl5 .pc-desk .pc-art img{display:none}
+.pl5 .pc-desk .pc-art .pc-hero{display:block;height:clamp(240px,24vw,440px)}
+.pl5 .pc-desk p{margin-left:auto;margin-right:auto}
+.pl5 .pc-desk .pc-btns{justify-content:center}
+.pl5 .pc-phone .pc-art img,.pl5 .pc-ext .pc-art img{height:clamp(90px,8vw,150px)}
+.pc-hero{display:none!important}
+.pl5 .pc-desk .pc-hero{display:block!important}
+@media (max-width:760px){
+  .plats{padding:64px 16px}
+  .pgrid,.pl1 .pgrid,.pl2 .pgrid,.pl3 .pgrid,.pl5 .pgrid{grid-template-columns:1fr;grid-template-areas:none;padding:0}
+  .pl2 .pc-desk,.pl2 .pc-phone,.pl2 .pc-ext{grid-area:auto}
+  .pl1 .pc{min-height:0}
+  .pl1 .pc-desk,.pl2 .pc-desk,.pl3 .pc-desk,.pl5 .pc-desk{order:-1}
+  .plats h2{font-size:11vw}
+  .pl4 .pc h3{flex:none}
+  .pl2 .pc-desk .pc-art{min-height:0}.pl2 .pc-desk .pc-art img{height:120px}.pl2 .pc-desk .pc-art img+img{height:110px}
+  .pl3 .pc{margin-bottom:8px}
+  .pl4 .pc,.pl4 .pc-tx{flex-direction:column;align-items:flex-start;gap:12px}
+  .pl4 .pc-art{flex:0 0 auto}
+  .pl4 .soon,.pl4 .pc-btns{margin:8px 0 0}
+  .pl5 .pgrid{padding:16px;border-radius:24px}
+  .pl5 .pc-phone,.pl5 .pc-ext{transform:none}
+}
+
+/* 4. «Что такое Батон VPN?»: вместо круглой стрелки */
+.ip .ipc{display:none;position:relative;margin-top:2.6vw}
+.ib1 .ipc1,.ib2 .ipc2,.ib3 .ipc3,.ib5 .ipc5{display:inline-flex}
+.ip .rnd.lipr{display:none}
+.ipc1{height:clamp(46px,3.6vw,56px);padding:0 clamp(20px,1.9vw,30px);font-size:clamp(15px,1.2vw,19px);background:var(--ink);color:#fff;text-decoration:none;transition:transform .35s var(--spring)}
+.ipc1:hover{transform:scale(1.04)} .ipc1:active{transform:scale(.98)}
+.ipc2{flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-size:var(--fs-xs);font-weight:600}
+.ipc2 img{width:clamp(88px,7vw,128px);height:auto;transition:transform .5s var(--spring)}
+.ipc2:hover img{transform:scale(1.06) rotate(-3deg)}
+.ipc3{gap:8px}
+.ipc3 a{display:inline-flex;align-items:center;gap:8px;height:clamp(44px,3.4vw,52px);padding:0 clamp(16px,1.5vw,24px);border-radius:40px;background:#fff;color:var(--ink);text-decoration:none;font-size:clamp(14px,1.1vw,18px);font-weight:600;transition:transform .35s var(--spring)}
+.ipc3 a:hover{transform:scale(1.04)} .ipc3 svg{width:18px;height:18px}
+.ipc5{gap:8px;align-items:center;color:var(--ink);font-weight:600;font-size:var(--fs-s);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.ipc5 svg{width:20px;height:20px;transition:transform .35s var(--ease)}
+.ipc5:hover svg{transform:translateX(4px)}
+
+/* 5. «90 дней бесплатно»: вместо радуги */
+.fill .trail{display:none}
+.fill .fx{display:none;position:absolute;pointer-events:none}
+.fr1 .fill .fx1{display:block;left:36%;bottom:6%;width:50%}
+.fr1 .fill .bj{top:4%;right:16%;width:40%}
+.fr2 .fill .fx2{display:block}
+.fr2 .fill .fx2.a{left:4%;bottom:10%;width:42%;opacity:.95}
+.fr2 .fill .fx2.b{right:2%;bottom:24%;width:30%;transform:scaleX(-1);opacity:.8}
+.fr2 .fill .fx2.c{left:34%;bottom:6%;width:44%}
+.fr2 .fill .fx2.a{left:6%;bottom:30%;width:30%}
+.fr2 .fill .bj{top:6%}
+.fr3 .fill .fx3{display:block;left:6%;bottom:12%;width:40%;transform:rotate(-6deg)}
+.fr3 .fill .bj{top:10%;right:8%}
+.fr4 .fill::before{content:"";position:absolute;right:6%;top:50%;width:min(36vw,560px);aspect-ratio:1;border-radius:50%;background:var(--butter);translate:0 -50%}
+.fr4 .fill .bj{top:18%;right:16%}
+.fr5 .fill .fx5{display:block;left:40%;bottom:16%;width:40%}
+.fr5 .fill .bj{top:4%;right:16%;width:38%}
+@media (max-width:760px){.fill .fx{max-height:60%}}
+
+/* 6. Как начать и вопросы (SEO) */
+.how{padding:clamp(64px,8vw,140px) var(--pad) 0;max-width:1440px;margin:0 auto}
+.how h2,.qa h2{font-size:var(--fs-h2);line-height:.98;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
+.how ol{list-style:none;padding:0;margin:clamp(32px,4vw,64px) 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:st}
+.how li{counter-increment:st;border-top:1px solid var(--ink);padding-top:clamp(16px,1.6vw,24px)}
+.how li::before{content:counter(st);display:block;font-size:clamp(36px,4vw,72px);font-weight:500;line-height:1;letter-spacing:-.02em;color:var(--orange)}
+.how h3{font-size:clamp(20px,1.8vw,30px);font-weight:600;margin-top:clamp(16px,2vw,32px);letter-spacing:-.01em}
+.how p{font-size:var(--fs-s);line-height:1.45;opacity:.75;margin-top:8px;max-width:36ch;text-wrap:pretty}
+.qa{padding:clamp(64px,8vw,140px) var(--pad);max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,5vw,96px)}
+.qa-hd{position:sticky;top:120px;align-self:start}
+.qa-hd p{font-size:var(--fs-s);opacity:.7;margin-top:16px;max-width:32ch;text-wrap:pretty}
+.qa dl{margin:0}
+.qa dt{font-size:clamp(18px,1.6vw,26px);font-weight:600;letter-spacing:-.01em;padding-top:clamp(20px,1.8vw,28px);border-top:1px solid rgba(27,18,20,.18)}
+.qa dt:first-child{border-top:0;padding-top:0}
+.qa dd{margin:8px 0 clamp(20px,1.8vw,28px);font-size:var(--fs-s);line-height:1.5;opacity:.8;max-width:62ch;text-wrap:pretty}
+@media (max-width:760px){.how{padding:64px 16px 0}.how ol{grid-template-columns:1fr}.qa{grid-template-columns:1fr;padding:64px 16px;gap:24px}.qa-hd{position:static}.how h2,.qa h2{font-size:11vw}}
 </style>
 <script>
 (function(){var d=document.documentElement,q=location.search;
@@ -462,7 +648,7 @@ try{if(sessionStorage.getItem("seenIntro")||/nointro/.test(q)||matchMedia("(pref
 d.classList.add("nobar");
 d.dataset.theme="mac";})();
 </script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://batonvpn.com/#org","name":"БатонVPN","alternateName":["Baton VPN","BatonVPN","Батон VPN"],"url":"https://batonvpn.com/","logo":"https://batonvpn.com/img/apple-touch-icon.png"},{"@type":"WebSite","@id":"https://batonvpn.com/#site","url":"https://batonvpn.com/","name":"БатонVPN","inLanguage":"ru","publisher":{"@id":"https://batonvpn.com/#org"}},{"@type":"SoftwareApplication","@id":"https://batonvpn.com/#app","name":"БатонVPN","alternateName":"Baton VPN","applicationCategory":"SecurityApplication","operatingSystem":"macOS 12+, Windows 10, Windows 11","description":"БатонVPN: простой VPN для Mac и Windows. Одна кнопка, без регистрации и настроек, протокол VLESS Reality, сервер в Нидерландах. 90 дней бесплатно, без карты.","url":"https://batonvpn.com/","image":"https://batonvpn.com/img/og.png","downloadUrl":["https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip","https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe"],"publisher":{"@id":"https://batonvpn.com/#org"},"offers":[{"@type":"Offer","price":"0","priceCurrency":"RUB","description":"90 дней бесплатно, без регистрации и без карты"},{"@type":"Offer","price":"199","priceCurrency":"RUB","description":"Подписка на месяц после пробного периода, до 3 устройств"},{"@type":"Offer","price":"1490","priceCurrency":"RUB","description":"Подписка на год после пробного периода, до 3 устройств"}]},{"@type":"FAQPage","@id":"https://batonvpn.com/#faq","mainEntity":[{"@type":"Question","name":"Как подключиться?","acceptedAnswer":{"@type":"Answer","text":"Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает."}},{"@type":"Question","name":"Нужна ли регистрация?","acceptedAnswer":{"@type":"Answer","text":"Нет. Ни почты, ни телефона, ни карты."}},{"@type":"Question","name":"Это правда бесплатно?","acceptedAnswer":{"@type":"Answer","text":"Да, 90 дней бесплатно. Карта не нужна."}},{"@type":"Question","name":"Что будет через 90 дней?","acceptedAnswer":{"@type":"Answer","text":"Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы."}},{"@type":"Question","name":"Какие данные вы храните?","acceptedAnswer":{"@type":"Answer","text":"Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал."}},{"@type":"Question","name":"На каких устройствах работает?","acceptedAnswer":{"@type":"Answer","text":"На Mac и Windows. Версии для iPhone и Android скоро."}},{"@type":"Question","name":"Работает ли в России?","acceptedAnswer":{"@type":"Answer","text":"Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим."}}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://batonvpn.com/#org","name":"БатонVPN","alternateName":["Baton VPN","BatonVPN","Батон VPN"],"url":"https://batonvpn.com/","logo":"https://batonvpn.com/img/apple-touch-icon.png"},{"@type":"WebSite","@id":"https://batonvpn.com/#site","url":"https://batonvpn.com/","name":"БатонVPN","inLanguage":"ru","publisher":{"@id":"https://batonvpn.com/#org"}},{"@type":"SoftwareApplication","@id":"https://batonvpn.com/#app","name":"БатонVPN","alternateName":"Baton VPN","applicationCategory":"SecurityApplication","operatingSystem":"macOS 12+, Windows 10, Windows 11","description":"БатонVPN: простой VPN для Mac и Windows. Одна кнопка, без регистрации и настроек, протокол VLESS Reality, сервер в Нидерландах. 90 дней бесплатно, без карты.","url":"https://batonvpn.com/","image":"https://batonvpn.com/img/og.png","downloadUrl":["https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip","https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe"],"publisher":{"@id":"https://batonvpn.com/#org"},"offers":[{"@type":"Offer","price":"0","priceCurrency":"RUB","description":"90 дней бесплатно, без регистрации и без карты"},{"@type":"Offer","price":"199","priceCurrency":"RUB","description":"Подписка на месяц после пробного периода, до 3 устройств"},{"@type":"Offer","price":"1490","priceCurrency":"RUB","description":"Подписка на год после пробного периода, до 3 устройств"}]},{"@type":"FAQPage","@id":"https://batonvpn.com/#faq","mainEntity":[{"@type":"Question","name":"Как подключиться?","acceptedAnswer":{"@type":"Answer","text":"Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает."}},{"@type":"Question","name":"Нужна ли регистрация?","acceptedAnswer":{"@type":"Answer","text":"Нет. Ни почты, ни телефона, ни карты."}},{"@type":"Question","name":"Это правда бесплатно?","acceptedAnswer":{"@type":"Answer","text":"Да, 90 дней бесплатно. Карта не нужна."}},{"@type":"Question","name":"Что будет через 90 дней?","acceptedAnswer":{"@type":"Answer","text":"Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы."}},{"@type":"Question","name":"Сколько устройств можно подключить?","acceptedAnswer":{"@type":"Answer","text":"До трёх на одну подписку. Например, рабочий ноутбук, домашний компьютер и ещё один."}},{"@type":"Question","name":"Какие данные вы храните?","acceptedAnswer":{"@type":"Answer","text":"Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал."}},{"@type":"Question","name":"Где находится сервер?","acceptedAnswer":{"@type":"Answer","text":"В Нидерландах. Сайты видят адрес нашего сервера, а не ваш."}},{"@type":"Question","name":"Какой протокол использует Батон?","acceptedAnswer":{"@type":"Answer","text":"VLESS Reality. Со стороны такое соединение выглядит как обычный заход на сайт и не выделяется."}},{"@type":"Question","name":"На каких устройствах работает?","acceptedAnswer":{"@type":"Answer","text":"На Mac и Windows. Версии для iPhone и Android и расширение для Chrome скоро."}},{"@type":"Question","name":"Работает ли в России?","acceptedAnswer":{"@type":"Answer","text":"Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим."}}]}]}</script>
 </head>
 <body>
 
@@ -480,9 +666,9 @@ d.dataset.theme="mac";})();
   </header>
   <div class="panel" id="p-who" data-for="who">
     <div class="tiles">
-      <a class="tile" href="#slider"><div class="ph" style="background:var(--plum)"><img src="/img/mana/v/b-desk.webp" alt="" loading="lazy"></div><b>Работаете из дома</b><small>Включили утром и забыли</small></a>
-      <a class="tile" href="#slider"><div class="ph" style="background:var(--orange)"><img src="/img/mana/v/b-laptop.webp" alt="" loading="lazy"></div><b>Учитесь и сидите в кафе</b><small>Чужой Wi‑Fi не видит, куда вы ходите</small></a>
-      <a class="tile" href="#slider"><div class="ph" style="background:var(--butter)"><img src="/img/mana/v/b-phone.webp" alt="" loading="lazy"></div><b>Не хотите разбираться</b><small>Одна кнопка, никаких настроек</small></a>
+      <a class="tile" href="#plats"><div class="ph" style="background:var(--plum)"><img src="/img/mana/v/b-desk.webp" alt="" loading="lazy"></div><b>Работаете из дома</b><small>Включили утром и забыли</small></a>
+      <a class="tile" href="#plats"><div class="ph" style="background:var(--orange)"><img src="/img/mana/v/b-laptop.webp" alt="" loading="lazy"></div><b>Учитесь и сидите в кафе</b><small>Чужой Wi‑Fi не видит, куда вы ходите</small></a>
+      <a class="tile" href="#plats"><div class="ph" style="background:var(--butter)"><img src="/img/mana/v/b-phone.webp" alt="" loading="lazy"></div><b>Не хотите разбираться</b><small>Одна кнопка, никаких настроек</small></a>
     </div>
   </div>
   <div class="panel" id="p-dl" data-for="dl">
@@ -494,7 +680,7 @@ d.dataset.theme="mac";})();
     <div class="cta"><a class="lip" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span><span class="t"><i data-auto-label>Скачать</i><i data-auto-label>Скачать</i></span></span></a></div>
   </div>
   <div class="panel" id="p-faq" data-for="faq">
-    <div class="faq" id="faqList"><div><h3>Как подключиться?</h3><p>Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает.</p></div><div><h3>Нужна ли регистрация?</h3><p>Нет. Ни почты, ни телефона, ни карты.</p></div><div><h3>Это правда бесплатно?</h3><p>Да, 90 дней бесплатно. Карта не нужна.</p></div><div><h3>Что будет через 90 дней?</h3><p>Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы.</p></div><div><h3>Какие данные вы храните?</h3><p>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</p></div><div><h3>На каких устройствах работает?</h3><p>На Mac и Windows. Версии для iPhone и Android скоро.</p></div><div><h3>Работает ли в России?</h3><p>Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим.</p></div></div>
+    <div class="faq" id="faqList"><div><h3>Как подключиться?</h3><p>Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает.</p></div><div><h3>Нужна ли регистрация?</h3><p>Нет. Ни почты, ни телефона, ни карты.</p></div><div><h3>Это правда бесплатно?</h3><p>Да, 90 дней бесплатно. Карта не нужна.</p></div><div><h3>Что будет через 90 дней?</h3><p>Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы.</p></div><div><h3>Сколько устройств можно подключить?</h3><p>До трёх на одну подписку. Например, рабочий ноутбук, домашний компьютер и ещё один.</p></div><div><h3>Какие данные вы храните?</h3><p>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</p></div><div><h3>Где находится сервер?</h3><p>В Нидерландах. Сайты видят адрес нашего сервера, а не ваш.</p></div><div><h3>Какой протокол использует Батон?</h3><p>VLESS Reality. Со стороны такое соединение выглядит как обычный заход на сайт и не выделяется.</p></div><div><h3>На каких устройствах работает?</h3><p>На Mac и Windows. Версии для iPhone и Android и расширение для Chrome скоро.</p></div><div><h3>Работает ли в России?</h3><p>Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим.</p></div></div>
   </div>
 </div>
 <div class="veil" id="veil"></div>
@@ -505,7 +691,7 @@ d.dataset.theme="mac";})();
   <a class="big" href="#about">О нас</a>
   <a class="big" href="#free">90 дней бесплатно</a>
   <h4>Вопросы</h4>
-  <div id="faqSheet"><details><summary>Как подключиться?</summary><p>Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает.</p></details><details><summary>Нужна ли регистрация?</summary><p>Нет. Ни почты, ни телефона, ни карты.</p></details><details><summary>Это правда бесплатно?</summary><p>Да, 90 дней бесплатно. Карта не нужна.</p></details><details><summary>Что будет через 90 дней?</summary><p>Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы.</p></details><details><summary>Какие данные вы храните?</summary><p>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</p></details><details><summary>На каких устройствах работает?</summary><p>На Mac и Windows. Версии для iPhone и Android скоро.</p></details><details><summary>Работает ли в России?</summary><p>Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим.</p></details></div>
+  <div id="faqSheet"><details><summary>Как подключиться?</summary><p>Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает.</p></details><details><summary>Нужна ли регистрация?</summary><p>Нет. Ни почты, ни телефона, ни карты.</p></details><details><summary>Это правда бесплатно?</summary><p>Да, 90 дней бесплатно. Карта не нужна.</p></details><details><summary>Что будет через 90 дней?</summary><p>Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы.</p></details><details><summary>Сколько устройств можно подключить?</summary><p>До трёх на одну подписку. Например, рабочий ноутбук, домашний компьютер и ещё один.</p></details><details><summary>Какие данные вы храните?</summary><p>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</p></details><details><summary>Где находится сервер?</summary><p>В Нидерландах. Сайты видят адрес нашего сервера, а не ваш.</p></details><details><summary>Какой протокол использует Батон?</summary><p>VLESS Reality. Со стороны такое соединение выглядит как обычный заход на сайт и не выделяется.</p></details><details><summary>На каких устройствах работает?</summary><p>На Mac и Windows. Версии для iPhone и Android и расширение для Chrome скоро.</p></details><details><summary>Работает ли в России?</summary><p>Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим.</p></details></div>
 </div>
 
 <main>
@@ -524,6 +710,7 @@ d.dataset.theme="mac";})();
   </div></div>
   <div class="cta-hero">
     <div class="wmw"><img class="wm3d" src="/img/wordmark-flat.webp" alt="БатонVPN" width="1200" height="516"><img class="wmc l" src="/img/mana/v/cloud.webp" alt=""><img class="wmc r" src="/img/mana/v/cloud.webp" alt=""></div>
+    <div class="hfog" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>
 </section>
 
@@ -559,27 +746,37 @@ d.dataset.theme="mac";})();
   </div>
 </section>
 
-<div class="slider" id="slider" data-tone="light">
-  <div class="track" id="track"></div>
-  <button class="rnd prev" type="button" data-sl="-1" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5m6-6l-6 6 6 6"/></svg></button>
-  <button class="rnd next" type="button" data-sl="1" aria-label="Вперёд"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></button>
-</div>
-<template id="slides">
-  <a class="slide plum" data-dl="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><h3>Mac</h3>
-    <div class="win"><div class="tb"><i></i><i></i><i></i></div><div class="sc"><img src="/img/baton/phone-sleep.webp" alt="" loading="lazy"><img src="/img/baton/phone-on.webp" alt="Окно приложения БатонVPN: VPN включён" loading="lazy"></div></div>
-    <span class="go"><span class="p">Скачать для Mac</span><span class="rnd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4v14m-6-6l6 6 6-6"/></svg></span></span></a>
-  <a class="slide or" data-dl="win" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe"><h3>Windows</h3>
-    <div class="win w"><div class="tb"><i></i><i></i><i></i></div><div class="sc"><img src="/img/baton/phone-sleep.webp" alt="" loading="lazy"><img src="/img/baton/phone-on.webp" alt="Окно приложения БатонVPN: VPN включён" loading="lazy"></div></div>
-    <span class="go"><span class="p">Скачать для Windows</span><span class="rnd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4v14m-6-6l6 6 6-6"/></svg></span></span></a>
-  <div class="slide bt"><h3>iPhone<br>и Android</h3><p class="soon">Скоро</p>
-    <img class="bn" src="/img/mana/v/b-phone.webp" alt="" loading="lazy"></div>
-</template>
+<section class="plats" id="plats" data-tone="light" aria-labelledby="plats-h">
+  <div class="plats-hd">
+    <h2 id="plats-h">Где работает Батон</h2>
+    <p class="plats-sub">Сейчас на компьютерах. Приложение для телефона и расширение для браузера на подходе.</p>
+  </div>
+  <div class="pgrid">
+    <article class="pc pc-phone">
+      <div class="pc-art"><img src="/img/mana/v/phone.webp" alt="" loading="lazy"></div>
+      <div class="pc-tx"><h3>iPhone и Android</h3><div class="pc-body"><p>Та же одна кнопка, только в телефоне. Работает и через мобильный интернет.</p><span class="soon">Скоро</span></div></div>
+    </article>
+    <article class="pc pc-desk">
+      <div class="pc-art"><img src="/img/mana/v/laptop.webp" alt="" loading="lazy"><img src="/img/mana/v/monitor.webp" alt="" loading="lazy"><img class="pc-hero" src="/img/mana/v/b-laptop.webp" alt="" loading="lazy"></div>
+      <div class="pc-tx"><h3>Mac и Windows</h3><div class="pc-body"><p>macOS 12 и новее, Windows 10 и 11. Скачали, открыли, нажали на переключатель.</p>
+      <div class="pc-btns"><a class="pill pb1" data-dl="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Скачать для Mac</a><a class="pill pb2" data-dl="win" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe">Скачать для Windows</a></div></div></div>
+    </article>
+    <article class="pc pc-ext">
+      <div class="pc-art"><img src="/img/mana/v/puzzle.webp" alt="" loading="lazy"></div>
+      <div class="pc-tx"><h3>Расширение для Chrome</h3><div class="pc-body"><p>Включается прямо в браузере, без установки приложения.</p><span class="soon">Скоро</span></div></div>
+    </article>
+  </div>
+</section>
 
 <section class="ip" id="ip" data-tone="light">
   <p class="label">Четыре факта без мелкого шрифта</p>
   <h2>Что такое<br><span class="hl">Батон VPN?</span></h2>
   <p class="note">С Батоном сайты увидят только наш сервер в Нидерландах.</p>
   <a class="rnd lipr" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip" aria-label="Скачать БатонVPN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v14m-6-6l6 6 6-6"/></svg></a>
+  <a class="pill ipc ipc1" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Попробовать бесплатно</a>
+  <a class="ipc ipc2" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><img src="/img/mana/v/toggle.webp" alt="" loading="lazy"><span>Включить Батон</span></a>
+  <span class="ipc ipc3"><a data-dl="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.4-.9-2.4-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>Mac</a><a data-dl="win" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.4-1v7.1H3V5.5zm0 13l7.4 1v-7H3v6zm8.2 1.1L21 21v-8.4h-9.8v7zm0-15.2v7.2H21V3l-9.8 1.4z"/></svg>Windows</a></span>
+  <a class="ipc ipc5" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip"><span data-auto-label>Скачать</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></a>
   <div class="grid">
     <div class="dt d1" data-par-t="0.12"><small>Без регистрации</small><b class="fx">Ни почты, ни телефона, ни карты. Скачали, открыли, работает.</b></div>
     <div class="dt d2" data-par-t="-0.1"><small>Одна кнопка</small><b class="fx">Нажали на переключатель, Батон проснулся. Настраивать нечего.</b></div>
@@ -598,8 +795,33 @@ d.dataset.theme="mac";})();
       <div class="fbtns"><a class="pill fb1" data-dl="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Скачать для Mac</a><a class="pill fb2" data-dl="win" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe">Скачать для Windows</a></div>
       <small>Потом 199&nbsp;₽ в месяц или 1490&nbsp;₽ за год, до 3 устройств. В&nbsp;России работает на домашнем интернете и&nbsp;Wi‑Fi, мобильный интернет скоро.</small>
     </div>
-    <div class="fill rv" aria-hidden="true"><img class="trail" src="/img/mana/v/ribbon.webp" alt="" loading="lazy"><img class="bj" src="/img/mana/baton/pose-jump.webp" alt="" loading="lazy"></div>
+    <div class="fill rv" aria-hidden="true"><img class="trail" src="/img/mana/v/ribbon.webp" alt="" loading="lazy"><img class="fx fx1" src="/img/mana/v/island.webp" alt="" loading="lazy"><img class="fx fx2 a" src="/img/mana/v/cloud.webp" alt="" loading="lazy"><img class="fx fx2 b" src="/img/mana/v/cloud.webp" alt="" loading="lazy"><img class="fx fx2 c" src="/img/mana/v/cloud.webp" alt="" loading="lazy"><img class="fx fx3" src="/img/mana/v/calendar90.webp" alt="" loading="lazy"><img class="fx fx5" src="/img/mana/v/toggle.webp" alt="" loading="lazy"><img class="bj" src="/img/mana/baton/pose-jump.webp" alt="" loading="lazy"></div>
   </div>
+</section>
+
+<section class="how" id="how" data-tone="light" aria-labelledby="how-h">
+  <h2 id="how-h">Как включить VPN<br>за минуту</h2>
+  <ol>
+    <li><h3>Скачайте Батон</h3><p>Для Mac или Windows. Файл весит немного и ставится как обычное приложение.</p></li>
+    <li><h3>Откройте приложение</h3><p>Ни почты, ни пароля, ни карты. Пробные 90 дней включаются сами.</p></li>
+    <li><h3>Нажмите на переключатель</h3><p>Батон проснётся, и сайты будут видеть сервер в Нидерландах вместо вашего адреса.</p></li>
+  </ol>
+</section>
+
+<section class="qa" id="faq" data-tone="light" aria-labelledby="faq-h">
+  <div class="qa-hd"><h2 id="faq-h">Вопросы<br>и ответы</h2><p>Коротко о том, как работает БатонVPN, сколько стоит и что мы храним.</p></div>
+  <dl>
+    <dt>Как подключиться?</dt><dd>Скачайте приложение, откройте и нажмите на переключатель. Батон проснётся, и всё заработает.</dd>
+    <dt>Нужна ли регистрация?</dt><dd>Нет. Ни почты, ни телефона, ни карты.</dd>
+    <dt>Это правда бесплатно?</dt><dd>Да, 90 дней бесплатно. Карта не нужна.</dd>
+    <dt>Что будет через 90 дней?</dt><dd>Подписка стоит 199 ₽ в месяц или 1490 ₽ за год, до 3 устройств. Мы предупредим заранее, а продлевать или нет, решаете вы.</dd>
+    <dt>Сколько устройств можно подключить?</dt><dd>До трёх на одну подписку. Например, рабочий ноутбук, домашний компьютер и ещё один.</dd>
+    <dt>Какие данные вы храните?</dt><dd>Ничего о том, что вы открываете. Только сам факт пробного периода, чтобы он работал.</dd>
+    <dt>Где находится сервер?</dt><dd>В Нидерландах. Сайты видят адрес нашего сервера, а не ваш.</dd>
+    <dt>Какой протокол использует Батон?</dt><dd>VLESS Reality. Со стороны такое соединение выглядит как обычный заход на сайт и не выделяется.</dd>
+    <dt>На каких устройствах работает?</dt><dd>На Mac и Windows. Версии для iPhone и Android и расширение для Chrome скоро.</dd>
+    <dt>Работает ли в России?</dt><dd>Да, на домашнем интернете и по Wi‑Fi. Через мобильный интернет, например при раздаче с телефона, пока может не подключаться. Поддержку мобильных сетей скоро добавим.</dd>
+  </dl>
 </section>
 </main>
 
@@ -611,7 +833,7 @@ d.dataset.theme="mac";})();
   <div class="game" id="game"></div>
   <div class="row">
     <span>2026 © БатонVPN</span>
-    <nav aria-label="Ссылки"><a data-dl="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Mac</a><a data-dl="win" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe">Windows</a><a href="#free">90 дней бесплатно</a><a href="#top-anchor" id="toTop">Наверх</a></nav>
+    <nav aria-label="Ссылки"><a data-dl="mac" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Mac</a><a data-dl="win" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe">Windows</a><a href="#free">90 дней бесплатно</a><a href="#faq">Вопросы</a><a href="#top-anchor" id="toTop">Наверх</a></nav>
   </div>
 </footer>
 
@@ -632,8 +854,8 @@ function sm(t){t=clamp(t,0,1);return t*t*(3-2*t)}
 
 /* слайдер: клоны до привязки ссылок */
 var track=$("#track"), tpl=$("#slides");
-for(var k=0;k<3;k++) track.appendChild(tpl.content.cloneNode(true));
-$$(".slide",track).forEach(function(s,i){ if(i<3||i>5){ s.setAttribute("aria-hidden","true"); s.tabIndex=-1; } });
+if(track&&tpl){for(var k=0;k<3;k++) track.appendChild(tpl.content.cloneNode(true));}
+if(track)$$(".slide",track).forEach(function(s,i){ if(i<3||i>5){ s.setAttribute("aria-hidden","true"); s.tabIndex=-1; } });
 
 /* ссылки на скачивание */
 function links(){
@@ -781,8 +1003,8 @@ function fitGiant(){ if(!giant) return; giant.style.fontSize="100px"; var w=gian
 /* слайдер */
 var idx=3, n=3, busy=false;
 function slideW(){ return $(".slide",track).getBoundingClientRect().width; }
-function go(i,anim){ idx=i; track.style.transition=anim===false?"none":""; track.style.transform="translateX("+(-idx*slideW())+"px)"; }
-track.addEventListener("transitionend",function(){ busy=false; if(idx>=2*n||idx<n){ go(((idx-n)%n+n)%n+n,false); } });
+function go(i,anim){ if(!track)return; idx=i; track.style.transition=anim===false?"none":""; track.style.transform="translateX("+(-idx*slideW())+"px)"; }
+if(track)track.addEventListener("transitionend",function(){ busy=false; if(idx>=2*n||idx<n){ go(((idx-n)%n+n)%n+n,false); } });
 $$("[data-sl]").forEach(function(b){b.addEventListener("click",function(){ if(busy)return; busy=!reduce; go(idx+Number(b.dataset.sl)); })});
 
 /* появление */
