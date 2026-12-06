@@ -1920,6 +1920,10 @@ class _RoutePainter extends CustomPainter {
       ..moveTo(me.dx, me.dy)
       ..quadraticBezierTo(ctrl.dx, ctrl.dy, srv.dx, srv.dy);
     final metric = arc.computeMetrics().first;
+    // Линия обрывается у края значка «Вы», а не уходит под него.
+    final shown = pin == null
+        ? arc
+        : metric.extractPath(_pinR + 3, metric.length);
     // К краям плитки клетки плавно тают.
     double edge(Offset c) {
       double ease(double v) {
@@ -1942,7 +1946,7 @@ class _RoutePainter extends CustomPainter {
     // Сплошная дуга на белой подложке, как в навигаторе.
     final arcColor = Color.lerp(const Color(0xFFB9B4AE), hood, w)!;
     canvas.drawPath(
-      arc,
+      shown,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 7
@@ -1950,7 +1954,7 @@ class _RoutePainter extends CustomPainter {
         ..color = surface,
     );
     canvas.drawPath(
-      arc,
+      shown,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
@@ -2060,21 +2064,24 @@ class _RoutePainter extends CustomPainter {
     }
   }
 
-  /// Значок «Вы»: воксельная метка остриём в точку. Пока картинка не
+  /// Радиус значка «Вы» на карте.
+  static const _pinR = 16.0;
+
+  /// Значок «Вы»: воксельный маркер центром в точку. Пока картинка не
   /// загрузилась — обычная чёрная точка.
-  void _paintPin(Canvas canvas, Offset tip) {
+  void _paintPin(Canvas canvas, Offset at) {
     final img = pin?.image;
     if (img == null) {
-      canvas.drawCircle(tip, 8.5, Paint()..color = surface);
-      canvas.drawCircle(tip, 5.5, Paint()..color = ink);
+      canvas.drawCircle(at, 8.5, Paint()..color = surface);
+      canvas.drawCircle(at, 5.5, Paint()..color = ink);
       return;
     }
-    const h = 40.0;
+    final h = _pinR * 2;
     final w = h * img.width / img.height;
     canvas.drawImageRect(
       img,
       Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-      Rect.fromLTWH(tip.dx - w / 2, tip.dy - h + 3, w, h),
+      Rect.fromCenter(center: at, width: w, height: h),
       Paint()..filterQuality = FilterQuality.medium,
     );
   }
