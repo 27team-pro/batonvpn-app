@@ -70,7 +70,7 @@ def log(*a):
 
 T = {
     "ru": {
-        "welcome": "<b>Привет, я Батон 🐰</b>\n\nЯ раздаю быстрый VPN: сайты и приложения открываются, скорость не падает, логов мы не храним.\n\n🎁 Первые <b>90 дней бесплатно</b>, до 3 устройств на одну подписку.\n\nЖми «Начать» — выдам доступ за пару секунд.",
+        "welcome": "<b>Привет, я Батон 🐰</b>\n\n• Сайты и соцсети открываются без танцев с бубном\n• Протокол VLESS + Reality — трафик не отличить от обычного\n• Скорость не режем, логи не храним\n• Одна подписка — до 3 устройств\n• Подключение за минуту\n\n🎁 Первые <b>90 дней бесплатно</b>. Жми «Начать»!",
         "btn_start": "🚀 Начать",
         "menu": "<b>Батон VPN</b>\n\nПодписка: {status}\n\nЧем помочь?",
         "st_on": "🟢 до {date}",
@@ -130,9 +130,13 @@ T = {
         "terms": "Подписка даёт доступ к VPN на выбранный срок для до 3 устройств. Оплата Telegram Stars. Возврат — по запросу в /paysupport, если сервис не заработал. Запрещено использовать сервис для незаконных действий.",
         "error": "Что-то пошло не так 🙈 Попробуйте ещё раз через минуту.",
         "bad_price": "Цена изменилась, откройте покупку заново.",
+        "btn_promo": "🎟 Промокод",
+        "promo_ask": "Отправьте промокод одним сообщением:",
+        "promo_ok": "🎟 Промокод принят: <b>+{days} дн.</b> Подписка до <b>{date}</b>.",
+        "promo_bad": "Такого промокода нет или он уже использован.",
     },
     "en": {
-        "welcome": "<b>Hi, I'm Baton 🐰</b>\n\nI hand out a fast VPN: sites and apps open, speed stays high, and we keep no logs.\n\n🎁 First <b>90 days free</b>, up to 3 devices per subscription.\n\nTap “Start” and you'll have access in a couple of seconds.",
+        "welcome": "<b>Hi, I'm Baton 🐰</b>\n\n• Sites and social apps just open\n• VLESS + Reality: your traffic looks ordinary\n• No speed caps, no logs\n• One subscription, up to 3 devices\n• Set up in a minute\n\n🎁 First <b>90 days free</b>. Tap “Start”!",
         "btn_start": "🚀 Start",
         "menu": "<b>Baton VPN</b>\n\nSubscription: {status}\n\nHow can I help?",
         "st_on": "🟢 until {date}",
@@ -192,9 +196,13 @@ T = {
         "terms": "A subscription gives VPN access for the chosen term on up to 3 devices. Payment is in Telegram Stars. Refunds on request via /paysupport if the service doesn't work for you. Using the service for illegal activity is prohibited.",
         "error": "Something went wrong 🙈 Please try again in a minute.",
         "bad_price": "The price has changed, please start the purchase again.",
+        "btn_promo": "🎟 Promo code",
+        "promo_ask": "Send your promo code in one message:",
+        "promo_ok": "🎟 Promo code applied: <b>+{days} days</b>. Active until <b>{date}</b>.",
+        "promo_bad": "This promo code doesn't exist or has already been used.",
     },
     "uk": {
-        "welcome": "<b>Привіт, я Батон 🐰</b>\n\nРоздаю швидкий VPN: сайти й застосунки відкриваються, швидкість не падає, логів ми не зберігаємо.\n\n🎁 Перші <b>90 днів безкоштовно</b>, до 3 пристроїв на одну підписку.\n\nТисни «Почати» — дам доступ за кілька секунд.",
+        "welcome": "<b>Привіт, я Батон 🐰</b>\n\n• Сайти й соцмережі просто відкриваються\n• Протокол VLESS + Reality: трафік не відрізнити від звичайного\n• Швидкість не ріжемо, логів не зберігаємо\n• Одна підписка — до 3 пристроїв\n• Підключення за хвилину\n\n🎁 Перші <b>90 днів безкоштовно</b>. Тисни «Почати»!",
         "btn_start": "🚀 Почати",
         "menu": "<b>Батон VPN</b>\n\nПідписка: {status}\n\nЧим допомогти?",
         "st_on": "🟢 до {date}",
@@ -254,9 +262,13 @@ T = {
         "terms": "Підписка дає доступ до VPN на обраний термін для до 3 пристроїв. Оплата Telegram Stars. Повернення — на запит через /paysupport, якщо сервіс не запрацював. Заборонено використовувати сервіс для незаконних дій.",
         "error": "Щось пішло не так 🙈 Спробуйте ще раз за хвилину.",
         "bad_price": "Ціна змінилася, почніть покупку заново.",
+        "btn_promo": "🎟 Промокод",
+        "promo_ask": "Надішліть промокод одним повідомленням:",
+        "promo_ok": "🎟 Промокод прийнято: <b>+{days} дн.</b> Підписка до <b>{date}</b>.",
+        "promo_bad": "Такого промокоду немає або його вже використано.",
     },
     "tr": {
-        "welcome": "<b>Merhaba, ben Baton 🐰</b>\n\nHızlı bir VPN dağıtıyorum: siteler ve uygulamalar açılır, hız düşmez, kayıt tutmayız.\n\n🎁 İlk <b>90 gün ücretsiz</b>, bir abonelikle 3 cihaza kadar.\n\n“Başla”ya dokun, birkaç saniyede erişimin hazır.",
+        "welcome": "<b>Merhaba, ben Baton 🐰</b>\n\n• Siteler ve sosyal ağlar sorunsuz açılır\n• VLESS + Reality: trafiğiniz sıradan görünür\n• Hız sınırı yok, kayıt yok\n• Bir abonelik, 3 cihaza kadar\n• Bir dakikada kurulum\n\n🎁 İlk <b>90 gün ücretsiz</b>. “Başla”ya dokun!",
         "btn_start": "🚀 Başla",
         "menu": "<b>Baton VPN</b>\n\nAbonelik: {status}\n\nNasıl yardımcı olabilirim?",
         "st_on": "🟢 {date} tarihine kadar",
@@ -316,9 +328,13 @@ T = {
         "terms": "Abonelik, seçilen süre boyunca 3 cihaza kadar VPN erişimi sağlar. Ödeme Telegram Stars ile yapılır. Hizmet çalışmazsa /paysupport üzerinden iade talep edilebilir. Hizmetin yasa dışı amaçlarla kullanılması yasaktır.",
         "error": "Bir şeyler ters gitti 🙈 Bir dakika sonra tekrar deneyin.",
         "bad_price": "Fiyat değişti, lütfen satın almaya yeniden başlayın.",
+        "btn_promo": "🎟 Promosyon kodu",
+        "promo_ask": "Promosyon kodunu tek mesajla gönderin:",
+        "promo_ok": "🎟 Kod uygulandı: <b>+{days} gün</b>. <b>{date}</b> tarihine kadar aktif.",
+        "promo_bad": "Bu kod yok veya zaten kullanılmış.",
     },
     "fa": {
-        "welcome": "<b>سلام، من باتون هستم 🐰</b>\n\nیک VPN سریع می‌دهم: سایت‌ها و برنامه‌ها باز می‌شوند، سرعت کم نمی‌شود و هیچ لاگی نگه نمی‌داریم.\n\n🎁 <b>۹۰ روز اول رایگان</b>، تا ۳ دستگاه با یک اشتراک.\n\nروی «شروع» بزن تا در چند ثانیه دسترسی بگیری.",
+        "welcome": "<b>سلام، من باتون هستم 🐰</b>\n\n• سایت‌ها و شبکه‌های اجتماعی بدون دردسر باز می‌شوند\n• VLESS + Reality: ترافیک شما عادی به نظر می‌رسد\n• بدون محدودیت سرعت، بدون لاگ\n• یک اشتراک، تا ۳ دستگاه\n• راه‌اندازی در یک دقیقه\n\n🎁 <b>۹۰ روز اول رایگان</b>. روی «شروع» بزن!",
         "btn_start": "🚀 شروع",
         "menu": "<b>Baton VPN</b>\n\nاشتراک: {status}\n\nچه کمکی از دستم برمی‌آید؟",
         "st_on": "🟢 تا {date}",
@@ -378,6 +394,10 @@ T = {
         "terms": "اشتراک برای مدت انتخاب‌شده دسترسی VPN تا ۳ دستگاه می‌دهد. پرداخت با Telegram Stars است. اگر سرویس کار نکرد، از طریق /paysupport درخواست بازگشت وجه دهید. استفاده از سرویس برای کارهای غیرقانونی ممنوع است.",
         "error": "مشکلی پیش آمد 🙈 یک دقیقه دیگر دوباره تلاش کنید.",
         "bad_price": "قیمت تغییر کرده است، لطفاً خرید را از نو شروع کنید.",
+        "btn_promo": "🎟 کد تخفیف",
+        "promo_ask": "کد هدیه را در یک پیام بفرستید:",
+        "promo_ok": "🎟 کد اعمال شد: <b>+{days} روز</b>. فعال تا <b>{date}</b>.",
+        "promo_bad": "این کد وجود ندارد یا قبلاً استفاده شده است.",
     },
 }
 
@@ -431,6 +451,7 @@ def api(path, body=None, method=None):
 
 BOT_USERNAME = ""
 LANG_CACHE = {}
+AWAIT_PROMO = set()  # кто сейчас вводит промокод
 
 
 def user_lang(u: dict, view=None) -> str:
@@ -498,9 +519,10 @@ def scr_menu(chat_id, msg_id, lang, v, edit=True):
     rows = [
         [btn(tr(lang, "btn_sub"), "sub")],
         [btn(tr(lang, "btn_buy"), "buy")],
-        [btn(tr(lang, "btn_ref"), "ref"), btn(tr(lang, "btn_login"), "code")],
-        [btn(tr(lang, "btn_channel"), url=CHANNEL) if CHANNEL else None, btn(tr(lang, "btn_about"), "about")],
-        [btn(tr(lang, "btn_help"), "help"), btn(tr(lang, "btn_lang"), "lang")],
+        [btn(tr(lang, "btn_ref"), "ref")],
+        [btn(tr(lang, "btn_login"), "code"), btn(tr(lang, "btn_channel"), url=CHANNEL) if CHANNEL else None],
+        [btn(tr(lang, "btn_about"), "about"), btn(tr(lang, "btn_help"), "help")],
+        [btn(tr(lang, "btn_lang"), "lang")],
     ]
     rows = [[b for b in r if b] for r in rows]
     show(chat_id, msg_id, tr(lang, "menu", status=status(v, lang)), kb(*rows), edit)
@@ -543,7 +565,7 @@ def scr_code(chat_id, msg_id, lang, uid, v):
 def scr_tariff(chat_id, msg_id, lang):
     show(chat_id, msg_id, tr(lang, "tariff", devices=3), kb(
         [btn(tr(lang, "btn_plan", devices=3), "pl:" + PLAN)],
-        [btn(tr(lang, "btn_menu"), "m")],
+        [btn(tr(lang, "btn_promo"), "promo"), btn(tr(lang, "btn_menu"), "m")],
     ))
 
 
@@ -607,7 +629,8 @@ def scr_article(chat_id, msg_id, lang, key, v):
 
 
 def scr_lang(chat_id, msg_id, lang):
-    rows = [[btn(("• " if l == lang else "") + LANG_NAMES[l], "lg:" + l)] for l in LANGS]
+    items = [btn(("• " if l == lang else "") + LANG_NAMES[l], "lg:" + l) for l in LANGS]
+    rows = [items[i:i + 2] for i in range(0, len(items), 2)]
     rows.append([btn(tr(lang, "btn_menu"), "m")])
     show(chat_id, msg_id, tr(lang, "lang"), kb(*rows))
 
@@ -736,6 +759,15 @@ def on_message(msg):
         return scr_welcome(chat_id, lang)
     v = user_view(u)
     lang = user_lang(u, v)
+    if u["id"] in AWAIT_PROMO and text and not text.startswith("/"):
+        AWAIT_PROMO.discard(u["id"])
+        try:
+            r = api("/bot/redeem", {"tg_id": u["id"], "code": text[:32]})
+            out = tr(lang, "promo_ok", days=f"{r['bonus_days']:g}", date=fmt_date(r["expires_at"]))
+        except Exception:  # noqa
+            out = tr(lang, "promo_bad")
+        return show(chat_id, None, out, kb([btn(tr(lang, "btn_sub"), "sub")], [btn(tr(lang, "btn_menu"), "m")]), edit=False)
+    AWAIT_PROMO.discard(u["id"])
     if cmd == "/paysupport":
         return show(chat_id, None, tr(lang, "paysupport", support=SUPPORT or SITE), None, edit=False)
     if cmd == "/terms":
@@ -781,6 +813,8 @@ def on_callback(cq):
         tg("answerCallbackQuery", callback_query_id=cq["id"])
     except Exception:  # noqa
         pass
+    if data != "promo":
+        AWAIT_PROMO.discard(u["id"])
     v = user_view(u)
     lang = user_lang(u, v)
     if data == "m":
@@ -805,6 +839,9 @@ def on_callback(cq):
         m = int(data.split(":")[2])
         if m in PRICES:
             return send_invoice(chat_id, lang, m)
+    if data == "promo":
+        AWAIT_PROMO.add(u["id"])
+        return show(chat_id, mid_e, tr(lang, "promo_ask"), kb([btn(tr(lang, "btn_back"), "buy")]))
     if data == "ref":
         return scr_ref(chat_id, mid_e, lang, u["id"], v)
     if data == "about":

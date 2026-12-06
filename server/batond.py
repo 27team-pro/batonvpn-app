@@ -533,6 +533,16 @@ class Api(BaseHTTPRequestHandler):
                         (code, "login", u["account_id"], 1, now() + LOGIN_CODE_MINUTES * 60, now()),
                     )
                     return self._send(200, {"code": code, "minutes": LOGIN_CODE_MINUTES})
+                if path == "/bot/redeem":
+                    u = bot_get_user(tg_id)
+                    row = get_code(str(body.get("code", "")))
+                    if not row or row["kind"] != "days":
+                        raise CodeError("bad_code")
+                    acc = q("SELECT * FROM accounts WHERE id=?", (u["account_id"],), one=True)
+                    use_code(row["code"], acc)
+                    out = bot_view(tg_user(tg_id))
+                    out["bonus_days"] = row["days"]
+                    return self._send(200, out)
                 if path == "/bot/paid":
                     days = float(body.get("days", 0))
                     if not 0 < days <= 3660:
