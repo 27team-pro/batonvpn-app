@@ -1277,12 +1277,15 @@ class _StatusTileState extends State<_StatusTile>
       curve: Curves.easeInOutCubic,
       builder: (context, w, _) {
         final fg = Color.lerp(ink, Colors.white, w)!;
-        // Слово статуса сплошным цветом, без градиента.
-        final wordColor = switch (s) {
-          VpnState.error => bad,
-          VpnState.disconnected => muted,
-          VpnState.connecting => const Color(0xFF9A3412),
-          VpnState.connected => fg,
+        // Слово статуса с лёгким градиентом сверху вниз.
+        final wordColors = switch (s) {
+          VpnState.error => const [Color(0xFFE0483A), Color(0xFF8E1B12)],
+          VpnState.disconnected => const [Color(0xFFC2BDB7), Color(0xFF6F6A72)],
+          VpnState.connecting => const [Color(0xFF3A2A22), Color(0xFF9A3412)],
+          VpnState.connected => [
+            fg,
+            Color.lerp(fg, const Color(0xFFFFD2A8), w)!,
+          ],
         };
         return Material(
           clipBehavior: Clip.antiAlias,
@@ -1423,26 +1426,30 @@ class _StatusTileState extends State<_StatusTile>
                                   alignment: Alignment.centerLeft,
                                   children: [...prev, ?cur],
                                 ),
-                                // Справа место под круг с лого, чтобы длинное
+                                // Справа место под кнопку меню, чтобы длинное
                                 // слово («Просыпается») не залезало под него.
                                 child: Padding(
                                   key: ValueKey(word),
-                                  padding: const EdgeInsets.only(right: 76),
+                                  padding: const EdgeInsets.only(right: 40),
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerLeft,
-                                    // Системный жирный шрифт: в пиксельном Tiny5
-                                    // «И» читается как «Н».
-                                    child: Text(
-                                      word,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        fontFamily: sans,
-                                        fontSize: 44,
-                                        height: 1.05,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -1.2,
-                                        color: wordColor,
+                                    child: ShaderMask(
+                                      blendMode: BlendMode.srcIn,
+                                      shaderCallback: (r) => LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: wordColors,
+                                      ).createShader(r),
+                                      child: Text(
+                                        word.toUpperCase(),
+                                        maxLines: 1,
+                                        style: const TextStyle(
+                                          fontFamily: pixel,
+                                          fontSize: 48,
+                                          height: 1,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1467,93 +1474,25 @@ class _StatusTileState extends State<_StatusTile>
                               if (widget.onTap != null)
                                 Align(
                                   alignment: Alignment.centerRight,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      // Подпись говорит, что сделает нажатие.
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          right: 4,
-                                          bottom: 8,
-                                        ),
-                                        child: Text(
-                                          switch (s) {
-                                            VpnState.connected => 'Выключить',
-                                            VpnState.connecting => 'Подключаю…',
-                                            VpnState.error => 'Повторить',
-                                            VpnState.disconnected => 'Включить',
-                                          },
-                                          style: TextStyle(
-                                            fontFamily: sans,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w600,
-                                            color: Color.lerp(
-                                              ink,
-                                              Colors.white,
-                                              w,
-                                            )!,
-                                          ),
-                                        ),
-                                      ),
-                                      Semantics(
-                                        button: true,
-                                        label: switch (s) {
-                                          VpnState.connected => 'Выключить VPN',
-                                          VpnState.connecting => 'Подключение',
-                                          VpnState.error => 'Повторить подключение',
-                                          VpnState.disconnected => 'Включить VPN',
-                                        },
-                                        child: _BentoSwitch(
-                                          on: on,
-                                          busy: busy,
-                                          w: w,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                  child: _BentoSwitch(on: on, busy: busy, w: w),
                                 ),
                             ],
                           ),
                         ),
                       ),
-                      // Надпись BATON VPN вместо аватарки: тёмная на белой
-                      // плитке, кремовая на оранжевой. За ней меню приложения.
+                      // Меню приложения: небольшая кнопка «⋯» вместо круга с лого.
                       Positioned(
-                        top: 14,
-                        right: 16,
-                        // Белая надпись в кружке с закатным градиентом и кольцом.
+                        top: 10,
+                        right: 10,
                         child: (widget.mark ?? (Widget c) => c)(
-                          Container(
-                            width: 66,
-                            height: 66,
-                            padding: const EdgeInsets.all(4),
-                            // Полупрозрачное кольцо вокруг круга, как у аватарки.
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.35),
-                            ),
-                            child: Container(
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                // Закат: сливочный, персиковый, розовый.
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color(0xFFFFC27A),
-                                    Color(0xFFFF9466),
-                                    Color(0xFFF7679A),
-                                  ],
-                                ),
-                              ),
-                              // Белая надпись: картинка уже белая.
-                              child: Image.asset(
-                                'assets/wordmark.png',
-                                width: 44,
-                                semanticLabel: 'Батон VPN',
-                              ),
+                          SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Icon(
+                              Icons.more_horiz_rounded,
+                              size: 24,
+                              color: Color.lerp(muted, Colors.white, w),
+                              semanticLabel: 'Меню',
                             ),
                           ),
                         ),
@@ -2203,6 +2142,8 @@ Widget _statValue(String text, {Color color = ink, double size = 22}) => Text(
   text,
   maxLines: 1,
   style: TextStyle(
+    // Цифры Geist, как было до системного шрифта.
+    fontFamily: 'Geist',
     fontSize: size,
     height: 1.2,
     fontWeight: FontWeight.w600,
@@ -2247,12 +2188,20 @@ class _StatsTile extends StatelessWidget {
           // низ уходит за край плитки и растворяется.
           Positioned(
             right: 14,
-            top: 8,
-            bottom: 0,
-            // Часы целиком, основанием на нижнем крае плитки.
-            child: Image.asset(
-              'assets/hourglass.webp',
-              filterQuality: FilterQuality.medium,
+            top: 16,
+            bottom: -30,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (r) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: const [Colors.white, Colors.white, Color(0x00FFFFFF)],
+                stops: [0, 1 - 44 / r.height, 1 - 14 / r.height],
+              ).createShader(r),
+              child: Image.asset(
+                'assets/hourglass.webp',
+                filterQuality: FilterQuality.medium,
+              ),
             ),
           ),
           Padding(

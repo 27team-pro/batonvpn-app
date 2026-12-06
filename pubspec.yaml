@@ -69,6 +69,10 @@ flutter:
     - assets/you_phone.png
     - assets/wordmark.png
   fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist-SemiBold.ttf
+          weight: 600
     - family: GeistMono
       fonts:
         - asset: assets/fonts/GeistMono-Medium.ttf
