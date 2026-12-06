@@ -1665,9 +1665,19 @@ class _RouteTileState extends State<_RouteTile>
     duration: const Duration(milliseconds: 1600),
   );
 
+  /// Мини-аватарка Батона на точке «Вы».
+  ImageInfo? avatar;
+  final _avatarStream = const AssetImage(
+    'assets/bunny_hoodie.webp',
+  ).resolve(ImageConfiguration.empty);
+  late final _avatarListener = ImageStreamListener((info, _) {
+    if (mounted) setState(() => avatar = info);
+  });
+
   @override
   void initState() {
     super.initState();
+    _avatarStream.addListener(_avatarListener);
     _sync();
   }
 
@@ -1689,6 +1699,7 @@ class _RouteTileState extends State<_RouteTile>
 
   @override
   void dispose() {
+    _avatarStream.removeListener(_avatarListener);
     flow.dispose();
     super.dispose();
   }
@@ -1732,6 +1743,7 @@ class _RouteTileState extends State<_RouteTile>
                       t: flow.value,
                       server: widget.server,
                       country: widget.country,
+                      avatar: avatar,
                     ),
                   ),
                 ),
@@ -1809,10 +1821,12 @@ class _RoutePainter extends CustomPainter {
   final double t; // бег штрихов по дуге
   final String server;
   final String country;
+  final ImageInfo? avatar;
 
   /// true — только карта точками, false — только дуга, точки и подписи.
   final bool mapOnly;
   _RoutePainter({
+    this.avatar,
     required this.w,
     required this.t,
     required this.server,
@@ -1955,7 +1969,27 @@ class _RoutePainter extends CustomPainter {
       canvas.drawCircle(c, 5.5, Paint()..color = color);
     }
 
-    dot(me, ink);
+    // «Вы» — мини-аватарка Батона в белом кольце, пока картинка не
+    // загрузилась — обычная чёрная точка.
+    final a = avatar?.image;
+    if (a == null) {
+      dot(me, ink);
+    } else {
+      const r = 15.0;
+      canvas.drawCircle(me, r + 3, Paint()..color = surface);
+      canvas.drawCircle(me, r, Paint()..color = const Color(0xFFFFE7D4));
+      canvas.save();
+      canvas.clipPath(Path()..addOval(Rect.fromCircle(center: me, radius: r)));
+      // Голова в капюшоне крупным планом, уши обрезаны кругом.
+      final k = a.width / 800;
+      canvas.drawImageRect(
+        a,
+        Rect.fromLTWH(150 * k, 250 * k, 560 * k, 560 * k),
+        Rect.fromCircle(center: me + const Offset(0, 1), radius: r * 1.15),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      canvas.restore();
+    }
     // Пульс вокруг сервера, когда VPN включён.
     final pr = (t * 2) % 1;
     canvas.drawCircle(
@@ -2032,7 +2066,7 @@ class _RoutePainter extends CustomPainter {
       tp.paint(canvas, Offset(box.left + px + fw + fg, at.dy));
     }
 
-    label('Вы', me + const Offset(0, 19), muted);
+    label('Вы', me + Offset(0, a == null ? 19 : 26), muted);
     if (server.isNotEmpty) {
       label(
         server,
@@ -2095,6 +2129,7 @@ class _RoutePainter extends CustomPainter {
       o.t != t ||
       o.server != server ||
       o.country != country ||
+      o.avatar != avatar ||
       o.mapOnly != mapOnly;
 }
 
