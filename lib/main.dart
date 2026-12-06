@@ -1667,10 +1667,10 @@ class _RouteTileState extends State<_RouteTile>
     duration: const Duration(milliseconds: 1600),
   );
 
-  /// Воксельный значок локации на точке «Вы».
+  /// Пиксельный Батон с айфоном рядом с точкой «Вы».
   ImageInfo? pin;
   final _pinStream = const AssetImage(
-    'assets/location_pin.png',
+    'assets/baton_you.png',
   ).resolve(ImageConfiguration.empty);
   late final _pinListener = ImageStreamListener((info, _) {
     if (mounted) setState(() => pin = info);
@@ -1920,10 +1920,7 @@ class _RoutePainter extends CustomPainter {
       ..moveTo(me.dx, me.dy)
       ..quadraticBezierTo(ctrl.dx, ctrl.dy, srv.dx, srv.dy);
     final metric = arc.computeMetrics().first;
-    // Линия обрывается у края значка «Вы», а не уходит под него.
-    final shown = pin == null
-        ? arc
-        : metric.extractPath(_pinR + 3, metric.length);
+    final shown = arc;
     // К краям плитки клетки плавно тают.
     double edge(Offset c) {
       double ease(double v) {
@@ -2064,24 +2061,19 @@ class _RoutePainter extends CustomPainter {
     }
   }
 
-  /// Радиус значка «Вы» на карте.
-  static const _pinR = 16.0;
-
-  /// Значок «Вы»: воксельный маркер центром в точку. Пока картинка не
-  /// загрузилась — обычная чёрная точка.
+  /// Точка «Вы» и рядом с ней пиксельный Батон с айфоном: стоит справа,
+  /// чтобы линия входила в точку, а не в него.
   void _paintPin(Canvas canvas, Offset at) {
+    canvas.drawCircle(at, 8.5, Paint()..color = surface);
+    canvas.drawCircle(at, 5.5, Paint()..color = ink);
     final img = pin?.image;
-    if (img == null) {
-      canvas.drawCircle(at, 8.5, Paint()..color = surface);
-      canvas.drawCircle(at, 5.5, Paint()..color = ink);
-      return;
-    }
-    final h = _pinR * 2;
+    if (img == null) return;
+    const h = 56.0;
     final w = h * img.width / img.height;
     canvas.drawImageRect(
       img,
       Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-      Rect.fromCenter(center: at, width: w, height: h),
+      Rect.fromLTWH(at.dx + 9, at.dy + 10 - h, w, h),
       Paint()..filterQuality = FilterQuality.medium,
     );
   }
