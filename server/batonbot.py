@@ -43,7 +43,8 @@ SECRET = ENV("BATON_BOT_SECRET", "")
 ADMIN_TOKEN = ENV("BATON_ADMIN_TOKEN", "")
 SITE = ENV("BATON_SITE", "https://batonvpn.com").rstrip("/")
 IMG = ENV("BATON_BOT_IMG", SITE + "/img/bot/welcome.jpg")
-ANIM = ENV("BATON_BOT_ANIM", SITE + "/img/bot/welcome.mp4")  # пиксельный Батон в приветствии
+ANIM = ENV("BATON_BOT_ANIM", SITE + "/img/bot/game.mp4")  # мини-игра: Батон перепрыгивает блокировки
+MENU_IMG = ENV("BATON_BOT_MENU_IMG", SITE + "/img/bot/menu.jpg")  # пиксельный Батон над главным меню
 CHANNEL = ENV("BATON_TG_CHANNEL", "")
 SUPPORT = ENV("BATON_TG_SUPPORT", "")
 PAY_URL = ENV("BATON_PAY_URL", "")  # оплата картой на сайте, {token} заменяется
@@ -453,6 +454,8 @@ def api(path, body=None, method=None):
 BOT_USERNAME = ""
 LANG_CACHE = {}
 ANIM_ID = ""
+MENU_ID = ""
+CUR_PHOTO = False  # сообщение, из которого нажали кнопку, — с картинкой меню
 AWAIT_PROMO = set()  # кто сейчас вводит промокод
 
 
@@ -492,16 +495,45 @@ def kb(*rows):
 
 
 def show(chat_id, msg_id, text, markup, edit=True):
-    """Меняет текущее сообщение меню, а если нельзя — присылает новое."""
+    """Меняет текущее сообщение меню, а если нельзя — присылает новое.
+
+    Если меню с картинкой, меняется подпись под ней (до 1024 символов)."""
     if edit and msg_id:
         try:
-            return tg("editMessageText", chat_id=chat_id, message_id=msg_id, text=text,
-                      parse_mode="HTML", reply_markup=markup, disable_web_page_preview=True)
+            if CUR_PHOTO:
+                if len(text) <= 1024:
+                    return tg("editMessageCaption", chat_id=chat_id, message_id=msg_id, caption=text,
+                              parse_mode="HTML", reply_markup=markup)
+                drop(chat_id, msg_id)
+            else:
+                return tg("editMessageText", chat_id=chat_id, message_id=msg_id, text=text,
+                          parse_mode="HTML", reply_markup=markup, disable_web_page_preview=True)
         except TgError as e:
             if "message is not modified" in str(e):
                 return None
     return tg("sendMessage", chat_id=chat_id, text=text, parse_mode="HTML",
               reply_markup=markup, disable_web_page_preview=True)
+
+
+def drop(chat_id, msg_id):
+    try:
+        tg("deleteMessage", chat_id=chat_id, message_id=msg_id)
+    except TgError:
+        pass
+
+
+def send_menu_photo(chat_id, text, markup):
+    global MENU_ID
+    try:
+        r = tg("sendPhoto", chat_id=chat_id, photo=MENU_ID or MENU_IMG, caption=text,
+               parse_mode="HTML", reply_markup=markup)
+        ph = (r or {}).get("photo") or []
+        MENU_ID = ph[-1]["file_id"] if ph else MENU_ID
+        return r
+    except TgError as e:
+        log("menu photo:", e)
+        MENU_ID = ""
+        return show(chat_id, None, text, markup, edit=False)
 
 
 # ---------------------------------------------------------------- экраны
@@ -537,7 +569,12 @@ def scr_menu(chat_id, msg_id, lang, v, edit=True):
         [btn(tr(lang, "btn_lang"), "lang")],
     ]
     rows = [[b for b in r if b] for r in rows]
-    show(chat_id, msg_id, tr(lang, "menu", status=status(v, lang)), kb(*rows), edit)
+    text, markup = tr(lang, "menu", status=status(v, lang)), kb(*rows)
+    if CUR_PHOTO and msg_id and edit:
+        return show(chat_id, msg_id, text, markup)
+    if msg_id and edit:
+        drop(chat_id, msg_id)  # текстовое сообщение меняем на меню с картинкой
+    send_menu_photo(chat_id, text, markup)
 
 
 def scr_sub(chat_id, msg_id, lang, v):
@@ -750,6 +787,8 @@ def user_view(u, ref=None):
 
 
 def on_message(msg):
+    global CUR_PHOTO
+    CUR_PHOTO = False
     if "successful_payment" in msg:
         return on_paid(msg)
     u = msg.get("from") or {}
@@ -818,8 +857,10 @@ def on_callback(cq):
     msg = cq.get("message") or {}
     chat_id = msg.get("chat", {}).get("id", u["id"])
     mid = msg.get("message_id")
-    # из сообщения с картинкой меню присылаем новым сообщением
-    can_edit = "photo" not in msg and "invoice" not in msg
+    # приветствие с анимацией и счёт не трогаем, меню с картинкой меняем подписью
+    global CUR_PHOTO
+    CUR_PHOTO = "photo" in msg
+    can_edit = "animation" not in msg and "invoice" not in msg and "document" not in msg
     mid_e = mid if can_edit else None
     try:
         tg("answerCallbackQuery", callback_query_id=cq["id"])
