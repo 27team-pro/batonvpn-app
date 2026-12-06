@@ -2177,58 +2177,73 @@ class _StatsTile extends StatelessWidget {
   final int? days;
   const _StatsTile({required this.on, required this.time, this.days});
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-    decoration: BoxDecoration(
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: ColoredBox(
       color: surface,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _onlineLabel(on),
-              const SizedBox(height: 4),
-              _statValue(
-                time,
-                size: 26,
-                color: on ? ink : const Color(0xFFB9B4AE),
-              ),
-            ],
-          ),
-        ),
-        Container(width: 1, height: 44, color: const Color(0xFFEDEDED)),
-        const SizedBox(width: 18),
-        Expanded(
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('Доступ', style: _statLabel),
-                    const SizedBox(height: 4),
-                    _statValue(
-                      _daysText(days),
-                      size: 26,
-                      color: const Color(0xFF9A3412),
-                    ),
-                  ],
-                ),
-              ),
-              Image.asset(
+      child: Stack(
+        children: [
+          // Воксельные песочные часы, как были: крупные, у правого края,
+          // низ уходит за край плитки и растворяется.
+          Positioned(
+            right: 14,
+            top: 16,
+            bottom: -30,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (r) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: const [Colors.white, Colors.white, Color(0x00FFFFFF)],
+                stops: [0, 1 - 44 / r.height, 1 - 14 / r.height],
+              ).createShader(r),
+              child: Image.asset(
                 'assets/hourglass.webp',
-                height: 48,
                 filterQuality: FilterQuality.medium,
               ),
-            ],
+            ),
           ),
-        ),
-      ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 96, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _onlineLabel(on),
+                      const SizedBox(height: 4),
+                      _statValue(
+                        time,
+                        size: 26,
+                        color: on ? ink : const Color(0xFFB9B4AE),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(width: 1, height: 44, color: const Color(0xFFEDEDED)),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Доступ', style: _statLabel),
+                      const SizedBox(height: 4),
+                      _statValue(
+                        _daysText(days),
+                        size: 26,
+                        color: const Color(0xFF9A3412),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
