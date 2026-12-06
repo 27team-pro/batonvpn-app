@@ -171,7 +171,12 @@ class AccountApi {
     String? token,
   }) async {
     ApiException? last;
-    for (var i = 0; i < apiBases.length; i++) {
+    // Два круга по всем адресам: после сна или смены Wi-Fi сеть
+    // поднимается не сразу, и первый запрос часто падает.
+    for (var i = 0; i < apiBases.length * 2; i++) {
+      if (i == apiBases.length) {
+        await Future.delayed(const Duration(milliseconds: 1500));
+      }
       final idx = (_apiIndex + i) % apiBases.length;
       try {
         final data = await _callOnce(apiBases[idx], method, path, body: body, token: token);

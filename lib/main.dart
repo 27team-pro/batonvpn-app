@@ -12,6 +12,7 @@ import 'core/account.dart';
 import 'core/system_proxy.dart';
 import 'core/vless.dart';
 import 'core/vpn_engine.dart';
+import 'core/xray_config.dart';
 
 const brandName = 'БатонVPN';
 // Тема «Студия», как на сайте batonvpn.com: светлый тёплый фон,
@@ -89,8 +90,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final engine = VpnEngine();
   VpnState state = VpnState.disconnected;
   List<VlessServer> servers = [];
@@ -106,10 +106,6 @@ class _HomePageState extends State<HomePage>
   String? error;
   DateTime? connectedAt;
   Timer? ticker;
-  late final AnimationController pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  );
 
   @override
   void initState() {
@@ -138,7 +134,6 @@ class _HomePageState extends State<HomePage>
     engine.stop();
     ticker?.cancel();
     refresher?.cancel();
-    pulse.dispose();
     codeCtrl.dispose();
     super.dispose();
   }
@@ -201,8 +196,20 @@ class _HomePageState extends State<HomePage>
       unawaited(_refreshAccount(silent: true));
       return;
     }
-    // Ручной режим: ключ введён вручную в настройках.
+    // Сначала пробуем аккаунт: сервер узнает компьютер и выдаст актуальные
+    // ключи. Старый ключ, введённый вручную, мог перестать работать
+    // (сменились SNI или ключи на сервере), и раньше он мешал получить
+    // новые — приложение просто не подключалось.
     final raw = prefs.getString('servers') ?? '';
+    try {
+      final reg = await AccountApi.register();
+      if (reg.isActiveNow || raw.trim().isEmpty) {
+        _applyAccount(reg);
+        return;
+      }
+    } catch (_) {}
+    // Ручной режим: ключ введён вручную в настройках (если бэкенд недоступен
+    // или аккаунт без доступа).
     subscriptionUrl = prefs.getString('subscription');
     setState(() {
       servers = parseServers(raw);
@@ -213,12 +220,6 @@ class _HomePageState extends State<HomePage>
       );
     });
     if (subscriptionUrl != null) unawaited(_refreshSubscription(silent: true));
-    // Переустановили приложение: сервер узнает компьютер и вернёт доступ.
-    if (servers.isEmpty) {
-      try {
-        _applyAccount(await AccountApi.register());
-      } catch (_) {}
-    }
   }
 
   /// Нужен бонусный код: аккаунта нет или доступ закончился.
@@ -349,17 +350,35 @@ class _HomePageState extends State<HomePage>
     _toast('Ключ добавлен');
   }
 
+  /// Номер попытки подключения: растёт при каждом новом нажатии и отмене,
+  /// чтобы старая попытка не перетёрла новое состояние.
+  int _attempt = 0;
+
   Future<void> _toggle() async {
-    if (state == VpnState.connecting) return;
+    if (state == VpnState.connecting) {
+      // Повторное нажатие во время подключения отменяет его.
+      _attempt++;
+      await _disconnect();
+      return;
+    }
     if (state == VpnState.connected) {
       await _disconnect();
       return;
     }
     if (busyAccount) return;
+    final my = ++_attempt;
     if (account == null && servers.isEmpty) {
       return; // сначала бонусный код
     } else if (account != null) {
-      await _refreshAccount(silent: true);
+      setState(() {
+        state = VpnState.connecting;
+        error = null;
+      });
+      // Свежие ключи, но не дольше нескольких секунд: если бэкенд
+      // недоступен, подключаемся по сохранённым.
+      await _refreshAccount(silent: true)
+          .timeout(const Duration(seconds: 6), onTimeout: () {});
+      if (my != _attempt) return;
       if (!account!.isActiveNow) {
         setState(() {
           state = VpnState.error;
@@ -379,31 +398,71 @@ class _HomePageState extends State<HomePage>
       state = VpnState.connecting;
       error = null;
     });
-    pulse.repeat();
     try {
-      await engine.start(servers[selected]);
-      final myIp = await VpnEngine.checkIp();
-      if (myIp == null) {
-        throw Exception('Сервер не отвечает. Проверьте ключ и интернет.');
-      }
+      final myIp = await _connectWithRetry(my);
+      if (my != _attempt) return;
       setState(() {
         state = VpnState.connected;
         ip = myIp;
         connectedAt = DateTime.now();
       });
+      ticker?.cancel();
       ticker = Timer.periodic(
         const Duration(seconds: 1),
         (_) => mounted ? setState(() {}) : null,
       );
     } catch (e) {
+      if (my != _attempt) return;
       await engine.stop();
       setState(() {
         state = VpnState.error;
         error = e.toString().replaceFirst('Exception: ', '');
       });
-    } finally {
-      pulse.stop();
-      pulse.reset();
+    }
+  }
+
+  /// Запускает Xray, если попытку за это время не отменили.
+  Future<void> _startEngine(VlessServer server, int my) async {
+    await engine.start(server);
+    if (my != _attempt) {
+      // Пока Xray поднимался, подключение отменили: не оставляем его работать,
+      // если новая попытка не началась (она сама перезапустит Xray).
+      if (state != VpnState.connecting) await engine.stop();
+      throw Exception('Отменено');
+    }
+  }
+
+  /// Запускает Xray и ждёт, пока через туннель откроется интернет.
+  /// Новый ключ доходит до серверов не сразу (бывает до 20 секунд),
+  /// а сеть после сна или смены Wi-Fi поднимается с задержкой, поэтому
+  /// проверяем несколько раз, а по пути берём свежие ключи с сервера.
+  Future<String> _connectWithRetry(int my) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 45));
+    var server = servers[selected];
+    var refreshed = false;
+    await _startEngine(server, my);
+    for (var n = 0; ; n++) {
+      final myIp = await VpnEngine.checkIp(attempt: n);
+      if (myIp != null) return myIp;
+      if (my != _attempt || !mounted) throw Exception('Отменено');
+      if (DateTime.now().isAfter(deadline)) {
+        throw Exception('Сервер не отвечает. Проверьте интернет.');
+      }
+      // После двух неудач спрашиваем бэкенд: вдруг ключи уже сменились.
+      if (!refreshed && n >= 1 && account != null) {
+        refreshed = true;
+        await _refreshAccount(silent: true)
+            .timeout(const Duration(seconds: 8), onTimeout: () {});
+        if (my != _attempt) throw Exception('Отменено');
+        final fresh = servers.elementAtOrNull(selected);
+        if (fresh != null &&
+            buildXrayConfig(fresh) != buildXrayConfig(server)) {
+          server = fresh;
+          await _startEngine(server, my);
+          continue;
+        }
+      }
+      await Future.delayed(Duration(seconds: math.min(1 + n, 4)));
     }
   }
 
@@ -776,39 +835,68 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  /// Меню прячется за надписью BATON VPN на главной плитке.
-  Widget _menu(Widget child) => PopupMenuButton<String>(
-    tooltip: 'Меню',
-    color: surface,
-    elevation: 0,
-    shadowColor: const Color(0x22141216),
-    offset: const Offset(0, 48),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: line),
+  /// Меню прячется за круглым логотипом на главной плитке. Своя круглая
+  /// кнопка вместо PopupMenuButton: у того подсветка при нажатии и наведении
+  /// квадратная и вылезает за круг.
+  Widget _menu(Widget child) => Builder(
+    builder: (ctx) => Tooltip(
+      message: 'Меню',
+      child: Material(
+        type: MaterialType.transparency,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => _showMenu(ctx),
+          child: child,
+        ),
+      ),
     ),
-    onSelected: (v) {
-      switch (v) {
-        case 'refresh':
-          _refreshAccount();
-        case 'support':
-          launchUrl(
-            Uri.parse(account!.supportUrl),
-            mode: LaunchMode.externalApplication,
-          );
-        case 'key':
-          _openKeySheet();
-      }
-    },
-    itemBuilder: (_) => [
-      if (account != null)
-        const PopupMenuItem(value: 'refresh', child: Text('Обновить подписку')),
-      if ((account?.supportUrl ?? '').isNotEmpty)
-        const PopupMenuItem(value: 'support', child: Text('Поддержка')),
-      const PopupMenuItem(value: 'key', child: Text('Ввести ключ вручную')),
-    ],
-    child: child,
   );
+
+  Future<void> _showMenu(BuildContext anchor) async {
+    final box = anchor.findRenderObject()! as RenderBox;
+    final overlay = Overlay.of(anchor).context.findRenderObject()! as RenderBox;
+    final topLeft = box.localToGlobal(
+      Offset(0, box.size.height + 6),
+      ancestor: overlay,
+    );
+    final v = await showMenu<String>(
+      context: anchor,
+      color: surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: line),
+      ),
+      position: RelativeRect.fromRect(
+        topLeft & Size(box.size.width, 0),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        if (account != null)
+          const PopupMenuItem(
+            value: 'refresh',
+            child: Text('Обновить подписку'),
+          ),
+        if ((account?.supportUrl ?? '').isNotEmpty)
+          const PopupMenuItem(value: 'support', child: Text('Поддержка')),
+        const PopupMenuItem(value: 'key', child: Text('Ввести ключ вручную')),
+      ],
+    );
+    if (!mounted) return;
+    switch (v) {
+      case 'refresh':
+        _refreshAccount();
+      case 'support':
+        launchUrl(
+          Uri.parse(account!.supportUrl),
+          mode: LaunchMode.externalApplication,
+        );
+      case 'key':
+        _openKeySheet();
+    }
+  }
 }
 
 /// Пиксельные иконки с сайта (сетка 12×12, как SVG в hero-карточках).
@@ -1237,7 +1325,8 @@ class _StatusTileState extends State<_StatusTile>
               ),
             ),
             child: InkWell(
-              onTap: busy ? null : widget.onTap,
+              // Во время подключения нажатие отменяет его.
+              onTap: widget.onTap,
               child: LayoutBuilder(
                 builder: (context, c) {
                   final bunny = math.min(c.maxHeight * 0.74, c.maxWidth * 0.6);
@@ -1339,24 +1428,35 @@ class _StatusTileState extends State<_StatusTile>
                                 lead: _StatusDot(state: s),
                               ),
                               const SizedBox(height: 12),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: ShaderMask(
-                                  blendMode: BlendMode.srcIn,
-                                  shaderCallback: (r) => LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: wordColors,
-                                  ).createShader(r),
-                                  child: Text(
-                                    word.toUpperCase(),
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      fontFamily: pixel,
-                                      fontSize: 48,
-                                      height: 1,
-                                      color: Colors.white,
+                              // Слова статуса сменяются плавно, а не скачком.
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 260),
+                                switchInCurve: Curves.easeOut,
+                                switchOutCurve: Curves.easeIn,
+                                layoutBuilder: (cur, prev) => Stack(
+                                  alignment: Alignment.centerLeft,
+                                  children: [...prev, ?cur],
+                                ),
+                                child: FittedBox(
+                                  key: ValueKey(word),
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: ShaderMask(
+                                    blendMode: BlendMode.srcIn,
+                                    shaderCallback: (r) => LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: wordColors,
+                                    ).createShader(r),
+                                    child: Text(
+                                      word.toUpperCase(),
+                                      maxLines: 1,
+                                      style: const TextStyle(
+                                        fontFamily: pixel,
+                                        fontSize: 48,
+                                        height: 1,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1498,7 +1598,8 @@ class _BentoSwitch extends StatelessWidget {
           AnimatedPositioned(
             duration: const Duration(milliseconds: 420),
             curve: Curves.easeOutBack,
-            left: on ? width - knob - 7 : (busy ? (width - knob) / 2 - 1 : 4),
+            // Внутри рамки по 4 px с обеих сторон.
+            left: on ? width - knob - 6 : (busy ? (width - knob) / 2 - 1 : 4),
             top: (height - knob) / 2 - 1,
             child: Container(
               width: knob,
@@ -1562,7 +1663,29 @@ class _RouteTileState extends State<_RouteTile>
   late final flow = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1600),
-  )..repeat();
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_RouteTile old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  /// Огонёк и пульс бегут только при подключении, иначе плитка стоит
+  /// и не перерисовывается каждый кадр.
+  void _sync() {
+    if (widget.on || widget.busy) {
+      if (!flow.isAnimating) flow.repeat();
+    } else {
+      flow.stop();
+    }
+  }
 
   @override
   void dispose() {
@@ -1583,6 +1706,20 @@ class _RouteTileState extends State<_RouteTile>
           child: Stack(
             fit: StackFit.expand,
             children: [
+              // Карта рисуется один раз и не перерисовывается вместе с дугой.
+              RepaintBoundary(
+                child: CustomPaint(
+                  size: Size.infinite,
+                  isComplex: true,
+                  painter: _RoutePainter(
+                    w: 0,
+                    t: 0,
+                    server: widget.server,
+                    country: widget.country,
+                    mapOnly: true,
+                  ),
+                ),
+              ),
               TweenAnimationBuilder<double>(
                 tween: Tween(end: widget.on ? 1.0 : (widget.busy ? 0.5 : 0.0)),
                 duration: const Duration(milliseconds: 700),
@@ -1642,11 +1779,15 @@ class _RoutePainter extends CustomPainter {
   final double t; // бег штрихов по дуге
   final String server;
   final String country;
+
+  /// true — только карта точками, false — только дуга, точки и подписи.
+  final bool mapOnly;
   _RoutePainter({
     required this.w,
     required this.t,
     required this.server,
     required this.country,
+    this.mapOnly = false,
   });
 
   /// Европа сеткой 39×28 по настоящим контурам стран
@@ -1747,26 +1888,9 @@ class _RoutePainter extends CustomPainter {
     }
 
     final cell = math.min(cw, ch);
-    for (var y = 0; y < rows; y++) {
-      for (var x = 0; x < cols; x++) {
-        if (_eu[y].codeUnitAt(x) != 35) continue;
-        final c = at((x, y));
-        final e = edge(c);
-        if (e <= 0.01) continue;
-        final side = cell * 0.62;
-        final paint = Paint()
-          ..color = const Color(0xFFE0DCD6).withValues(alpha: e);
-        if (e < 0.9) {
-          paint.maskFilter = MaskFilter.blur(BlurStyle.normal, (1 - e) * 2.5);
-        }
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: c, width: side, height: side),
-            Radius.circular(side * 0.16),
-          ),
-          paint,
-        );
-      }
+    if (mapOnly) {
+      _paintMap(canvas, cell, at, edge);
+      return;
     }
 
     // Сплошная дуга на белой подложке, как в навигаторе.
@@ -1875,6 +1999,36 @@ class _RoutePainter extends CustomPainter {
     }
   }
 
+  /// Европа точками: к краям плитки клетки тают и размываются.
+  void _paintMap(
+    Canvas canvas,
+    double cell,
+    Offset Function((int, int)) at,
+    double Function(Offset) edge,
+  ) {
+    for (var y = 0; y < _eu.length; y++) {
+      for (var x = 0; x < _eu[y].length; x++) {
+        if (_eu[y].codeUnitAt(x) != 35) continue;
+        final c = at((x, y));
+        final e = edge(c);
+        if (e <= 0.01) continue;
+        final side = cell * 0.62;
+        final paint = Paint()
+          ..color = const Color(0xFFE0DCD6).withValues(alpha: e);
+        if (e < 0.9) {
+          paint.maskFilter = MaskFilter.blur(BlurStyle.normal, (1 - e) * 2.5);
+        }
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: c, width: side, height: side),
+            Radius.circular(side * 0.16),
+          ),
+          paint,
+        );
+      }
+    }
+  }
+
   /// Флаги из полос: (вертикальные ли, цвета).
   static const _flags = <String, (bool, List<int>)>{
     'NL': (false, [0xFFAE1C28, 0xFFFFFFFF, 0xFF21468B]),
@@ -1891,7 +2045,11 @@ class _RoutePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RoutePainter o) =>
-      o.w != w || o.t != t || o.server != server || o.country != country;
+      o.w != w ||
+      o.t != t ||
+      o.server != server ||
+      o.country != country ||
+      o.mapOnly != mapOnly;
 }
 
 /// Маленькая плитка: подпись и одно значение.

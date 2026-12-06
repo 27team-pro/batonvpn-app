@@ -20,7 +20,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build windows --release
+      # Отладочные символы отдельно, не внутри приложения: сборка легче
+      - run: flutter build windows --release --split-debug-info=build/symbols
       - name: Добавить движок Xray
         shell: pwsh
         run: |
@@ -30,7 +31,12 @@ jobs:
           # Движок прячем в подпапку core, чтобы рядом с программой был один exe
           New-Item -ItemType Directory -Force "$out/core" | Out-Null
           Copy-Item xray/xray.exe "$out/core/"
-          # Без geoip/geosite ядро не стартует: в конфиге правила для российских сайтов
+          # Без geoip/geosite ядро не стартует: в конфиге правила для российских сайтов.
+          # Оставляем только нужные списки: ~10 МБ -> ~0,7 МБ
+          python tool/trim_geo.py xray/geosite.dat CATEGORY-RU CATEGORY-GOV-RU
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python tool/trim_geo.py xray/geoip.dat RU
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           Copy-Item xray/geoip.dat, xray/geosite.dat "$out/core/" -ErrorAction Stop
           Compress-Archive -Path "$out/*" -DestinationPath BatonVPN-Windows.zip
       - name: Собрать установщик
@@ -76,7 +82,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build macos --release
+      # Отладочные символы отдельно, не внутри приложения: сборка легче
+      - run: flutter build macos --release --split-debug-info=build/symbols
       - name: Добавить движок Xray и подписать
         run: |
           APP="build/macos/Build/Products/Release/BatonVPN.app"
@@ -86,6 +93,9 @@ jobs:
           mkdir -p "$APP/Contents/Resources/xray"
           lipo -create arm/xray x64/xray -output "$APP/Contents/Resources/xray/xray"
           chmod +x "$APP/Contents/Resources/xray/xray"
+          # Только нужные списки для российских сайтов: ~10 МБ -> ~0,7 МБ
+          python3 tool/trim_geo.py arm/geosite.dat CATEGORY-RU CATEGORY-GOV-RU
+          python3 tool/trim_geo.py arm/geoip.dat RU
           cp arm/geoip.dat arm/geosite.dat "$APP/Contents/Resources/xray/"
           codesign --force --deep --sign - "$APP"
           ditto -c -k --keepParent "$APP" BatonVPN-macOS.zip
