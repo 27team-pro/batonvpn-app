@@ -31,3 +31,11 @@
 Установка на сервер с Xray: `curl -fsSL https://raw.githubusercontent.com/27team-pro/batonvpn-app/main/server/install.sh | bash`.
 Секреты (токены админа и нод) создаются на сервере в `/etc/batonvpn/batond.env` и в репозиторий не попадают.
 Новый сервер: поставить Xray, запустить batond в режиме `node` с `BATON_MASTER_URL` и `BATON_NODE_TOKEN` мастера и добавить его в `servers.json`.
+
+## Telegram-бот (server/batonbot.py)
+Бот работает рядом с batond на главном сервере и ходит к нему по `http://127.0.0.1:8080/bot/*` с секретом `BATON_BOT_SECRET` (его создаёт `install.sh`).
+Меню: моя подписка (ссылка `/sub/<token>` для телефонов, ключи VLESS, одноразовый код для приложения), покупка «тариф → срок → оплата» в Telegram Stars,
+реферальная программа, помощь, о нас, канал, язык (ru, en, uk, tr, fa).
+Запуск: вписать токен от @BotFather в `/etc/batonvpn/bot.env` (`BATON_TG_TOKEN=…`) и выполнить `bash /opt/batonvpn/install.sh` — появится служба `batonbot`.
+Коды: `POST /api/v1/register` и `/api/v1/redeem` с полем `code` принимают код входа из бота (приложение входит в ту же подписку, до 3 устройств)
+и бонусные коды на дни (`POST /admin/code {"days": 30, "uses": 1}` или команда `/code` у админа в боте).
