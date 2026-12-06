@@ -66,6 +66,7 @@ flutter:
     - assets/bunny_hoodie.webp
     - assets/baton_lock.webp
     - assets/hourglass.webp
+    - assets/location_pin.png
     - assets/wordmark.png
   fonts:
     - family: GeistMono

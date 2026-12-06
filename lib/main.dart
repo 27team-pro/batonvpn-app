@@ -33,7 +33,9 @@ const onHood = Color(0xFF1B0D05);
 const bad = Color(0xFFB42318);
 // Фон экрана под плитками и плашки подписей на белой карте.
 const page = Color(0xFFFAFAFA);
-const plate = Color(0xFFF4F4F5);
+const plate = Color(0xFFFFFFFF);
+// Плитки чуть темнее фона, чтобы не сливались с ним.
+const tileFill = Color(0xFFF4F4F4);
 
 // Системный шрифт: SF Pro на Mac, Segoe UI на Windows.
 const String? sans = null;
@@ -1665,9 +1667,19 @@ class _RouteTileState extends State<_RouteTile>
     duration: const Duration(milliseconds: 1600),
   );
 
+  /// Воксельный значок локации на точке «Вы».
+  ImageInfo? pin;
+  final _pinStream = const AssetImage(
+    'assets/location_pin.png',
+  ).resolve(ImageConfiguration.empty);
+  late final _pinListener = ImageStreamListener((info, _) {
+    if (mounted) setState(() => pin = info);
+  });
+
   @override
   void initState() {
     super.initState();
+    _pinStream.addListener(_pinListener);
     _sync();
   }
 
@@ -1689,6 +1701,7 @@ class _RouteTileState extends State<_RouteTile>
 
   @override
   void dispose() {
+    _pinStream.removeListener(_pinListener);
     flow.dispose();
     super.dispose();
   }
@@ -1700,7 +1713,7 @@ class _RouteTileState extends State<_RouteTile>
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Ink(
-        color: surface,
+        color: tileFill,
         child: InkWell(
           onTap: widget.onTap,
           child: Stack(
@@ -1732,6 +1745,7 @@ class _RouteTileState extends State<_RouteTile>
                       t: flow.value,
                       server: widget.server,
                       country: widget.country,
+                      pin: pin,
                     ),
                   ),
                 ),
@@ -1809,6 +1823,7 @@ class _RoutePainter extends CustomPainter {
   final double t; // бег штрихов по дуге
   final String server;
   final String country;
+  final ImageInfo? pin;
 
   /// true — только карта точками, false — только дуга, точки и подписи.
   final bool mapOnly;
@@ -1817,6 +1832,7 @@ class _RoutePainter extends CustomPainter {
     required this.t,
     required this.server,
     required this.country,
+    this.pin,
     this.mapOnly = false,
   });
 
@@ -2032,7 +2048,6 @@ class _RoutePainter extends CustomPainter {
       tp.paint(canvas, Offset(box.left + px + fw + fg, at.dy));
     }
 
-    label('Вы', me + const Offset(0, 14), muted);
     if (server.isNotEmpty) {
       label(
         server,
@@ -2045,57 +2060,23 @@ class _RoutePainter extends CustomPainter {
     }
   }
 
-  /// Значок «Вы»: пиксельная метка в стиле воксельного Батона,
-  /// остриём в точку. o — оранжевый, l — блик, d — тень, c — сердцевина.
-  static const _pin = [
-    '...ooooo...',
-    '..olloooo..',
-    '.ollooooodD',
-    '.olocccoodD',
-    'olocccccodD',
-    'ooocccccodD',
-    'ooocccccodD',
-    '.ooocccodD.',
-    '.oooooooddD',
-    '..ooooodD..',
-    '..ooooodD..',
-    '...ooodD...',
-    '....odD....',
-    '.....D.....',
-  ];
-  static const _pinColors = {
-    'o': hood,
-    'l': Color(0xFFFDBA74),
-    'd': Color(0xFFEA580C),
-    'D': Color(0xFFC2410C),
-    'c': Color(0xFFFFF7ED),
-  };
-
+  /// Значок «Вы»: воксельная метка остриём в точку. Пока картинка не
+  /// загрузилась — обычная чёрная точка.
   void _paintPin(Canvas canvas, Offset tip) {
-    const px = 2.6;
-    final rows = _pin.length;
-    final cols = _pin.first.length;
-    final origin = tip - Offset(cols * px / 2, rows * px - px / 2);
-    Rect cell(int x, int y, [double grow = 0]) => Rect.fromLTWH(
-      origin.dx + x * px - grow,
-      origin.dy + y * px - grow,
-      px + grow * 2,
-      px + grow * 2,
+    final img = pin?.image;
+    if (img == null) {
+      canvas.drawCircle(tip, 8.5, Paint()..color = surface);
+      canvas.drawCircle(tip, 5.5, Paint()..color = ink);
+      return;
+    }
+    const h = 40.0;
+    final w = h * img.width / img.height;
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      Rect.fromLTWH(tip.dx - w / 2, tip.dy - h + 3, w, h),
+      Paint()..filterQuality = FilterQuality.medium,
     );
-    final white = Paint()..color = surface;
-    for (var y = 0; y < rows; y++) {
-      for (var x = 0; x < _pin[y].length; x++) {
-        if (_pinColors.containsKey(_pin[y][x])) {
-          canvas.drawRect(cell(x, y, 2), white);
-        }
-      }
-    }
-    for (var y = 0; y < rows; y++) {
-      for (var x = 0; x < _pin[y].length; x++) {
-        final c = _pinColors[_pin[y][x]];
-        if (c != null) canvas.drawRect(cell(x, y, 0.2), Paint()..color = c);
-      }
-    }
   }
 
   /// Европа точками: к краям плитки клетки плавно тают.
@@ -2145,6 +2126,7 @@ class _RoutePainter extends CustomPainter {
       o.t != t ||
       o.server != server ||
       o.country != country ||
+      o.pin != pin ||
       o.mapOnly != mapOnly;
 }
 
@@ -2198,7 +2180,7 @@ class _StatsTile extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(20),
     child: ColoredBox(
-      color: surface,
+      color: tileFill,
       child: Stack(
         children: [
           // Воксельные песочные часы, как были: крупные, у правого края,
