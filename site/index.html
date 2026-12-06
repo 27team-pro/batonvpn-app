@@ -462,7 +462,10 @@ h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
 /* 1. Батон внизу «Это видит любой сайт»: без кнопки, лапы ровно на краю секции */
 .peek .pcta{display:none!important}
 .peek{padding-bottom:0}
-.peek img.pk-b{transform:none!important;margin-bottom:-1px}
+.peek img.pk-b{position:relative;z-index:2;transform:none!important;margin-bottom:-1px}
+.peek .pk-wall{position:absolute;left:50%;bottom:0;width:100vw;height:10vh;translate:-50% 0;z-index:1;pointer-events:none;background:url(/img/mana/v/wall-strip.webp) center bottom/auto 10vh repeat-x,linear-gradient(#B8461C,#B8461C) center calc(100% - .6vh)/100% 8.6vh no-repeat}
+@media (min-width:761px){.peek img.pk-b{margin-bottom:8.6vh}}
+@media (max-width:760px){.peek .pk-wall{height:9vw;background-size:auto 9vw}.peek img.pk-b{margin-bottom:7.8vw}}
 /* 2. Херо: облачный блюр снизу, чуть заходит на VPN */
 .hfog{position:absolute;left:0;right:0;bottom:calc(-1 * clamp(22px,4.5vh,56px));height:15vh;z-index:3;pointer-events:none}
 .hb1 .hfog{height:11vh;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask:linear-gradient(to top,#000 20%,rgba(0,0,0,.6) 50%,transparent);mask:linear-gradient(to top,#000 20%,rgba(0,0,0,.6) 50%,transparent);background:linear-gradient(to top,rgba(255,253,246,.35),rgba(255,253,246,0))}
@@ -809,7 +812,7 @@ d.dataset.theme="mac";})();
         <div class="nx"><p class="strk" aria-label="Без регистрации, паролей, настроек и рекламы"><s>регистрация</s><s>пароли</s><s>настройки</s><s>реклама</s></p><h3>Ничего лишнего</h3></div>
       </div></div>
     </div>
-    <div class="peek" id="peek"><img class="pk-b" src="/img/mana/baton/pose-peek.webp" alt="" loading="lazy"><a class="pill pcta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Попробовать бесплатно</a></div>
+    <div class="peek" id="peek"><span class="pk-wall" aria-hidden="true"></span><img class="pk-b" src="/img/mana/baton/pose-peek.webp" alt="" loading="lazy"><a class="pill pcta" data-dl="auto" href="https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip">Попробовать бесплатно</a></div>
   </div>
 </section>
 
