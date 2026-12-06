@@ -1673,9 +1673,9 @@ class _RouteTileState extends State<_RouteTile>
     duration: const Duration(milliseconds: 1600),
   );
 
-  /// Пиксельный Батон с айфоном рядом с точкой «Вы».
+  /// Воксельный айфончик рядом с точкой «Вы».
   ImageInfo? pin;
-  final _pinStream = const AssetImage('assets/baton_you.png')
+  final _pinStream = const AssetImage('assets/you_phone.png')
       .resolve(ImageConfiguration.empty);
   late final _pinListener = ImageStreamListener((info, _) {
     if (mounted) setState(() => pin = info);
@@ -2082,7 +2082,7 @@ class _RoutePainter extends CustomPainter {
     canvas.drawCircle(at, 2.8, Paint()..color = surface);
     final img = pin?.image;
     if (img == null) return;
-    const h = 56.0;
+    const h = 46.0;
     final w = h * img.width / img.height;
     canvas.drawImageRect(
       img,
