@@ -467,6 +467,13 @@ h1,h2,h3{text-wrap:balance}p,small{text-wrap:pretty}
 .pv1 .peek{padding-bottom:24px}
 .pv1 .peek .pcta{margin-top:-1.4vh;position:relative;z-index:1}
 .pv1 .peek:not(.btn) img{transform:translateY(calc(clamp(44px,3.6vw,56px) - 1.4vh + 24px))}
+/* в начале блока Батон сидит ниже: на сколько, зависит от варианта */
+.pv1 .peek:not(.btn) img{transform:translateY(calc(clamp(44px,3.6vw,56px) - 1.4vh + 24px + 3vh))!important}
+.pv2 .peek:not(.btn) img{transform:translateY(6vh)!important}
+.pv3 .peek:not(.btn) img{transform:translateY(10vh)!important}
+.pv4 .peek img{height:19vh}
+.pv4 .peek:not(.btn) img{transform:translateY(5vh)!important}
+.pv5 .peek:not(.btn) img{transform:translateY(9vh)!important}
 /* pv2: Батон у самого края, кнопка справа */
 .pv2 .peek .pcta,.pv3 .peek .pcta,.pv5 .peek .pcta{position:absolute;margin:0}
 .pv2 .peek .pcta{left:calc(100% + 16px);bottom:4.5vh}
