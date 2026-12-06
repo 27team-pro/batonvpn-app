@@ -1,0 +1,14 @@
+# БатонVPN
+
+> VPN для Mac и Windows, который включается одной кнопкой. Без регистрации: ни почты, ни телефона, ни карты. Работает в России на домашнем интернете и по Wi‑Fi. Протокол VLESS Reality: со стороны соединение выглядит как обычный сайт.
+
+- Сайт: https://batonvpn.com/
+- Платформы: macOS 12 и новее, Windows 10 и 11. iPhone, Android и расширение для Chrome скоро.
+- Цена: первые 90 дней бесплатно, без карты. Потом 199 ₽ в месяц или 1490 ₽ за год, до трёх устройств.
+- Что хранится: ничего о том, какие сайты вы открываете.
+- Telegram-бот: https://t.me/vpnbaton_bot
+
+## Скачать
+
+- [Mac](https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip)
+- [Windows](https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe)
