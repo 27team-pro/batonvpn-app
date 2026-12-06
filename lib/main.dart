@@ -120,6 +120,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (demo.isEmpty) {
       _load();
     } else {
+      // Вариант нижней части экрана для сравнения на скриншотах: ?lv=1…5.
+      _lv = int.tryParse(Uri.base.queryParameters['lv'] ?? '') ?? 0;
       _demo(demo);
     }
     refresher = Timer.periodic(
@@ -650,8 +652,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 12),
         Expanded(
-          flex: 4,
+          flex: _lv == 2 || _lv == 3 ? 6 : 4,
           child: _RouteTile(
+            footer: switch (_lv) {
+              2 => _StatsStrip(on: on, time: on ? _timer : '00:00:00', days: days),
+              3 => _StatsCards(on: on, time: on ? _timer : '00:00:00', days: days),
+              _ => null,
+            },
             on: on,
             busy: state == VpnState.connecting,
             server: server,
@@ -665,20 +672,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             onTap: canPick ? () => _pickServer(context) : null,
           ),
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 100,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _OnlineTile(on: on, time: on ? _timer : '00:00:00'),
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: _AccessTile(days: days)),
-            ],
+        if (_lv != 2 && _lv != 3) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            height: _lv == 4 ? 84 : 100,
+            child: _lv == 4
+                ? _StatsWide(on: on, time: on ? _timer : '00:00:00', days: days)
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _OnlineTile(
+                          on: on,
+                          time: on ? _timer : '00:00:00',
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: _AccessTile(days: days)),
+                    ],
+                  ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -1646,7 +1660,11 @@ class _RouteTile extends StatefulWidget {
   final String country;
   final String? ip;
   final VoidCallback? onTap;
+
+  /// Что лежит поверх карты у нижнего края (варианты нижней части).
+  final Widget? footer;
   const _RouteTile({
+    this.footer,
     this.country = '',
     required this.on,
     required this.busy,
@@ -1797,6 +1815,13 @@ class _RouteTileState extends State<_RouteTile>
                   ],
                 ),
               ),
+              if (widget.footer != null)
+                Positioned(
+                  left: 14,
+                  right: 14,
+                  bottom: 14,
+                  child: widget.footer!,
+                ),
             ],
           ),
         ),
@@ -2108,9 +2133,10 @@ class _OnlineTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _FlatTile(
-    color: bg,
+    color: _lv == 5 ? ink : bg,
     label: on ? 'В сети' : 'Не в сети',
-    labelColor: muted,
+    labelColor: _lv == 5 ? const Color(0xFFB9B4AE) : muted,
+    dot: _lv == 5 && on ? _green : null,
     child: Text(
       time,
       maxLines: 1,
@@ -2119,7 +2145,9 @@ class _OnlineTile extends StatelessWidget {
         height: 36 / 30,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.5,
-        color: on ? ink : const Color(0xFFB9B4AE),
+        color: _lv == 5
+            ? (on ? surface : const Color(0xFF6F6A72))
+            : (on ? ink : const Color(0xFFB9B4AE)),
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
     ),
@@ -2179,7 +2207,9 @@ class _FlatTile extends StatelessWidget {
   final Color labelColor;
   final String? art;
   final Widget child;
+  final Color? dot;
   const _FlatTile({
+    this.dot,
     required this.color,
     required this.label,
     required this.labelColor,
@@ -2228,20 +2258,61 @@ class _FlatTile extends StatelessWidget {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: _lv == 1
+                ? const EdgeInsets.fromLTRB(14, 14, 16, 10)
+                : const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 20 / 14,
-                    fontWeight: FontWeight.w500,
-                    color: labelColor,
+                if (_lv == 1)
+                  // Подпись на белой плашке, как «Маршрут» на карте.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 20 / 15,
+                          fontWeight: FontWeight.w500,
+                          color: labelColor == muted ? ink : labelColor,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    children: [
+                      if (dot != null) ...[
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: dot,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 20 / 14,
+                          fontWeight: FontWeight.w500,
+                          color: labelColor,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -2252,6 +2323,198 @@ class _FlatTile extends StatelessWidget {
           ),
         ],
       ),
+    ),
+  );
+}
+
+/// Вариант нижней части экрана (0 — как сейчас), только для демо.
+int _lv = 0;
+const _green = Color(0xFF1F9D55);
+
+TextStyle _statLabel = const TextStyle(
+  fontSize: 14,
+  height: 20 / 14,
+  fontWeight: FontWeight.w500,
+  color: muted,
+);
+
+Widget _statValue(String text, {Color color = ink, double size = 22}) => Text(
+  text,
+  maxLines: 1,
+  style: TextStyle(
+    fontSize: size,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
+    color: color,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  ),
+);
+
+String _daysText(int? d) => d == null ? 'Свой ключ' : '$d ${_daysWord(d)}';
+
+Widget _onlineLabel(bool on) => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: on ? _green : const Color(0xFFB9B4AE),
+        shape: BoxShape.circle,
+      ),
+    ),
+    const SizedBox(width: 7),
+    Text(on ? 'В сети' : 'Не в сети', style: _statLabel),
+  ],
+);
+
+/// Вариант 2: белая полоса внутри плитки маршрута, две половины.
+class _StatsStrip extends StatelessWidget {
+  final bool on;
+  final String time;
+  final int? days;
+  const _StatsStrip({required this.on, required this.time, this.days});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+    decoration: BoxDecoration(
+      color: surface,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: IntrinsicHeight(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _onlineLabel(on),
+                const SizedBox(height: 4),
+                _statValue(time, color: on ? ink : const Color(0xFFB9B4AE)),
+              ],
+            ),
+          ),
+          Container(width: 1, color: line),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Доступ', style: _statLabel),
+                const SizedBox(height: 4),
+                _statValue(_daysText(days), color: const Color(0xFF9A3412)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Вариант 3: две отдельные белые карточки поверх карты.
+class _StatsCards extends StatelessWidget {
+  final bool on;
+  final String time;
+  final int? days;
+  const _StatsCards({required this.on, required this.time, this.days});
+  Widget _card(Widget label, Widget value, {Color color = surface}) =>
+      Expanded(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [label, const SizedBox(height: 4), value],
+          ),
+        ),
+      );
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      _card(
+        _onlineLabel(on),
+        _statValue(time, color: on ? ink : const Color(0xFFB9B4AE)),
+      ),
+      const SizedBox(width: 10),
+      _card(
+        Text(
+          'Доступ',
+          style: _statLabel.copyWith(color: const Color(0xFF9A3412)),
+        ),
+        _statValue(_daysText(days), color: const Color(0xFF9A3412)),
+        color: const Color(0xFFFFE7D4),
+      ),
+    ],
+  );
+}
+
+/// Вариант 4: одна широкая плитка, время и доступ через разделитель.
+class _StatsWide extends StatelessWidget {
+  final bool on;
+  final String time;
+  final int? days;
+  const _StatsWide({required this.on, required this.time, this.days});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _onlineLabel(on),
+              const SizedBox(height: 4),
+              _statValue(
+                time,
+                size: 26,
+                color: on ? ink : const Color(0xFFB9B4AE),
+              ),
+            ],
+          ),
+        ),
+        Container(width: 1, height: 44, color: line),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('Доступ', style: _statLabel),
+                    const SizedBox(height: 4),
+                    _statValue(
+                      _daysText(days),
+                      size: 26,
+                      color: const Color(0xFF9A3412),
+                    ),
+                  ],
+                ),
+              ),
+              Image.asset(
+                'assets/hourglass.webp',
+                height: 48,
+                filterQuality: FilterQuality.medium,
+              ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }
