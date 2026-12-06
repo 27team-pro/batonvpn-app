@@ -1665,19 +1665,9 @@ class _RouteTileState extends State<_RouteTile>
     duration: const Duration(milliseconds: 1600),
   );
 
-  /// Мини-аватарка Батона на точке «Вы».
-  ImageInfo? avatar;
-  final _avatarStream = const AssetImage(
-    'assets/bunny_hoodie.webp',
-  ).resolve(ImageConfiguration.empty);
-  late final _avatarListener = ImageStreamListener((info, _) {
-    if (mounted) setState(() => avatar = info);
-  });
-
   @override
   void initState() {
     super.initState();
-    _avatarStream.addListener(_avatarListener);
     _sync();
   }
 
@@ -1699,7 +1689,6 @@ class _RouteTileState extends State<_RouteTile>
 
   @override
   void dispose() {
-    _avatarStream.removeListener(_avatarListener);
     flow.dispose();
     super.dispose();
   }
@@ -1743,7 +1732,6 @@ class _RouteTileState extends State<_RouteTile>
                       t: flow.value,
                       server: widget.server,
                       country: widget.country,
-                      avatar: avatar,
                     ),
                   ),
                 ),
@@ -1821,12 +1809,10 @@ class _RoutePainter extends CustomPainter {
   final double t; // бег штрихов по дуге
   final String server;
   final String country;
-  final ImageInfo? avatar;
 
   /// true — только карта точками, false — только дуга, точки и подписи.
   final bool mapOnly;
   _RoutePainter({
-    this.avatar,
     required this.w,
     required this.t,
     required this.server,
@@ -1969,27 +1955,7 @@ class _RoutePainter extends CustomPainter {
       canvas.drawCircle(c, 5.5, Paint()..color = color);
     }
 
-    // «Вы» — мини-аватарка Батона в белом кольце, пока картинка не
-    // загрузилась — обычная чёрная точка.
-    final a = avatar?.image;
-    if (a == null) {
-      dot(me, ink);
-    } else {
-      const r = 15.0;
-      canvas.drawCircle(me, r + 3, Paint()..color = surface);
-      canvas.drawCircle(me, r, Paint()..color = const Color(0xFFFFE7D4));
-      canvas.save();
-      canvas.clipPath(Path()..addOval(Rect.fromCircle(center: me, radius: r)));
-      // Голова в капюшоне крупным планом, уши обрезаны кругом.
-      final k = a.width / 800;
-      canvas.drawImageRect(
-        a,
-        Rect.fromLTWH(150 * k, 250 * k, 560 * k, 560 * k),
-        Rect.fromCircle(center: me + const Offset(0, 1), radius: r * 1.15),
-        Paint()..filterQuality = FilterQuality.medium,
-      );
-      canvas.restore();
-    }
+    _paintPin(canvas, me);
     // Пульс вокруг сервера, когда VPN включён.
     final pr = (t * 2) % 1;
     canvas.drawCircle(
@@ -2066,7 +2032,7 @@ class _RoutePainter extends CustomPainter {
       tp.paint(canvas, Offset(box.left + px + fw + fg, at.dy));
     }
 
-    label('Вы', me + Offset(0, a == null ? 19 : 26), muted);
+    label('Вы', me + const Offset(0, 14), muted);
     if (server.isNotEmpty) {
       label(
         server,
@@ -2076,6 +2042,59 @@ class _RoutePainter extends CustomPainter {
         size: 16,
         weight: FontWeight.w600,
       );
+    }
+  }
+
+  /// Значок «Вы»: пиксельная метка в стиле воксельного Батона,
+  /// остриём в точку. o — оранжевый, l — блик, d — тень, c — сердцевина.
+  static const _pin = [
+    '...ooooo...',
+    '..olloooo..',
+    '.ollooooodD',
+    '.olocccoodD',
+    'olocccccodD',
+    'ooocccccodD',
+    'ooocccccodD',
+    '.ooocccodD.',
+    '.oooooooddD',
+    '..ooooodD..',
+    '..ooooodD..',
+    '...ooodD...',
+    '....odD....',
+    '.....D.....',
+  ];
+  static const _pinColors = {
+    'o': hood,
+    'l': Color(0xFFFDBA74),
+    'd': Color(0xFFEA580C),
+    'D': Color(0xFFC2410C),
+    'c': Color(0xFFFFF7ED),
+  };
+
+  void _paintPin(Canvas canvas, Offset tip) {
+    const px = 2.6;
+    final rows = _pin.length;
+    final cols = _pin.first.length;
+    final origin = tip - Offset(cols * px / 2, rows * px - px / 2);
+    Rect cell(int x, int y, [double grow = 0]) => Rect.fromLTWH(
+      origin.dx + x * px - grow,
+      origin.dy + y * px - grow,
+      px + grow * 2,
+      px + grow * 2,
+    );
+    final white = Paint()..color = surface;
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < _pin[y].length; x++) {
+        if (_pinColors.containsKey(_pin[y][x])) {
+          canvas.drawRect(cell(x, y, 2), white);
+        }
+      }
+    }
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < _pin[y].length; x++) {
+        final c = _pinColors[_pin[y][x]];
+        if (c != null) canvas.drawRect(cell(x, y, 0.2), Paint()..color = c);
+      }
     }
   }
 
@@ -2126,7 +2145,6 @@ class _RoutePainter extends CustomPainter {
       o.t != t ||
       o.server != server ||
       o.country != country ||
-      o.avatar != avatar ||
       o.mapOnly != mapOnly;
 }
 
