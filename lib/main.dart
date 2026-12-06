@@ -1897,7 +1897,7 @@ class _RoutePainter extends CustomPainter {
     final area = Rect.fromLTWH(
       size.width / 2 - midX * cell0,
       // Опущена: сверху место под подписи, низ уходит за край.
-      (size.height - cell0 * rows) / 2 + size.height * 0.16,
+      (size.height - cell0 * rows) / 2 + size.height * 0.23,
       cell0 * cols,
       cell0 * rows,
     );
