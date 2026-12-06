@@ -70,7 +70,7 @@ def log(*a):
 
 T = {
     "ru": {
-        "welcome": "<b>Привет, я Батон 🐰</b>\n\n• Сайты и соцсети открываются без танцев с бубном\n• Протокол VLESS + Reality — трафик не отличить от обычного\n• Скорость не режем, логи не храним\n• Одна подписка — до 3 устройств\n• Подключение за минуту\n\n🎁 Первые <b>90 дней бесплатно</b>. Жми «Начать»!",
+        "welcome": "<b>Батон — VPN, который не видно 🐰</b>\n\n🫥 Работает там, где обычные VPN режут: для провайдера это просто заход на сайт\n🏦 Банки и Госуслуги открываются без выключения VPN (в приложении для Mac и Windows)\n🙈 Без регистрации: ни почты, ни телефона. Историю посещений не храним\n📱 До 3 устройств на одну подписку\n\n🎁 <b>90 дней бесплатно</b>, потом 199 ₽ в месяц. Жми «Начать»!",
         "btn_start": "🚀 Начать",
         "menu": "<b>Батон VPN</b>\n\nПодписка: {status}\n\nЧем помочь?",
         "st_on": "🟢 до {date}",
@@ -136,7 +136,7 @@ T = {
         "promo_bad": "Такого промокода нет или он уже использован.",
     },
     "en": {
-        "welcome": "<b>Hi, I'm Baton 🐰</b>\n\n• Sites and social apps just open\n• VLESS + Reality: your traffic looks ordinary\n• No speed caps, no logs\n• One subscription, up to 3 devices\n• Set up in a minute\n\n🎁 First <b>90 days free</b>. Tap “Start”!",
+        "welcome": "<b>Baton, the VPN nobody can see 🐰</b>\n\n🫥 Works where ordinary VPNs get blocked: to your ISP it looks like a regular website\n🏦 Local banking and government sites open without turning the VPN off (in the Mac and Windows app, for Russian sites)\n🙈 No sign-up: no email, no phone. We don't keep browsing history\n📱 Up to 3 devices per subscription\n\n🎁 <b>90 days free</b>, then 199 ₽ a month. Tap “Start”!",
         "btn_start": "🚀 Start",
         "menu": "<b>Baton VPN</b>\n\nSubscription: {status}\n\nHow can I help?",
         "st_on": "🟢 until {date}",
@@ -202,7 +202,7 @@ T = {
         "promo_bad": "This promo code doesn't exist or has already been used.",
     },
     "uk": {
-        "welcome": "<b>Привіт, я Батон 🐰</b>\n\n• Сайти й соцмережі просто відкриваються\n• Протокол VLESS + Reality: трафік не відрізнити від звичайного\n• Швидкість не ріжемо, логів не зберігаємо\n• Одна підписка — до 3 пристроїв\n• Підключення за хвилину\n\n🎁 Перші <b>90 днів безкоштовно</b>. Тисни «Почати»!",
+        "welcome": "<b>Батон — VPN, якого не видно 🐰</b>\n\n🫥 Працює там, де звичайні VPN ріжуть: для провайдера це просто відвідування сайту\n🏦 Російські банки й держсервіси відкриваються без вимкнення VPN (у застосунку для Mac і Windows)\n🙈 Без реєстрації: ні пошти, ні телефона. Історію відвідувань не зберігаємо\n📱 До 3 пристроїв на одну підписку\n\n🎁 <b>90 днів безкоштовно</b>, далі 199 ₽ на місяць. Тисни «Почати»!",
         "btn_start": "🚀 Почати",
         "menu": "<b>Батон VPN</b>\n\nПідписка: {status}\n\nЧим допомогти?",
         "st_on": "🟢 до {date}",
@@ -268,7 +268,7 @@ T = {
         "promo_bad": "Такого промокоду немає або його вже використано.",
     },
     "tr": {
-        "welcome": "<b>Merhaba, ben Baton 🐰</b>\n\n• Siteler ve sosyal ağlar sorunsuz açılır\n• VLESS + Reality: trafiğiniz sıradan görünür\n• Hız sınırı yok, kayıt yok\n• Bir abonelik, 3 cihaza kadar\n• Bir dakikada kurulum\n\n🎁 İlk <b>90 gün ücretsiz</b>. “Başla”ya dokun!",
+        "welcome": "<b>Baton, görünmeyen VPN 🐰</b>\n\n🫥 Sıradan VPN'lerin engellendiği yerde çalışır: internet sağlayıcınız için sıradan bir site ziyareti\n🙈 Kayıt yok: ne e-posta ne telefon. Gezinme geçmişi tutmuyoruz\n📱 Bir abonelikle 3 cihaza kadar\n⚡ Bir dakikada kurulum\n\n🎁 <b>90 gün ücretsiz</b>. “Başla”ya dokun!",
         "btn_start": "🚀 Başla",
         "menu": "<b>Baton VPN</b>\n\nAbonelik: {status}\n\nNasıl yardımcı olabilirim?",
         "st_on": "🟢 {date} tarihine kadar",
@@ -334,7 +334,7 @@ T = {
         "promo_bad": "Bu kod yok veya zaten kullanılmış.",
     },
     "fa": {
-        "welcome": "<b>سلام، من باتون هستم 🐰</b>\n\n• سایت‌ها و شبکه‌های اجتماعی بدون دردسر باز می‌شوند\n• VLESS + Reality: ترافیک شما عادی به نظر می‌رسد\n• بدون محدودیت سرعت، بدون لاگ\n• یک اشتراک، تا ۳ دستگاه\n• راه‌اندازی در یک دقیقه\n\n🎁 <b>۹۰ روز اول رایگان</b>. روی «شروع» بزن!",
+        "welcome": "<b>باتون، VPNی که دیده نمی‌شود 🐰</b>\n\n🫥 جایی کار می‌کند که VPNهای معمولی مسدود می‌شوند: برای اینترنت‌دهنده فقط بازدید از یک سایت معمولی است\n🙈 بدون ثبت‌نام: نه ایمیل، نه شماره تلفن. تاریخچه مرور را نگه نمی‌داریم\n📱 تا ۳ دستگاه با یک اشتراک\n⚡ راه‌اندازی در یک دقیقه\n\n🎁 <b>۹۰ روز اول رایگان</b>. روی «شروع» بزن!",
         "btn_start": "🚀 شروع",
         "menu": "<b>Baton VPN</b>\n\nاشتراک: {status}\n\nچه کمکی از دستم برمی‌آید؟",
         "st_on": "🟢 تا {date}",
