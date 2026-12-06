@@ -201,8 +201,20 @@ class _HomePageState extends State<HomePage>
       unawaited(_refreshAccount(silent: true));
       return;
     }
-    // Ручной режим: ключ введён вручную в настройках.
+    // Сначала пробуем аккаунт: сервер узнает компьютер и выдаст актуальные
+    // ключи. Старый ключ, введённый вручную, мог перестать работать
+    // (сменились SNI или ключи на сервере), и раньше он мешал получить
+    // новые — приложение просто не подключалось.
     final raw = prefs.getString('servers') ?? '';
+    try {
+      final reg = await AccountApi.register();
+      if (reg.isActiveNow || raw.trim().isEmpty) {
+        _applyAccount(reg);
+        return;
+      }
+    } catch (_) {}
+    // Ручной режим: ключ введён вручную в настройках (если бэкенд недоступен
+    // или аккаунт без доступа).
     subscriptionUrl = prefs.getString('subscription');
     setState(() {
       servers = parseServers(raw);
@@ -213,12 +225,6 @@ class _HomePageState extends State<HomePage>
       );
     });
     if (subscriptionUrl != null) unawaited(_refreshSubscription(silent: true));
-    // Переустановили приложение: сервер узнает компьютер и вернёт доступ.
-    if (servers.isEmpty) {
-      try {
-        _applyAccount(await AccountApi.register());
-      } catch (_) {}
-    }
   }
 
   /// Нужен бонусный код: аккаунта нет или доступ закончился.
