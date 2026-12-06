@@ -1933,6 +1933,61 @@ class _RouteTileState extends State<_RouteTile>
                 const Spacer(),
                 if (ip != null && _rv == 1)
                   _BigChip(child: Text(ip, style: _bigIp)),
+                // 6 и 7: вариант 1, IP выделен зелёным или оранжевым.
+                if (ip != null && _rv == 6)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDDF3E5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF1F9D55),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            ip,
+                            style: _bigIp.copyWith(
+                              color: const Color(0xFF14653A),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (ip != null && _rv == 7)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: hood,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        ip,
+                        style: _bigIp.copyWith(
+                          color: surface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
                 _chevron,
               ],
             ),
