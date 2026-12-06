@@ -35,7 +35,12 @@ const bad = Color(0xFFB42318);
 const page = Color(0xFFFAFAFA);
 const plate = Color(0xFFFFFFFF);
 // Плитки чуть темнее фона, чтобы не сливались с ним.
-const tileFill = Color(0xFFF4F4F4);
+const tileFill = Color(0xCCFFFFFF);
+const pageGradient = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [Color(0xFFFFF6EC), Color(0xFFFAFAFA)],
+);
 
 // Системный шрифт: SF Pro на Mac, Segoe UI на Windows.
 const String? sans = null;
@@ -597,6 +602,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       backgroundColor: page,
       body: Stack(
         children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(gradient: pageGradient),
+            ),
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
