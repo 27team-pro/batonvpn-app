@@ -779,60 +779,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await prefs.setBool('welcomed', true);
   }
 
-  /// Первый запуск: приветствие и поле промокода.
+  /// Первый запуск: название, Батон с замком и талон для промокода.
   Widget _welcomeView() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Spacer(flex: 3),
-        Center(
-          child: Container(
-            width: 168,
-            height: 168,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(42),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFFF8A3D), Color(0xFFF2600C)],
-              ),
-            ),
-            child: Transform.translate(
-              offset: const Offset(0, 16),
-              child: Image.asset(
-                'assets/bunny_hoodie.webp',
-                fit: BoxFit.contain,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 48),
         Text(
-          'Привет, я Батон',
-          textAlign: TextAlign.center,
+          'Батон VPN',
           style: TextStyle(
             fontFamily: sans,
             fontSize: 30,
             height: 36 / 30,
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
             color: ink,
           ),
         ),
-        const SizedBox(height: 10),
-        Text(
-          'VPN в одну кнопку. 90 дней бесплатно,\nбез регистрации и без карты.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: sans,
-            fontSize: 15,
-            height: 21 / 15,
-            color: _sysSec,
-          ),
-        ),
-        const Spacer(flex: 4),
-
-        _promoField(),
+        const Spacer(),
+        Center(child: Image.asset('assets/baton_lock.webp', width: 200)),
+        const Spacer(),
+        _promoTicket(),
         if (promoError != null) ...[
           const SizedBox(height: 6),
           Text(
@@ -841,7 +808,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             style: const TextStyle(fontSize: 13, height: 18 / 13, color: bad),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         SizedBox(
           height: 52,
           child: FilledButton(
@@ -863,6 +830,136 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// Промокод в виде талона: заголовок, пунктир с вырезами, поле.
+  Widget _promoTicket() {
+    const notch = 10.0;
+    const head = 58.0;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: promoError != null ? Border.all(color: bad) : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: head,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Есть промокод?',
+                        style: TextStyle(
+                          fontFamily: sans,
+                          fontSize: 15,
+                          height: 20 / 15,
+                          fontWeight: FontWeight.w600,
+                          color: ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(
+                height: 1.5,
+                width: double.infinity,
+                child: CustomPaint(painter: _DashPainter()),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: promoCtrl,
+                        textCapitalization: TextCapitalization.characters,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        enabled: !busyPromo,
+                        onSubmitted: _redeemPromo,
+                        onChanged: (_) {
+                          if (promoError != null) {
+                            setState(() => promoError = null);
+                          }
+                        },
+                        cursorColor: hood,
+                        style: TextStyle(
+                          fontFamily: sans,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w500,
+                          color: ink,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'BATON-XXXX',
+                          hintStyle: TextStyle(
+                            fontFamily: sans,
+                            color: _sysTer,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                    busyPromo
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Color(0xFFF2600C),
+                              ),
+                            ),
+                          )
+                        : TextButton(
+                            onPressed: () => _redeemPromo(promoCtrl.text),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFF2600C),
+                            ),
+                            child: Text(
+                              'Применить',
+                              style: TextStyle(
+                                fontFamily: sans,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (final left in [true, false])
+          Positioned(
+            top: head + 0.75 - notch,
+            left: left ? -notch : null,
+            right: left ? null : -notch,
+            child: Container(
+              width: notch * 2,
+              height: notch * 2,
+              decoration: const BoxDecoration(
+                color: _sysBg,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -3098,4 +3195,25 @@ class _SysSwitch extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _DashPainter extends CustomPainter {
+  const _DashPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = const Color(0xFFE5E5EA)
+      ..strokeWidth = size.height;
+    for (double x = 14; x < size.width - 14; x += 9) {
+      canvas.drawLine(
+        Offset(x, size.height / 2),
+        Offset(x + 5, size.height / 2),
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashPainter old) => false;
 }
