@@ -110,6 +110,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Account? account;
   bool busyAccount = false;
   final codeCtrl = TextEditingController();
+  // Промокод на главном экране (подарочные коды, например от Klinch): виден всегда.
+  final promoCtrl = TextEditingController();
+  bool busyPromo = false;
+  String? promoError;
   String? codeError;
   Timer? refresher;
   String? subscriptionUrl;
@@ -149,6 +153,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ticker?.cancel();
     refresher?.cancel();
     codeCtrl.dispose();
+    promoCtrl.dispose();
     super.dispose();
   }
 
@@ -292,6 +297,40 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     error = null;
     await _toggle();
   }
+
+  /// Промокод с главного экрана: добавляет дни к текущему аккаунту, VPN не трогает.
+  Future<void> _redeemPromo(String code) async {
+    code = code.trim();
+    if (code.isEmpty || busyPromo) return;
+    final before = account?.expiresAt;
+    setState(() {
+      busyPromo = true;
+      promoError = null;
+    });
+    try {
+      final acc = account == null
+          ? await AccountApi.register(code)
+          : await AccountApi.redeem(code);
+      _applyAccount(acc, selected);
+      promoCtrl.clear();
+      FocusManager.instance.primaryFocus?.unfocus();
+      final now = DateTime.now();
+      final from = before != null && before.isAfter(now) ? before : now;
+      final added = (acc.expiresAt.difference(from).inHours / 24).round();
+      _toast(
+        added > 0
+            ? 'Промокод принят: +$added дн. Доступ до ${_dateRu(acc.expiresAt)}'
+            : 'Промокод принят',
+      );
+    } catch (e) {
+      if (mounted) setState(() => promoError = '$e');
+    } finally {
+      if (mounted) setState(() => busyPromo = false);
+    }
+  }
+
+  static String _dateRu(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
   Future<void> _openPay() async {
     final url = account?.payUrl ?? '';
@@ -700,14 +739,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               Expanded(
                 child: _WidgetTile(
                   label: 'Доступ',
-                  value: days == null ? 'Свой ключ' : '$days',
-                  unit: days == null ? null : _daysWord(days),
+                  value: days == null
+                      ? 'Свой ключ'
+                      : '$days ${_daysWord(days)}',
                   color: _brown,
                 ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        _promoField(),
+        if (promoError != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            promoError!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, height: 18 / 13, color: bad),
+          ),
+        ],
       ],
     );
   }
@@ -906,6 +956,89 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ],
         ),
       ],
+    );
+  }
+
+  /// Строка промокода внизу главного экрана: поле и кнопка-стрелка.
+  Widget _promoField() {
+    final border = promoError != null ? bad : tileLine;
+    return SizedBox(
+      height: 52,
+      child: TextField(
+        controller: promoCtrl,
+        textCapitalization: TextCapitalization.characters,
+        autocorrect: false,
+        enableSuggestions: false,
+        enabled: !busyPromo,
+        onSubmitted: _redeemPromo,
+        onChanged: (_) {
+          if (promoError != null) setState(() => promoError = null);
+        },
+        cursorColor: hood,
+        style: const TextStyle(
+          fontFamily: mono,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 1.2,
+          color: ink,
+        ),
+        decoration: InputDecoration(
+          hintText: 'Промокод',
+          hintStyle: const TextStyle(
+            color: dim,
+            fontFamily: null,
+            letterSpacing: 0,
+          ),
+          filled: true,
+          fillColor: surface,
+          isDense: true,
+          contentPadding: const EdgeInsets.fromLTRB(22, 16, 8, 16),
+          suffixIcon: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Material(
+              color: hood,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: busyPromo ? null : () => _redeemPromo(promoCtrl.text),
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: busyPromo
+                      ? const Padding(
+                          padding: EdgeInsets.all(11),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                ),
+              ),
+            ),
+          ),
+          suffixIconConstraints: const BoxConstraints(minHeight: 52),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(26),
+            borderSide: BorderSide(color: border),
+          ),
+          disabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(26),
+            borderSide: BorderSide(color: border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(26),
+            borderSide: BorderSide(
+              color: promoError != null ? bad : hood,
+              width: 1.5,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
