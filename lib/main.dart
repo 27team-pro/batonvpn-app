@@ -31,8 +31,19 @@ const hood = Color(0xFFF97316);
 const hoodHover = Color(0xFFFF8A33);
 const onHood = Color(0xFF1B0D05);
 const bad = Color(0xFFB42318);
+// Фон экрана под плитками и плашки подписей на белой карте.
+const page = Color(0xFFFAFAFA);
+const plate = Color(0xFFFFFFFF);
+// Плитки чуть темнее фона, чтобы не сливались с ним.
+const tileFill = Color(0xCCFFFFFF);
+const pageGradient = RadialGradient(
+  center: Alignment.topLeft,
+  radius: 1.3,
+  colors: [Color(0xFFFFE3DC), Color(0xFFF7F7F8)],
+);
 
-const sans = 'Geist';
+// Системный шрифт: SF Pro на Mac, Segoe UI на Windows.
+const String? sans = null;
 const mono = 'GeistMono';
 const pixel = 'Tiny5';
 
@@ -99,10 +110,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Account? account;
   bool busyAccount = false;
   final codeCtrl = TextEditingController();
-  // Промокод на главном экране (подарочные коды, например от Klinch): виден всегда.
-  final promoCtrl = TextEditingController();
-  bool busyPromo = false;
-  String? promoError;
   String? codeError;
   Timer? refresher;
   String? subscriptionUrl;
@@ -139,7 +146,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ticker?.cancel();
     refresher?.cancel();
     codeCtrl.dispose();
-    promoCtrl.dispose();
     super.dispose();
   }
 
@@ -284,38 +290,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await _toggle();
   }
 
-  /// Промокод с главного экрана: добавляет дни к текущему аккаунту, VPN не трогает.
-  Future<void> _redeemPromo(String code) async {
-    code = code.trim();
-    if (code.isEmpty || busyPromo) return;
-    final before = account?.expiresAt;
-    setState(() {
-      busyPromo = true;
-      promoError = null;
-    });
-    try {
-      final acc = account == null
-          ? await AccountApi.register(code)
-          : await AccountApi.redeem(code);
-      _applyAccount(acc, selected);
-      promoCtrl.clear();
-      FocusManager.instance.primaryFocus?.unfocus();
-      final now = DateTime.now();
-      final from = before != null && before.isAfter(now) ? before : now;
-      final added = (acc.expiresAt.difference(from).inHours / 24).round();
-      _toast(added > 0
-          ? 'Промокод принят: +$added дн. Доступ до ${_dateRu(acc.expiresAt)}'
-          : 'Промокод принят');
-    } catch (e) {
-      if (mounted) setState(() => promoError = '$e');
-    } finally {
-      if (mounted) setState(() => busyPromo = false);
-    }
-  }
-
-  static String _dateRu(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
-
   Future<void> _openPay() async {
     final url = account?.payUrl ?? '';
     if (url.isEmpty) {
@@ -352,15 +326,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     try {
       final body = await VpnEngine.fetchSubscription(url);
       final list = parseServers(body);
-      if (list.isEmpty) throw Exception('В подписке нет серверов');
+      if (list.isEmpty) {
+        if (!silent) _toast('В подписке пока нет серверов. Попробуйте позже.');
+        return;
+      }
       setState(() {
         servers = list;
         serverLabels = list.map((s) => s.name).toList();
         if (selected >= list.length) selected = 0;
       });
       await _save(body);
-    } catch (e) {
-      if (!silent) _toast('Не удалось обновить подписку: $e');
+    } catch (_) {
+      if (!silent) _toast('Не удалось обновить подписку. Проверьте интернет.');
     }
   }
 
@@ -625,9 +602,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final code = needsCode;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: page,
       body: Stack(
         children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(gradient: pageGradient),
+            ),
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -704,112 +686,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 100,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _OnlineTile(on: on, time: on ? _timer : '00:00:00'),
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: _AccessTile(days: days)),
-            ],
-          ),
+          height: 84,
+          child: _StatsTile(on: on, time: on ? _timer : '00:00:00', days: days),
         ),
-        const SizedBox(height: 12),
-        _promoField(),
-        if (promoError != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            promoError!,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, height: 18 / 13, color: bad),
-          ),
-        ],
       ],
-    );
-  }
-
-  /// Строка промокода внизу главного экрана: поле и кнопка-стрелка.
-  Widget _promoField() {
-    final border = promoError != null ? bad : tileLine;
-    return SizedBox(
-      height: 52,
-      child: TextField(
-        controller: promoCtrl,
-        textCapitalization: TextCapitalization.characters,
-        autocorrect: false,
-        enableSuggestions: false,
-        enabled: !busyPromo,
-        onSubmitted: _redeemPromo,
-        onChanged: (_) {
-          if (promoError != null) setState(() => promoError = null);
-        },
-        cursorColor: hood,
-        style: const TextStyle(
-          fontFamily: mono,
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          letterSpacing: 1.2,
-          color: ink,
-        ),
-        decoration: InputDecoration(
-          hintText: 'Промокод',
-          hintStyle: const TextStyle(
-            color: dim,
-            fontFamily: null,
-            letterSpacing: 0,
-          ),
-          filled: true,
-          fillColor: surface,
-          isDense: true,
-          contentPadding: const EdgeInsets.fromLTRB(22, 16, 8, 16),
-          suffixIcon: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Material(
-              color: hood,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: busyPromo ? null : () => _redeemPromo(promoCtrl.text),
-                child: SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: busyPromo
-                      ? const Padding(
-                          padding: EdgeInsets.all(11),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 20,
-                          color: Colors.white,
-                        ),
-                ),
-              ),
-            ),
-          ),
-          suffixIconConstraints: const BoxConstraints(minHeight: 52),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: BorderSide(color: border),
-          ),
-          disabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: BorderSide(color: border),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: BorderSide(
-              color: promoError != null ? bad : hood,
-              width: 1.5,
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -1293,24 +1173,6 @@ class _KeyPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
-/// Белая плашка под подписью поверх карты.
-class _Chip extends StatelessWidget {
-  final Widget child;
-  const _Chip({required this.child});
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: surface,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: child,
-    ),
-  );
-}
-
 class _Label extends StatelessWidget {
   final String text;
   final Color color;
@@ -1767,6 +1629,25 @@ class _BentoSwitch extends StatelessWidget {
   }
 }
 
+/// Крупная плашка верхнего ряда плитки «Маршрут».
+class _RouteChip extends StatelessWidget {
+  final Widget child;
+  final Color color;
+  const _RouteChip({required this.child, this.color = plate});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: child,
+    ),
+  );
+}
+
 /// Плитка «Маршрут»: карта точками и дуга от вас до сервера.
 class _RouteTile extends StatefulWidget {
   final bool on;
@@ -1795,9 +1676,18 @@ class _RouteTileState extends State<_RouteTile>
     duration: const Duration(milliseconds: 1600),
   );
 
+  /// Воксельный айфончик рядом с точкой «Вы».
+  ImageInfo? pin;
+  final _pinStream = const AssetImage('assets/you_phone.png')
+      .resolve(ImageConfiguration.empty);
+  late final _pinListener = ImageStreamListener((info, _) {
+    if (mounted) setState(() => pin = info);
+  });
+
   @override
   void initState() {
     super.initState();
+    _pinStream.addListener(_pinListener);
     _sync();
   }
 
@@ -1819,6 +1709,7 @@ class _RouteTileState extends State<_RouteTile>
 
   @override
   void dispose() {
+    _pinStream.removeListener(_pinListener);
     flow.dispose();
     super.dispose();
   }
@@ -1830,7 +1721,7 @@ class _RouteTileState extends State<_RouteTile>
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Ink(
-        color: bg,
+        color: tileFill,
         child: InkWell(
           onTap: widget.onTap,
           child: Stack(
@@ -1862,36 +1753,67 @@ class _RouteTileState extends State<_RouteTile>
                       t: flow.value,
                       server: widget.server,
                       country: widget.country,
+                      pin: pin,
                     ),
                   ),
                 ),
               ),
               Positioned(
-                left: 18,
-                top: 16,
-                right: 18,
+                left: 16,
+                top: 14,
+                right: 16,
                 child: Row(
                   children: [
-                    // Подписи на белых плашках, чтобы не путались с пикселями.
-                    const _Chip(child: _Label('Маршрут')),
+                    // Подписи на светлых плашках, чтобы не путались с пикселями.
+                    const _RouteChip(
+                      child: Text(
+                        'Маршрут',
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 22 / 16,
+                          fontWeight: FontWeight.w500,
+                          color: ink,
+                        ),
+                      ),
+                    ),
                     const Spacer(),
+                    // IP выделен мягким персиковым, в тон плашке доступа.
                     if (widget.ip != null)
-                      _Chip(
-                        child: Text(
-                          widget.ip!,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            height: 20 / 14,
-                            color: muted,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
+                      _RouteChip(
+                        color: const Color(0xFFFFE7D4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: hood,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              widget.ip!,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                height: 22 / 16,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF9A3412),
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     if (widget.onTap != null)
-                      const PixelIcon(
-                        PixelIcons.chevron,
-                        size: 12,
-                        color: muted,
+                      const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: PixelIcon(
+                          PixelIcons.chevron,
+                          size: 14,
+                          color: muted,
+                        ),
                       ),
                   ],
                 ),
@@ -1909,6 +1831,7 @@ class _RoutePainter extends CustomPainter {
   final double t; // бег штрихов по дуге
   final String server;
   final String country;
+  final ImageInfo? pin;
 
   /// true — только карта точками, false — только дуга, точки и подписи.
   final bool mapOnly;
@@ -1917,6 +1840,7 @@ class _RoutePainter extends CustomPainter {
     required this.t,
     required this.server,
     required this.country,
+    this.pin,
     this.mapOnly = false,
   });
 
@@ -1986,7 +1910,7 @@ class _RoutePainter extends CustomPainter {
     final area = Rect.fromLTWH(
       size.width / 2 - midX * cell0,
       // Опущена: сверху место под подписи, низ уходит за край.
-      (size.height - cell0 * rows) / 2 + size.height * 0.16,
+      (size.height - cell0 * rows) / 2 + size.height * 0.23,
       cell0 * cols,
       cell0 * rows,
     );
@@ -1994,17 +1918,27 @@ class _RoutePainter extends CustomPainter {
     Offset at((int, int) p) =>
         Offset(area.left + (p.$1 + .5) * cw, area.top + (p.$2 + .5) * ch);
 
-    final me = at(_me);
-    final srv = at(_places[country.toUpperCase()] ?? _places['NL']!);
-    final ctrl = Offset(
-      (me.dx + srv.dx) / 2,
-      math.min(me.dy, srv.dy) - area.height * 0.45,
-    );
+    // Вы всегда слева, сервер справа: линия читается слева направо.
+    // Карта при этом условная, точки просто меняются местами.
+    final a = at(_me);
+    final b = at(_places[country.toUpperCase()] ?? _places['NL']!);
+    final me = a.dx <= b.dx ? a : b;
+    final srv = a.dx <= b.dx ? b : a;
+    // Волна: вверх от вас, вниз и мягко вверх к серверу.
+    final half = (srv.dx - me.dx) * 0.5;
     final arc = Path()
       ..moveTo(me.dx, me.dy)
-      ..quadraticBezierTo(ctrl.dx, ctrl.dy, srv.dx, srv.dy);
+      ..cubicTo(
+        me.dx + half,
+        me.dy - area.height * 0.35,
+        srv.dx - half,
+        srv.dy + area.height * 0.2,
+        srv.dx,
+        srv.dy,
+      );
     final metric = arc.computeMetrics().first;
-    // К краям плитки клетки тают и размываются.
+    final shown = arc;
+    // К краям плитки клетки плавно тают.
     double edge(Offset c) {
       double ease(double v) {
         final x = v.clamp(0.0, 1.0);
@@ -2026,7 +1960,7 @@ class _RoutePainter extends CustomPainter {
     // Сплошная дуга на белой подложке, как в навигаторе.
     final arcColor = Color.lerp(const Color(0xFFB9B4AE), hood, w)!;
     canvas.drawPath(
-      arc,
+      shown,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 7
@@ -2034,7 +1968,7 @@ class _RoutePainter extends CustomPainter {
         ..color = surface,
     );
     canvas.drawPath(
-      arc,
+      shown,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
@@ -2055,7 +1989,7 @@ class _RoutePainter extends CustomPainter {
       canvas.drawCircle(c, 5.5, Paint()..color = color);
     }
 
-    dot(me, ink);
+    _paintPin(canvas, me);
     // Пульс вокруг сервера, когда VPN включён.
     final pr = (t * 2) % 1;
     canvas.drawCircle(
@@ -2065,35 +1999,47 @@ class _RoutePainter extends CustomPainter {
     );
     dot(srv, arcColor);
 
-    void label(String text, Offset at, Color color, {String flag = ''}) {
+    final tileW = size.width;
+    void label(
+      String text,
+      Offset at,
+      Color color, {
+      String flag = '',
+      double size = 15,
+      FontWeight weight = FontWeight.w500,
+    }) {
       final tp = TextPainter(
         text: TextSpan(
           text: text,
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
+            fontSize: size,
+            height: 1.25,
+            fontWeight: weight,
             color: color,
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
       final stripes = _flags[flag.toUpperCase()];
-      final fw = stripes == null ? 0.0 : 16.0, fh = 11.0, fg = fw > 0 ? 6.0 : 0;
+      final fw = stripes == null ? 0.0 : 22.0,
+          fh = 15.0,
+          fg = fw > 0 ? 8.0 : 0.0;
+      const px = 10.0, py = 6.0;
       final full = fw + fg + tp.width;
-      final box = Rect.fromLTWH(
-        at.dx - full / 2 - 6,
-        at.dy - 3,
-        full + 12,
-        tp.height + 6,
-      );
+      // Плашка не вылезает за края плитки.
+      final bw = full + px * 2;
+      final left = (at.dx - bw / 2)
+          .clamp(12.0, math.max(12.0, tileW - 12 - bw))
+          .toDouble();
+      final box = Rect.fromLTWH(left, at.dy - py, bw, tp.height + py * 2);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(box, const Radius.circular(6)),
-        Paint()..color = surface,
+        RRect.fromRectAndRadius(box, const Radius.circular(9)),
+        Paint()..color = plate,
       );
       if (stripes != null) {
-        final fr = Rect.fromLTWH(box.left + 6, box.center.dy - fh / 2, fw, fh);
+        final fr = Rect.fromLTWH(box.left + px, box.center.dy - fh / 2, fw, fh);
         canvas.save();
-        canvas.clipRRect(RRect.fromRectAndRadius(fr, const Radius.circular(2)));
+        canvas.clipRRect(RRect.fromRectAndRadius(fr, const Radius.circular(3)));
         final (vertical, colors) = stripes;
         for (var i = 0; i < colors.length; i++) {
           final r = vertical
@@ -2113,23 +2059,48 @@ class _RoutePainter extends CustomPainter {
         }
         canvas.restore();
         canvas.drawRRect(
-          RRect.fromRectAndRadius(fr, const Radius.circular(2)),
+          RRect.fromRectAndRadius(fr, const Radius.circular(3)),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 0.5
+            ..strokeWidth = 0.75
             ..color = ink.withValues(alpha: 0.12),
         );
       }
-      tp.paint(canvas, Offset(box.left + 6 + fw + fg, at.dy));
+      tp.paint(canvas, Offset(box.left + px + fw + fg, at.dy));
     }
 
-    label('Вы', me + const Offset(0, 12), muted);
     if (server.isNotEmpty) {
-      label(server, srv + const Offset(0, 14), ink, flag: country);
+      label(
+        server,
+        srv - const Offset(0, 50),
+        ink,
+        flag: country,
+        size: 16,
+        weight: FontWeight.w600,
+      );
     }
   }
 
-  /// Европа точками: к краям плитки клетки тают и размываются.
+  /// Точка «Вы»: оранжевая мишень с белым центром и мягким кругом,
+  /// слева от неё стоит пиксельный Батон с айфоном.
+  void _paintPin(Canvas canvas, Offset at) {
+    canvas.drawCircle(at, 16, Paint()..color = hood.withValues(alpha: 0.14));
+    canvas.drawCircle(at, 10.5, Paint()..color = surface);
+    canvas.drawCircle(at, 7.5, Paint()..color = hood);
+    canvas.drawCircle(at, 2.8, Paint()..color = surface);
+    final img = pin?.image;
+    if (img == null) return;
+    const h = 46.0;
+    final w = h * img.width / img.height;
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      Rect.fromLTWH(at.dx - 14 - w, at.dy + 10 - h, w, h),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
+
+  /// Европа точками: к краям плитки клетки плавно тают.
   void _paintMap(
     Canvas canvas,
     double cell,
@@ -2144,10 +2115,7 @@ class _RoutePainter extends CustomPainter {
         if (e <= 0.01) continue;
         final side = cell * 0.62;
         final paint = Paint()
-          ..color = const Color(0xFFE0DCD6).withValues(alpha: e);
-        if (e < 0.9) {
-          paint.maskFilter = MaskFilter.blur(BlurStyle.normal, (1 - e) * 2.5);
-        }
+          ..color = const Color(0xFFEBEBEB).withValues(alpha: e);
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(center: c, width: side, height: side),
@@ -2179,156 +2147,118 @@ class _RoutePainter extends CustomPainter {
       o.t != t ||
       o.server != server ||
       o.country != country ||
+      o.pin != pin ||
       o.mapOnly != mapOnly;
 }
 
-/// Маленькая плитка: подпись и одно значение.
-/// Плитка «В сети»: живая зелёная точка и время подключения.
-class _OnlineTile extends StatelessWidget {
-  final bool on;
-  final String time;
-  const _OnlineTile({required this.on, required this.time});
+const _green = Color(0xFF1F9D55);
 
-  @override
-  Widget build(BuildContext context) => _FlatTile(
-    color: bg,
-    label: on ? 'В сети' : 'Не в сети',
-    labelColor: muted,
-    child: Text(
-      time,
-      maxLines: 1,
-      style: TextStyle(
-        fontSize: 30,
-        height: 36 / 30,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.5,
-        color: on ? ink : const Color(0xFFB9B4AE),
-        fontFeatures: const [FontFeature.tabularFigures()],
+const _statLabel = TextStyle(
+  fontSize: 14,
+  height: 20 / 14,
+  fontWeight: FontWeight.w500,
+  color: muted,
+);
+
+Widget _statValue(String text, {Color color = ink, double size = 22}) => Text(
+  text,
+  maxLines: 1,
+  style: TextStyle(
+    fontSize: size,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
+    color: color,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  ),
+);
+
+String _daysText(int? d) => d == null ? 'Свой ключ' : '$d ${_daysWord(d)}';
+
+Widget _onlineLabel(bool on) => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: on ? _green : const Color(0xFFB9B4AE),
+        shape: BoxShape.circle,
       ),
     ),
-  );
-}
+    const SizedBox(width: 7),
+    Text(on ? 'В сети' : 'Не в сети', style: _statLabel),
+  ],
+);
 
-/// Плитка «Доступ»: персиковая, сколько дней осталось и Батон в углу.
-class _AccessTile extends StatelessWidget {
+/// Нижняя плитка: время в сети и дни доступа через разделитель.
+class _StatsTile extends StatelessWidget {
+  final bool on;
+  final String time;
   final int? days;
-  const _AccessTile({required this.days});
-
-  @override
-  Widget build(BuildContext context) {
-    const brown = Color(0xFF9A3412);
-    final d = days;
-    return _FlatTile(
-      color: const Color(0xFFFFE7D4),
-      label: 'Доступ',
-      labelColor: brown,
-      art: 'assets/hourglass.webp',
-      child: Text.rich(
-        d == null
-            ? const TextSpan(text: 'Свой ключ')
-            : TextSpan(
-                text: '$d ',
-                children: [
-                  TextSpan(
-                    text: _daysWord(d),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0,
-                      color: brown,
-                    ),
-                  ),
-                ],
-              ),
-        maxLines: 1,
-        style: const TextStyle(
-          fontSize: 30,
-          height: 36 / 30,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.8,
-          color: brown,
-        ),
-      ),
-    );
-  }
-}
-
-/// Нижние плитки: ровная заливка без обводки и стекла, подпись, число и
-/// строка под ним.
-class _FlatTile extends StatelessWidget {
-  final Color color;
-
-  final String label;
-  final Color labelColor;
-  final String? art;
-  final Widget child;
-  const _FlatTile({
-    required this.color,
-    required this.label,
-    required this.labelColor,
-    this.art,
-    required this.child,
-  });
-
+  const _StatsTile({required this.on, required this.time, this.days});
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(20),
-    child: DecoratedBox(
-      decoration: BoxDecoration(color: color),
+    child: ColoredBox(
+      color: tileFill,
       child: Stack(
         children: [
-          if (art != null)
-            // Мягкий светлый засвет у нижнего края, за часами.
-            const Positioned(
-              right: -40,
-              bottom: -70,
-              width: 190,
-              height: 140,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [Color(0xE6FFFFFF), Color(0x00FFFFFF)],
-                  ),
-                ),
+          // Воксельные песочные часы, как были: крупные, у правого края,
+          // низ уходит за край плитки и растворяется.
+          Positioned(
+            right: 14,
+            top: 16,
+            bottom: -30,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (r) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: const [Colors.white, Colors.white, Color(0x00FFFFFF)],
+                stops: [0, 1 - 44 / r.height, 1 - 14 / r.height],
+              ).createShader(r),
+              child: Image.asset(
+                'assets/hourglass.webp',
+                filterQuality: FilterQuality.medium,
               ),
             ),
-          if (art != null)
-            // Воксельные песочные часы в стиле Батона: стоят ниже края,
-            // низ растворяется в засвете.
-            Positioned(
-              right: 14,
-              top: 26,
-              bottom: -26,
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (r) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: const [Colors.white, Colors.white, Color(0x00FFFFFF)],
-                  stops: [0, 1 - 40 / r.height, 1 - 10 / r.height],
-                ).createShader(r),
-                child: Image.asset(art!, filterQuality: FilterQuality.medium),
-              ),
-            ),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            padding: const EdgeInsets.fromLTRB(18, 14, 96, 14),
+            child: Row(
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 20 / 14,
-                    fontWeight: FontWeight.w500,
-                    color: labelColor,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _onlineLabel(on),
+                      const SizedBox(height: 4),
+                      _statValue(
+                        time,
+                        size: 26,
+                        color: on ? ink : const Color(0xFFB9B4AE),
+                      ),
+                    ],
                   ),
                 ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: child,
+                Container(width: 1, height: 44, color: const Color(0xFFEDEDED)),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Доступ', style: _statLabel),
+                      const SizedBox(height: 4),
+                      _statValue(
+                        _daysText(days),
+                        size: 26,
+                        color: const Color(0xFF9A3412),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
