@@ -122,6 +122,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   /// Открыт экран настроек (по «⋯» на главной плитке).
   bool settings = false;
+  bool welcome = false;
   DateTime? connectedAt;
   Timer? ticker;
 
@@ -167,6 +168,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void debugDemo(String mode) => setState(() => _demo(mode));
 
   void _demo(String mode) {
+    if (mode == 'welcome') {
+      welcome = true;
+      return;
+    }
     if (mode == 'fresh') return;
     if (mode == 'code-error') {
       codeCtrl.text = 'BATON-7K2P-Q9XW';
@@ -210,6 +215,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final acc = await AccountApi.cached();
+    if (acc == null && prefs.getBool('welcomed') != true && mounted) {
+      setState(() => welcome = true);
+    }
     if (acc != null) {
       _applyAccount(acc, prefs.getInt('selected') ?? 0);
       unawaited(_refreshAccount(silent: true));
@@ -314,6 +322,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _applyAccount(acc, selected);
       promoCtrl.clear();
       FocusManager.instance.primaryFocus?.unfocus();
+      if (welcome) unawaited(_finishWelcome());
       final now = DateTime.now();
       final from = before != null && before.isAfter(now) ? before : now;
       final added = (acc.expiresAt.difference(from).inHours / 24).round();
@@ -667,9 +676,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       ),
                       child: KeyedSubtree(
                         key: ValueKey(
-                          code ? 'code' : (settings ? 'set' : 'main'),
+                          welcome
+                              ? 'welcome'
+                              : (code ? 'code' : (settings ? 'set' : 'main')),
                         ),
-                        child: code
+                        child: welcome
+                            ? _welcomeView()
+                            : code
                             ? _codeView()
                             : (settings ? _settingsView() : _mainView()),
                       ),
@@ -748,16 +761,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        _promoField(),
-        if (promoError != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            promoError!,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, height: 18 / 13, color: bad),
-          ),
-        ],
       ],
     );
   }
@@ -770,6 +773,110 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       '';
 
   /// Настройки в стиле macOS: заголовок, карточка статуса, группы строк.
+  Future<void> _finishWelcome() async {
+    setState(() => welcome = false);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('welcomed', true);
+  }
+
+  /// Первый запуск: приветствие и поле промокода.
+  Widget _welcomeView() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Spacer(flex: 3),
+        Center(
+          child: Container(
+            width: 168,
+            height: 168,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(42),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFFF8A3D), Color(0xFFF2600C)],
+              ),
+            ),
+            child: Transform.translate(
+              offset: const Offset(0, 16),
+              child: Image.asset(
+                'assets/bunny_hoodie.webp',
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 28),
+        Text(
+          'Привет, я Батон',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: sans,
+            fontSize: 30,
+            height: 36 / 30,
+            fontWeight: FontWeight.w700,
+            color: ink,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'VPN в одну кнопку. 90 дней бесплатно,\nбез регистрации и без карты.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: sans,
+            fontSize: 15,
+            height: 21 / 15,
+            color: _sysSec,
+          ),
+        ),
+        const Spacer(flex: 4),
+        Text(
+          'Есть промокод? Введите, и дни добавятся',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: sans,
+            fontSize: 13,
+            height: 18 / 13,
+            color: _sysSec,
+          ),
+        ),
+        const SizedBox(height: 8),
+        _promoField(),
+        if (promoError != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            promoError!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, height: 18 / 13, color: bad),
+          ),
+        ],
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: busyPromo ? null : _finishWelcome,
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFF2600C),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+            child: Text(
+              'Начать',
+              style: TextStyle(
+                fontFamily: sans,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _settingsView() {
     final on = state == VpnState.connected;
     final busy = state == VpnState.connecting;
