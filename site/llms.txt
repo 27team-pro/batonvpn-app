@@ -10,5 +10,5 @@
 
 ## Скачать
 
-- [Mac](https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.zip)
+- [Mac](https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS.dmg)
 - [Windows](https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe)

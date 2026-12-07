@@ -9,7 +9,7 @@
 
 ## Сборка
 Сборки делает GitHub Actions (`.github/workflows/build.yml`) при каждом пуше в `main`:
-установщик `BatonVPN-Setup.exe` для Windows и архив `BatonVPN-macOS.zip` лежат во вкладке Actions → последний запуск → Artifacts.
+установщик `BatonVPN-Setup.exe` для Windows и образ `BatonVPN-macOS.dmg` (и архив `BatonVPN-macOS.zip`) лежат во вкладке Actions → последний запуск → Artifacts.
 Тег `v1.0.0` создаёт релиз с этими файлами.
 
 ## Устройство кода
