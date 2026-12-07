@@ -26,7 +26,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
-  Win32Window::Size size(420, 760);
+  Win32Window::Size size(360, 660);
   if (!window.Create(L"\x0411\x0430\x0442\x043E\x043D""VPN", origin, size)) {
     return EXIT_FAILURE;
   }
