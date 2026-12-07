@@ -1145,10 +1145,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         colors: [Color(0xFFFF9A4D), hood],
                       ),
                     ),
+                    // Батон целиком, с ушами, чуть опущен к низу круга.
                     child: Transform.translate(
-                      offset: const Offset(0, 6),
+                      offset: const Offset(0, 5),
                       child: Transform.scale(
-                        scale: 1.25,
+                        scale: 0.94,
                         child: Image.asset(
                           'assets/bunny_hoodie.webp',
                           filterQuality: FilterQuality.medium,
@@ -1201,7 +1202,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 children: [
                   _FlagChip(_country),
                   const SizedBox(width: 8),
-                  Text(server),
+                  Flexible(
+                    child: Text(
+                      server,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ],
               ),
               onTap: has && servers.length > 1 && !on && !busy
@@ -1211,7 +1218,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             _SetRow(
               icon: Icons.arrow_forward_rounded,
               tint: const Color(0xFF5E5CE6),
-              title: 'Новый IP',
+              title: 'Ваш IP',
               value: Text(
                 on ? (ip ?? '—') : '—',
                 style: const TextStyle(fontFamily: 'Geist'),
@@ -2951,9 +2958,45 @@ class _DarkMapTile extends StatelessWidget {
           TweenAnimationBuilder<double>(
             tween: Tween(end: on ? 1.0 : (busy ? 0.5 : 0.0)),
             duration: const Duration(milliseconds: 600),
-            builder: (context, w, _) => CustomPaint(
-              painter: _DarkMapPainter(country: country, w: w),
-            ),
+            // Края карты плавно тают в фон плитки и чуть размыты.
+            builder: (context, w, _) {
+              final map = CustomPaint(
+                painter: _DarkMapPainter(country: country, w: w),
+              );
+              Widget fade(Alignment from, Alignment to, Widget child) =>
+                  ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (r) => LinearGradient(
+                      begin: from,
+                      end: to,
+                      stops: const [0, 0.22, 0.78, 1],
+                      colors: const [
+                        Colors.transparent,
+                        Colors.black,
+                        Colors.black,
+                        Colors.transparent,
+                      ],
+                    ).createShader(r),
+                    child: child,
+                  );
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Opacity(
+                    opacity: 0.35,
+                    child: ImageFiltered(
+                      imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                      child: map,
+                    ),
+                  ),
+                  fade(
+                    Alignment.centerLeft,
+                    Alignment.centerRight,
+                    fade(Alignment.topCenter, Alignment.bottomCenter, map),
+                  ),
+                ],
+              );
+            },
           ),
           Positioned(
             left: 12,
@@ -3242,12 +3285,22 @@ class _SetRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Text(title, style: const TextStyle(fontSize: 15, color: ink)),
-            const Spacer(),
-            if (value != null)
-              DefaultTextStyle(
-                style: const TextStyle(fontSize: 15, color: _sysSec),
-                child: value!,
-              ),
+            const SizedBox(width: 16),
+            // Значение занимает остаток строки и прижато вправо; длинное
+            // обрезается многоточием, а не наезжает на подпись.
+            Expanded(
+              child: value == null
+                  ? const SizedBox()
+                  : Align(
+                      alignment: Alignment.centerRight,
+                      child: DefaultTextStyle(
+                        style: const TextStyle(fontSize: 15, color: _sysSec),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        child: value!,
+                      ),
+                    ),
+            ),
             if (onTap != null)
               const Padding(
                 padding: EdgeInsets.only(left: 4),
