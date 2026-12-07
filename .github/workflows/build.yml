@@ -99,14 +99,25 @@ jobs:
           cp arm/geoip.dat arm/geosite.dat "$APP/Contents/Resources/xray/"
           codesign --force --deep --sign - "$APP"
           ditto -c -k --keepParent "$APP" BatonVPN-macOS.zip
+      - name: Собрать DMG
+        run: |
+          # Обычный образ: приложение и ярлык «Программы», чтобы перетащить
+          mkdir -p dmg
+          cp -R build/macos/Build/Products/Release/BatonVPN.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "БатонVPN" -srcfolder dmg -ov -format UDZO BatonVPN-macOS.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: BatonVPN-macOS
-          path: BatonVPN-macOS.zip
+          path: |
+            BatonVPN-macOS.zip
+            BatonVPN-macOS.dmg
       - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: BatonVPN-macOS.zip
+          files: |
+            BatonVPN-macOS.zip
+            BatonVPN-macOS.dmg
       - name: Свежая сборка для скачивания
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -115,4 +126,6 @@ jobs:
           name: БатонVPN (свежая сборка)
           prerelease: true
           target_commitish: ${{ github.sha }}
-          files: BatonVPN-macOS.zip
+          files: |
+            BatonVPN-macOS.zip
+            BatonVPN-macOS.dmg
