@@ -798,34 +798,35 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
               child: LayoutBuilder(
                 builder: (context, c) {
-                  // Надпись с сайта стоит позади Батона: низ «VPN»
-                  // уходит за уши.
-                  final bw = math.min(240.0, c.maxWidth * 0.6);
-                  final bh = bw * 1060 / 784;
+                  // Надпись с сайта по центру, Батон-шпион выглядывает
+                  // из-за правого края плитки.
                   final ww = c.maxWidth - 24;
                   final wh = ww * 516 / 1200;
-                  const overlap = 50.0;
-                  final groupH = wh + bh - overlap;
-                  final top0 = math.max(12.0, (c.maxHeight - groupH) / 2);
-                  final wordTop = top0;
-                  final batonTop = top0 + wh - overlap;
+                  final bh = c.maxHeight * 0.8;
+                  final bw = bh * 677 / 1058;
+                  final word = Positioned(
+                    left: 12,
+                    top: (c.maxHeight - wh) / 2,
+                    width: ww,
+                    child: Image.asset(
+                      'assets/wordmark_flat.webp',
+                      semanticLabel: 'Батон VPN',
+                    ),
+                  );
+                  // Шпион выглядывает из-за правого края, надпись поверх.
                   return Stack(
+                    clipBehavior: Clip.hardEdge,
                     children: [
                       Positioned(
-                        left: 12,
-                        top: wordTop,
-                        width: ww,
-                        child: Image.asset(
-                          'assets/wordmark_flat.webp',
-                          semanticLabel: 'Батон VPN',
-                        ),
-                      ),
-                      Positioned(
-                        left: (c.maxWidth - bw) / 2,
-                        top: batonTop,
+                        right: -bw * 0.085,
+                        // Лицо сразу под надписью, уши уходят за неё,
+                        // низ толстовки обрезан краем плитки.
+                        top: (c.maxHeight + wh) / 2 + 8 - bh * 0.37,
                         width: bw,
-                        child: Image.asset('assets/baton_jump.webp'),
+                        height: bh,
+                        child: Image.asset('assets/baton_spy.webp'),
                       ),
+                      word,
                     ],
                   );
                 },
