@@ -68,7 +68,15 @@ flutter:
     - assets/hourglass.webp
     - assets/you_phone.png
     - assets/wordmark.png
+    - assets/wordmark_ru.png
+    - assets/wordmark_flat.webp
+    - assets/baton_spy.webp
+    - assets/baton_paws.webp
   fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist-SemiBold.ttf
+          weight: 600
     - family: GeistMono
       fonts:
         - asset: assets/fonts/GeistMono-Medium.ttf
