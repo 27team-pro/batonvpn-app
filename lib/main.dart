@@ -784,18 +784,56 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 48),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Image.asset(
-            'assets/wordmark_ru.png',
-            width: 230,
-            semanticLabel: 'Батон VPN',
+        const SizedBox(height: 8),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(32),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFFF8A3D), Color(0xFFF2600C)],
+                ),
+              ),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  // Надпись с сайта стоит позади Батона: низ «VPN»
+                  // уходит за уши.
+                  final bw = math.min(240.0, c.maxWidth * 0.6);
+                  final bh = bw * 1060 / 784;
+                  final ww = c.maxWidth - 24;
+                  final wh = ww * 516 / 1200;
+                  const overlap = 50.0;
+                  final groupH = wh + bh - overlap;
+                  final top0 = math.max(12.0, (c.maxHeight - groupH) / 2);
+                  final wordTop = top0;
+                  final batonTop = top0 + wh - overlap;
+                  return Stack(
+                    children: [
+                      Positioned(
+                        left: 12,
+                        top: wordTop,
+                        width: ww,
+                        child: Image.asset(
+                          'assets/wordmark_flat.webp',
+                          semanticLabel: 'Батон VPN',
+                        ),
+                      ),
+                      Positioned(
+                        left: (c.maxWidth - bw) / 2,
+                        top: batonTop,
+                        width: bw,
+                        child: Image.asset('assets/baton_jump.webp'),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
-        const Spacer(),
-        Center(child: Image.asset('assets/baton_lock.webp', width: 200)),
-        const Spacer(),
+        const SizedBox(height: 16),
         _promoTicket(),
         if (promoError != null) ...[
           const SizedBox(height: 6),
