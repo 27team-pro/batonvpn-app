@@ -798,35 +798,48 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
               child: LayoutBuilder(
                 builder: (context, c) {
-                  // Надпись с сайта по центру, Батон-шпион выглядывает
-                  // из-за правого края плитки.
+                  // Батон-шпион выглядывает из-за буквы N в «BATON»:
+                  // низ спрятан за надписью, справа обрезан её краем.
                   final ww = c.maxWidth - 24;
                   final wh = ww * 516 / 1200;
-                  final bh = c.maxHeight * 0.8;
-                  final bw = bh * 677 / 1058;
-                  final word = Positioned(
-                    left: 12,
-                    top: (c.maxHeight - wh) / 2,
-                    width: ww,
-                    child: Image.asset(
-                      'assets/wordmark_flat.webp',
-                      semanticLabel: 'Батон VPN',
-                    ),
-                  );
-                  // Шпион выглядывает из-за правого края, надпись поверх.
+                  final k = ww / 364;
+                  final sh = 290 * k;
+                  final sw = sh * 677 / 1058;
+                  // Ровный срез картинки (у большого пальца) прячем за правым краем.
+                  final sx = ww - sw * 0.915;
+                  final sy = -185 * k;
+                  final top = (c.maxHeight - (wh - sy)) / 2 - sy;
                   return Stack(
-                    clipBehavior: Clip.hardEdge,
                     children: [
                       Positioned(
-                        right: -bw * 0.085,
-                        // Лицо сразу под надписью, уши уходят за неё,
-                        // низ толстовки обрезан краем плитки.
-                        top: (c.maxHeight + wh) / 2 + 8 - bh * 0.37,
-                        width: bw,
-                        height: bh,
-                        child: Image.asset('assets/baton_spy.webp'),
+                        left: 12,
+                        top: top + sy,
+                        width: ww,
+                        // Ниже середины «BATON» шпиона не видно.
+                        height: wh * 0.4 - sy,
+                        child: ClipRect(
+                          child: Stack(
+                            children: [
+                              Positioned(
+                                left: sx,
+                                top: 0,
+                                width: sw,
+                                height: sh,
+                                child: Image.asset('assets/baton_spy.webp'),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      word,
+                      Positioned(
+                        left: 12,
+                        top: top,
+                        width: ww,
+                        child: Image.asset(
+                          'assets/wordmark_flat.webp',
+                          semanticLabel: 'Батон VPN',
+                        ),
+                      ),
                     ],
                   );
                 },
