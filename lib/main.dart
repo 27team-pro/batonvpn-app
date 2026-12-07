@@ -785,15 +785,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 48),
-        Text(
-          'Батон VPN',
-          style: TextStyle(
-            fontFamily: sans,
-            fontSize: 30,
-            height: 36 / 30,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
-            color: ink,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Image.asset(
+            'assets/wordmark_ru.png',
+            width: 230,
+            semanticLabel: 'Батон VPN',
           ),
         ),
         const Spacer(),
