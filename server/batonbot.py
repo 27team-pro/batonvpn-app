@@ -786,6 +786,15 @@ def user_view(u, ref=None):
     return api("/bot/user", {"tg_id": u["id"], "lang": "", "ref": ref})
 
 
+def redeem_promo(chat_id, lang, tg_id, code):
+    try:
+        r = api("/bot/redeem", {"tg_id": tg_id, "code": code[:32]})
+        out = tr(lang, "promo_ok", days=f"{r['bonus_days']:g}", date=fmt_date(r["expires_at"]))
+    except Exception:  # noqa
+        out = tr(lang, "promo_bad")
+    return show(chat_id, None, out, kb([btn(tr(lang, "btn_sub"), "sub")], [btn(tr(lang, "btn_menu"), "m")]), edit=False)
+
+
 def on_message(msg):
     global CUR_PHOTO
     CUR_PHOTO = False
@@ -803,6 +812,9 @@ def on_message(msg):
         ref = arg[4:] if arg.startswith("ref_") else None
         v = user_view(u, ref)
         lang = user_lang(u, v)
+        # t.me/<бот>?start=promo_<код>: промокод из кнопки партнёра (klinch.app) активируется сразу
+        if arg.startswith("promo_"):
+            return redeem_promo(chat_id, lang, u["id"], arg[6:])
         if arg == "login":
             return scr_code(chat_id, None, lang, u["id"], v)
         if arg == "buy":
@@ -812,12 +824,7 @@ def on_message(msg):
     lang = user_lang(u, v)
     if u["id"] in AWAIT_PROMO and text and not text.startswith("/"):
         AWAIT_PROMO.discard(u["id"])
-        try:
-            r = api("/bot/redeem", {"tg_id": u["id"], "code": text[:32]})
-            out = tr(lang, "promo_ok", days=f"{r['bonus_days']:g}", date=fmt_date(r["expires_at"]))
-        except Exception:  # noqa
-            out = tr(lang, "promo_bad")
-        return show(chat_id, None, out, kb([btn(tr(lang, "btn_sub"), "sub")], [btn(tr(lang, "btn_menu"), "m")]), edit=False)
+        return redeem_promo(chat_id, lang, u["id"], text)
     AWAIT_PROMO.discard(u["id"])
     if cmd == "/paysupport":
         return show(chat_id, None, tr(lang, "paysupport", support=SUPPORT or SITE), None, edit=False)
