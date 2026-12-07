@@ -124,6 +124,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   /// Открыт экран настроек (по «⋯» на главной плитке).
   bool settings = false;
+  // Текущий и прошлый экран: от них зависит направление перехода.
+  String _view = '';
+  String _lastView = '';
+  // Плитки главного экрана появляются лесенкой один раз за запуск, а не
+  // при каждом возврате из настроек.
+  bool _mainEntered = false;
+  bool _precached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Картинки декодируются заранее, чтобы при первом показе экрана они
+    // не «впрыгивали» через кадр после остального.
+    if (_precached) return;
+    _precached = true;
+    for (final a in const [
+      'assets/bunny_hoodie.webp',
+      'assets/baton_paws.webp',
+      'assets/wordmark_flat.webp',
+    ]) {
+      precacheImage(AssetImage(a), context);
+    }
+  }
+
   bool welcome = false;
   DateTime? connectedAt;
   Timer? ticker;
@@ -656,6 +680,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final code = needsCode;
+    final view = welcome
+        ? 'welcome'
+        : (code ? 'code' : (settings ? 'set' : 'main'));
+    if (view != _view) {
+      _lastView = _view;
+      _view = view;
+    }
     return Scaffold(
       backgroundColor: page,
       body: Stack(
@@ -668,31 +699,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 450),
-                      switchInCurve: Curves.easeOutCubic,
-                      transitionBuilder: (child, a) => FadeTransition(
-                        opacity: a,
-                        child: SlideTransition(
-                          position: Tween(
-                            begin: const Offset(0, 0.04),
-                            end: Offset.zero,
-                          ).animate(a),
-                          child: child,
-                        ),
-                      ),
-                      child: KeyedSubtree(
-                        key: ValueKey(
-                          welcome
-                              ? 'welcome'
-                              : (code ? 'code' : (settings ? 'set' : 'main')),
-                        ),
-                        child: welcome
-                            ? _welcomeView()
-                            : code
-                            ? _codeView()
-                            : (settings ? _settingsView() : _mainView()),
-                      ),
+                    child: _ViewSwitcher(
+                      viewKey: view,
+                      // В настройки — сдвиг вправо, назад — влево; остальные
+                      // смены экрана (приветствие, код) — мягкая смена.
+                      dir: view == 'set' ? 1 : (_lastView == 'set' ? -1 : 0),
+                      child: welcome
+                          ? _welcomeView()
+                          : code
+                          ? _codeView()
+                          : (settings ? _settingsView() : _mainView()),
                     ),
                   ),
                 ],
@@ -727,55 +743,68 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         final tilesH = (h * 0.19).clamp(92.0, 120.0);
         final mapH = h - heroH - tilesH - 24;
         final showMap = mapH >= 120;
+        final play = !_mainEntered;
+        _mainEntered = true;
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
               height: showMap ? heroH : math.max(heroH, h - tilesH - 12),
-              child: _HeroTile(
-                state: state,
-                error: error,
-                onTap: _toggle,
-                onMore: () => setState(() => settings = true),
+              child: _Rise(
+                play: play,
+                child: _HeroTile(
+                  state: state,
+                  error: error,
+                  onTap: _toggle,
+                  onMore: () => setState(() => settings = true),
+                ),
               ),
             ),
             if (showMap) ...[
               const SizedBox(height: 12),
               Expanded(
-                child: _DarkMapTile(
-                  on: on,
-                  busy: state == VpnState.connecting,
-                  server: server,
-                  country: _country,
-                  onPick: canPick ? () => _pickServer(context) : null,
+                child: _Rise(
+                  play: play,
+                  delay: 90,
+                  child: _DarkMapTile(
+                    on: on,
+                    busy: state == VpnState.connecting,
+                    server: server,
+                    country: _country,
+                    onPick: canPick ? () => _pickServer(context) : null,
+                  ),
                 ),
               ),
             ],
             const SizedBox(height: 12),
             SizedBox(
               height: tilesH,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _WidgetTile(
-                      label: on ? 'В сети' : 'Не в сети',
-                      value: on ? _timer : '00:00:00',
-                      color: on ? ink : _sysTer,
-                      ring: mins / 60,
+              child: _Rise(
+                play: play,
+                delay: 180,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _WidgetTile(
+                        label: on ? 'В сети' : 'Не в сети',
+                        value: on ? _timer : '00:00:00',
+                        color: on ? ink : _sysTer,
+                        ring: mins / 60,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _WidgetTile(
-                      label: 'Доступ',
-                      value: days == null
-                          ? 'Свой ключ'
-                          : '$days ${_daysWord(days)}',
-                      color: const Color(0xFFF2600C),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _WidgetTile(
+                        label: 'Доступ',
+                        value: days == null
+                            ? 'Свой ключ'
+                            : '$days ${_daysWord(days)}',
+                        color: const Color(0xFFF2600C),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -864,7 +893,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       const SizedBox(width: 4),
                       AnimatedRotation(
                         turns: showPromo ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 320),
+                        curve: _easeOut,
                         child: const Icon(Icons.expand_more, size: 20),
                       ),
                     ],
@@ -872,15 +902,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
               ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOutCubic,
+                duration: const Duration(milliseconds: 380),
+                curve: _easeOut,
                 alignment: Alignment.topCenter,
-                child: showPromo
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 4, bottom: 4),
-                        child: _welcomePromoField(),
-                      )
-                    : const SizedBox(width: double.infinity),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  reverseDuration: const Duration(milliseconds: 120),
+                  switchInCurve: Interval(0.3, 1, curve: Curves.easeOut),
+                  child: showPromo
+                      ? Padding(
+                          key: const ValueKey('promo'),
+                          padding: const EdgeInsets.only(top: 4, bottom: 4),
+                          child: _welcomePromoField(),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -925,7 +961,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           verticalDirection: VerticalDirection.up,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            card,
+            _Rise(dy: 18, child: card),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, c) {
@@ -963,11 +999,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         left: 18,
                         top: 22,
                         width: w * 0.64,
-                        child: Transform.rotate(
-                          angle: -0.12,
-                          child: Image.asset(
-                            'assets/wordmark_flat.webp',
-                            semanticLabel: 'Батон VPN',
+                        child: _Rise(
+                          delay: 140,
+                          dy: 14,
+                          child: Transform.rotate(
+                            angle: -0.12,
+                            child: Image.asset(
+                              'assets/wordmark_flat.webp',
+                              semanticLabel: 'Батон VPN',
+                            ),
                           ),
                         ),
                       ),
@@ -976,7 +1016,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         bottom: -hang,
                         width: bw,
                         height: bh,
-                        child: Image.asset('assets/baton_paws.webp'),
+                        // Батон выглядывает из-за карточки последним.
+                        child: _Rise(
+                          delay: 260,
+                          dy: 22,
+                          ms: 900,
+                          child: Image.asset('assets/baton_paws.webp'),
+                        ),
                       ),
                     ],
                   );
@@ -2704,7 +2750,7 @@ class _MoreButton extends StatelessWidget {
 }
 
 /// Верхняя плитка: кнопка питания, статус крупно, Батон справа.
-class _HeroTile extends StatelessWidget {
+class _HeroTile extends StatefulWidget {
   final VpnState state;
   final String? error;
   final VoidCallback onTap;
@@ -2715,10 +2761,93 @@ class _HeroTile extends StatelessWidget {
     required this.onTap,
     required this.onMore,
   });
+  @override
+  State<_HeroTile> createState() => _HeroTileState();
+}
+
+class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
+  // Пока подключаемся, Батон мягко покачивается; подключились — подпрыгнул.
+  late final bob = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+  late final amp = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 380),
+  );
+  late final hop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+  );
+  bool pressed = false;
+
+  static final _hopY = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 0.0,
+        end: -10.0,
+      ).chain(CurveTween(curve: Curves.easeOutCubic)),
+      weight: 38,
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: -10.0,
+        end: 1.5,
+      ).chain(CurveTween(curve: Curves.easeInCubic)),
+      weight: 34,
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.5,
+        end: 0.0,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 28,
+    ),
+  ]);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.state == VpnState.connecting) _startBob();
+  }
+
+  void _startBob() {
+    if (_calm(context)) return;
+    bob.repeat();
+    amp.forward();
+  }
+
+  @override
+  void didUpdateWidget(_HeroTile o) {
+    super.didUpdateWidget(o);
+    final busy = widget.state == VpnState.connecting;
+    if (busy && o.state != VpnState.connecting) _startBob();
+    if (!busy && o.state == VpnState.connecting) {
+      amp.reverse().whenComplete(() {
+        if (mounted && widget.state != VpnState.connecting) bob.stop();
+      });
+    }
+    if (widget.state == VpnState.connected &&
+        o.state != VpnState.connected &&
+        !_calm(context)) {
+      hop.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    bob.dispose();
+    amp.dispose();
+    hop.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final s = state;
+    final s = widget.state;
+    final error = widget.error;
+    final onTap = widget.onTap;
+    final onMore = widget.onMore;
     final on = s == VpnState.connected;
     final busy = s == VpnState.connecting;
     final word = switch (s) {
@@ -2742,11 +2871,14 @@ class _HeroTile extends StatelessWidget {
         );
         return TweenAnimationBuilder<double>(
           tween: Tween(end: on ? 1.0 : (busy ? 0.55 : 0.0)),
-          duration: const Duration(milliseconds: 600),
-          curve: Curves.easeInOutCubic,
+          duration: const Duration(milliseconds: 700),
+          curve: _easeInOut,
           builder: (context, w, _) {
             final fg = Color.lerp(ink, Colors.white, w)!;
-            return Material(
+            // «⋯» белеет только на ярко-оранжевой плитке, без скачка
+            // при переходе из «Просыпается» в «Защищён».
+            final mw = ((w - 0.55) / 0.45).clamp(0.0, 1.0);
+            final tile = Material(
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(22),
@@ -2765,6 +2897,9 @@ class _HeroTile extends StatelessWidget {
                 ),
                 child: InkWell(
                   onTap: onTap,
+                  onHighlightChanged: (v) => setState(() => pressed = v),
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.black.withValues(alpha: 0.03),
                   child: Stack(
                     children: [
                       // Мягкий тёплый засвет за Батоном, без резких краёв.
@@ -2795,27 +2930,44 @@ class _HeroTile extends StatelessWidget {
                         bottom: -4,
                         width: bs,
                         height: bs,
-                        child: ShaderMask(
-                          blendMode: BlendMode.dstIn,
-                          shaderCallback: (r) => const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            stops: [0, 0.72, 1],
-                            colors: [
-                              Colors.black,
-                              Colors.black,
-                              Colors.transparent,
-                            ],
-                          ).createShader(r),
-                          child: ColorFiltered(
-                            colorFilter: ColorFilter.matrix(
-                              _satMatrix(w, 1.02 - 0.02 * w),
-                            ),
-                            child: Opacity(
-                              opacity: 0.55 + 0.45 * w,
-                              child: Image.asset(
-                                'assets/bunny_hoodie.webp',
-                                filterQuality: FilterQuality.medium,
+                        child: AnimatedBuilder(
+                          animation: Listenable.merge([bob, amp, hop]),
+                          builder: (context, child) {
+                            final y =
+                                -3.5 *
+                                    math.sin(bob.value * 2 * math.pi) *
+                                    Curves.easeInOut.transform(amp.value) +
+                                (hop.isAnimating
+                                    ? _hopY.transform(hop.value)
+                                    : 0);
+                            return Transform.translate(
+                              offset: Offset(0, y),
+                              child: child,
+                            );
+                          },
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (r) => const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: [0, 0.72, 1],
+                              colors: [
+                                Colors.black,
+                                Colors.black,
+                                Colors.transparent,
+                              ],
+                            ).createShader(r),
+                            child: ColorFiltered(
+                              colorFilter: ColorFilter.matrix(
+                                _satMatrix(w, 1.02 - 0.02 * w),
+                              ),
+                              child: Opacity(
+                                opacity: 0.55 + 0.45 * w,
+                                child: Image.asset(
+                                  'assets/bunny_hoodie.webp',
+                                  filterQuality: FilterQuality.medium,
+                                  gaplessPlayback: true,
+                                ),
                               ),
                             ),
                           ),
@@ -2833,19 +2985,22 @@ class _HeroTile extends StatelessWidget {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
-                                child: Text(
-                                  word,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: 32,
-                                    height: 1.1,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.9,
-                                    color: switch (s) {
-                                      VpnState.error => bad,
-                                      VpnState.connecting => _brown,
-                                      _ => fg,
-                                    },
+                                child: _swap(
+                                  key: word,
+                                  Text(
+                                    word,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 32,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.9,
+                                      color: switch (s) {
+                                        VpnState.error => bad,
+                                        VpnState.connecting => _brown,
+                                        _ => fg,
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),
@@ -2853,19 +3008,29 @@ class _HeroTile extends StatelessWidget {
                             const SizedBox(height: 4),
                             Padding(
                               padding: EdgeInsets.only(right: bs - 18),
-                              child: Text(
-                                hint,
-                                maxLines: 2,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  height: 18 / 14,
-                                  color: busy
-                                      ? _brown.withValues(alpha: 0.75)
-                                      : Color.lerp(
-                                          _sysSec,
-                                          Colors.white.withValues(alpha: 0.9),
-                                          w,
-                                        ),
+                              child: AnimatedSize(
+                                duration: const Duration(milliseconds: 320),
+                                curve: _easeOut,
+                                alignment: Alignment.topLeft,
+                                child: _swap(
+                                  key: hint,
+                                  Text(
+                                    hint,
+                                    maxLines: 2,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      height: 18 / 14,
+                                      color: busy
+                                          ? _brown.withValues(alpha: 0.75)
+                                          : Color.lerp(
+                                              _sysSec,
+                                              Colors.white.withValues(
+                                                alpha: 0.9,
+                                              ),
+                                              w,
+                                            ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -2875,12 +3040,19 @@ class _HeroTile extends StatelessWidget {
                       Positioned(
                         top: 14,
                         right: 14,
-                        child: _MoreButton(w: busy ? 0 : w, onTap: onMore),
+                        child: _MoreButton(w: mw, onTap: onMore),
                       ),
                     ],
                   ),
                 ),
               ),
+            );
+            // Плитка чуть проседает под пальцем и мягко отпружинивает.
+            return AnimatedScale(
+              scale: pressed ? 0.985 : 1,
+              duration: Duration(milliseconds: pressed ? 120 : 380),
+              curve: pressed ? Curves.easeOut : Curves.easeOutBack,
+              child: tile,
             );
           },
         );
@@ -2898,7 +3070,9 @@ class _PowerButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final busy = state == VpnState.connecting;
-    final lit = w > 0.5;
+    // Цвет кнопки следует за цветом плитки, без резкого переключения на
+    // середине: к «Просыпается» (w = 0,55) она уже белая.
+    final lit = ((w - 0.15) / 0.35).clamp(0.0, 1.0);
     return Semantics(
       button: true,
       label: switch (state) {
@@ -2912,20 +3086,38 @@ class _PowerButton extends StatelessWidget {
         height: 52,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: lit ? Colors.white : hood,
+          color: Color.lerp(hood, Colors.white, lit),
         ),
         alignment: Alignment.center,
-        child: busy
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: hood),
-              )
-            : Icon(
-                Icons.power_settings_new_rounded,
-                size: 26,
-                color: lit ? const Color(0xFFF2600C) : Colors.white,
-              ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 320),
+          switchInCurve: _easeOut,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, a) => FadeTransition(
+            opacity: a,
+            child: ScaleTransition(
+              scale: Tween(begin: 0.6, end: 1.0).animate(a),
+              child: child,
+            ),
+          ),
+          child: busy
+              ? const SizedBox(
+                  key: ValueKey('spin'),
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: hood,
+                    strokeCap: StrokeCap.round,
+                  ),
+                )
+              : Icon(
+                  Icons.power_settings_new_rounded,
+                  key: const ValueKey('icon'),
+                  size: 26,
+                  color: Color.lerp(Colors.white, const Color(0xFFF2600C), lit),
+                ),
+        ),
       ),
     );
   }
@@ -2933,7 +3125,7 @@ class _PowerButton extends StatelessWidget {
 
 /// Тёмная карта в духе Карт Apple: пиксели суши, дуга маршрута, внизу
 /// стеклянные пилюли со страной и IP.
-class _DarkMapTile extends StatelessWidget {
+class _DarkMapTile extends StatefulWidget {
   final bool on;
   final bool busy;
   final String server;
@@ -2946,99 +3138,195 @@ class _DarkMapTile extends StatelessWidget {
     required this.country,
     required this.onPick,
   });
+  @override
+  State<_DarkMapTile> createState() => _DarkMapTileState();
+}
+
+/// Карта рассказывает, что происходит: пока подключаемся, по маршруту
+/// бежит огонёк; подключились — маршрут прорисовывается до сервера,
+/// и от точки расходится круг.
+class _DarkMapTileState extends State<_DarkMapTile>
+    with TickerProviderStateMixin {
+  late final draw = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: widget.on ? 1 : 0,
+  );
+  late final comet = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+  late final cometAmp = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+  );
+  late final ping = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(22),
-    child: ColoredBox(
-      color: const Color(0xFF1C1C1E),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: on ? 1.0 : (busy ? 0.5 : 0.0)),
-            duration: const Duration(milliseconds: 600),
+  void initState() {
+    super.initState();
+    if (widget.busy) {
+      comet.repeat();
+      cometAmp.value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(_DarkMapTile o) {
+    super.didUpdateWidget(o);
+    final calm = _calm(context);
+    if (widget.busy && !o.busy && !calm) {
+      comet.repeat();
+      cometAmp.forward();
+    } else if (!widget.busy && o.busy) {
+      cometAmp.reverse().whenComplete(() {
+        if (mounted && !widget.busy) comet.stop();
+      });
+    }
+    if (widget.on && !o.on) {
+      if (calm) {
+        draw.value = 1;
+      } else {
+        draw.duration = const Duration(milliseconds: 900);
+        draw.animateTo(1, curve: _easeInOut).whenComplete(() {
+          if (mounted && widget.on) ping.forward(from: 0);
+        });
+      }
+    } else if (!widget.on && o.on) {
+      draw.duration = const Duration(milliseconds: 450);
+      draw.animateBack(0, curve: Curves.easeIn);
+    }
+  }
+
+  @override
+  void dispose() {
+    draw.dispose();
+    comet.dispose();
+    cometAmp.dispose();
+    ping.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final server = widget.server;
+    final country = widget.country;
+    final onPick = widget.onPick;
+    // Суша не меняется: рисуется один раз и кешируется, а размытая копия
+    // не пересчитывается на каждом кадре анимации маршрута.
+    final land = RepaintBoundary(
+      child: CustomPaint(
+        painter: _DarkMapPainter(country: country, land: true),
+      ),
+    );
+    Widget fade(Alignment from, Alignment to, Widget child) => ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) => LinearGradient(
+        begin: from,
+        end: to,
+        stops: const [0, 0.22, 0.78, 1],
+        colors: const [
+          Colors.transparent,
+          Colors.black,
+          Colors.black,
+          Colors.transparent,
+        ],
+      ).createShader(r),
+      child: child,
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: ColoredBox(
+        color: const Color(0xFF1C1C1E),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
             // Края карты плавно тают в фон плитки и чуть размыты.
-            builder: (context, w, _) {
-              final map = CustomPaint(
-                painter: _DarkMapPainter(country: country, w: w),
-              );
-              Widget fade(Alignment from, Alignment to, Widget child) =>
-                  ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (r) => LinearGradient(
-                      begin: from,
-                      end: to,
-                      stops: const [0, 0.22, 0.78, 1],
-                      colors: const [
-                        Colors.transparent,
-                        Colors.black,
-                        Colors.black,
-                        Colors.transparent,
-                      ],
-                    ).createShader(r),
-                    child: child,
-                  );
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  Opacity(
-                    opacity: 0.35,
-                    child: ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                      child: map,
-                    ),
-                  ),
-                  fade(
-                    Alignment.centerLeft,
-                    Alignment.centerRight,
-                    fade(Alignment.topCenter, Alignment.bottomCenter, map),
-                  ),
-                ],
-              );
-            },
-          ),
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 12,
-            child: Row(
-              children: [
-                if (server.isNotEmpty)
-                  Flexible(
-                    child: _GlassPill(
-                      onTap: onPick,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _FlagChip(country),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              server,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (onPick != null) ...[
-                            const SizedBox(width: 6),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
-                              color: Color(0xFF8E8E93),
-                            ),
-                          ],
-                        ],
+            RepaintBoundary(
+              child: Opacity(
+                opacity: 0.35,
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: land,
+                ),
+              ),
+            ),
+            fade(
+              Alignment.centerLeft,
+              Alignment.centerRight,
+              fade(
+                Alignment.topCenter,
+                Alignment.bottomCenter,
+                Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    land,
+                    AnimatedBuilder(
+                      animation: Listenable.merge([
+                        draw,
+                        comet,
+                        cometAmp,
+                        ping,
+                      ]),
+                      builder: (context, _) => CustomPaint(
+                        painter: _DarkMapPainter(
+                          country: country,
+                          draw: draw.value,
+                          comet: comet.value,
+                          cometAmp: cometAmp.value,
+                          ping: ping.isAnimating ? ping.value : 0,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 12,
+              child: Row(
+                children: [
+                  if (server.isNotEmpty)
+                    Flexible(
+                      child: _GlassPill(
+                        onTap: onPick,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _FlagChip(country),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                server,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (onPick != null) ...[
+                              const SizedBox(width: 6),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: Color(0xFF8E8E93),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Тёмное «стекло» для пилюль над картой: размытие и тонкий светлый край.
@@ -3082,8 +3370,27 @@ class _GlassPill extends StatelessWidget {
 
 class _DarkMapPainter extends CustomPainter {
   final String country;
-  final double w;
-  _DarkMapPainter({required this.country, required this.w});
+
+  /// true — только суша (статичный слой), false — только маршрут и точки.
+  final bool land;
+
+  /// Доля маршрута, прорисованная оранжевым (0…1).
+  final double draw;
+
+  /// Где на маршруте огонёк (0…1) и насколько он виден.
+  final double comet;
+  final double cometAmp;
+
+  /// Круг, расходящийся от сервера после подключения (0 — нет).
+  final double ping;
+  _DarkMapPainter({
+    required this.country,
+    this.land = false,
+    this.draw = 0,
+    this.comet = 0,
+    this.cometAmp = 0,
+    this.ping = 0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3095,19 +3402,22 @@ class _DarkMapPainter extends CustomPainter {
     final oy = (size.height - rows * cell) / 2;
     Offset at((int, int) p) =>
         Offset(ox + (p.$1 + 0.5) * cell, oy + (p.$2 + 0.5) * cell);
-    final land = Paint()..color = const Color(0xFF3A3A3C);
-    final side = cell * 0.62;
-    for (var y = 0; y < rows; y++) {
-      for (var x = 0; x < cols; x++) {
-        if (eu[y].codeUnitAt(x) != 35) continue;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: at((x, y)), width: side, height: side),
-            Radius.circular(side * 0.5),
-          ),
-          land,
-        );
+    if (land) {
+      final paint = Paint()..color = const Color(0xFF3A3A3C);
+      final side = cell * 0.62;
+      for (var y = 0; y < rows; y++) {
+        for (var x = 0; x < cols; x++) {
+          if (eu[y].codeUnitAt(x) != 35) continue;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromCenter(center: at((x, y)), width: side, height: side),
+              Radius.circular(side * 0.5),
+            ),
+            paint,
+          );
+        }
       }
+      return;
     }
     final a = at(_RoutePainter._me);
     final b = at(
@@ -3118,15 +3428,57 @@ class _DarkMapPainter extends CustomPainter {
     final path = Path()
       ..moveTo(a.dx, a.dy)
       ..quadraticBezierTo(ctrl.dx, ctrl.dy, b.dx, b.dy);
-    final route = Color.lerp(const Color(0xFF636366), hood, w)!;
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = route
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round,
-    );
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    // Серый маршрут всегда; оранжевый прорисовывается поверх от «Вы».
+    canvas.drawPath(path, stroke..color = const Color(0xFF636366));
+    final metric = path.computeMetrics().first;
+    final len = metric.length;
+    if (draw > 0) {
+      canvas.drawPath(metric.extractPath(0, len * draw), stroke..color = hood);
+    }
+    // Огонёк: короткий хвост, яркая голова.
+    if (cometAmp > 0) {
+      final head = len * Curves.easeInOut.transform(comet);
+      final tail = math.max(0.0, head - len * 0.28);
+      final seg = metric.extractPath(tail, head);
+      final tA = metric.getTangentForOffset(tail)?.position ?? a;
+      final tB = metric.getTangentForOffset(head)?.position ?? a;
+      if (tA != tB) {
+        canvas.drawPath(
+          seg,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..strokeCap = StrokeCap.round
+            ..shader = LinearGradient(
+              colors: [
+                hood.withValues(alpha: 0),
+                hood.withValues(alpha: cometAmp),
+              ],
+            ).createShader(Rect.fromPoints(tA, tB)),
+        );
+      }
+      canvas.drawCircle(
+        tB,
+        4,
+        Paint()..color = const Color(0xFFFFB27A).withValues(alpha: cometAmp),
+      );
+    }
+    final route = Color.lerp(const Color(0xFF636366), hood, draw)!;
+    if (ping > 0) {
+      final e = Curves.easeOut.transform(ping);
+      canvas.drawCircle(
+        b,
+        8 + 18 * e,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = hood.withValues(alpha: 0.6 * (1 - ping)),
+      );
+    }
     void pin(Offset c, Color ring) {
       canvas.drawCircle(c, 8, Paint()..color = const Color(0xFF1C1C1E));
       canvas.drawCircle(
@@ -3156,7 +3508,14 @@ class _DarkMapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DarkMapPainter o) => o.country != country || o.w != w;
+  bool shouldRepaint(_DarkMapPainter o) =>
+      o.country != country ||
+      o.land != land ||
+      (!land &&
+          (o.draw != draw ||
+              o.comet != comet ||
+              o.cometAmp != cometAmp ||
+              o.ping != ping));
 }
 
 /// Плитка-виджет: подпись, крупное число, справа кольцо (если есть).
@@ -3185,19 +3544,28 @@ class _WidgetTile extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: _sysSec,
+            _swap(
+              key: label,
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: _sysSec,
+                ),
               ),
             ),
             const Spacer(),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: _statValue(value, size: 28, color: color),
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: color),
+                duration: const Duration(milliseconds: 500),
+                curve: _easeInOut,
+                builder: (context, c, _) =>
+                    _statValue(value, size: 28, color: c ?? color),
+              ),
             ),
             if (unit != null)
               Text(
@@ -3217,7 +3585,12 @@ class _WidgetTile extends StatelessWidget {
             top: 0,
             width: 38,
             height: 38,
-            child: CustomPaint(painter: _RingPainter(ring!)),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: ring!),
+              duration: const Duration(milliseconds: 900),
+              curve: _easeOut,
+              builder: (context, v, _) => CustomPaint(painter: _RingPainter(v)),
+            ),
           ),
       ],
     ),
@@ -3236,13 +3609,14 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.round;
     canvas.drawCircle(c, r, p..color = _sysGreen.withValues(alpha: 0.18));
-    if (v > 0) {
+    if (v > 0.001) {
+      // Короткая дуга не «выскакивает»: на самых малых значениях гаснет.
       canvas.drawArc(
         Rect.fromCircle(center: c, radius: r),
         -math.pi / 2,
         2 * math.pi * v.clamp(0.02, 1.0),
         false,
-        p..color = _sysGreen,
+        p..color = _sysGreen.withValues(alpha: (v / 0.02).clamp(0.0, 1.0)),
       );
     }
   }
@@ -3362,7 +3736,8 @@ class _SysSwitch extends StatelessWidget {
   const _SysSwitch({required this.on, this.busy = false});
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-    duration: const Duration(milliseconds: 200),
+    duration: const Duration(milliseconds: 280),
+    curve: _easeInOut,
     width: 51,
     height: 31,
     padding: const EdgeInsets.all(2),
@@ -3371,8 +3746,8 @@ class _SysSwitch extends StatelessWidget {
       color: on ? _sysGreen : (busy ? const Color(0xFFFFB07A) : _sysFill),
     ),
     child: AnimatedAlign(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
+      duration: const Duration(milliseconds: 320),
+      curve: _easeOut,
       alignment: on ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         width: 27,
@@ -3392,3 +3767,223 @@ class _SysSwitch extends StatelessWidget {
     ),
   );
 }
+
+// ---------------------------------------------------------------------------
+// Движение. Одни кривые и длительности на всё приложение, чтобы анимации
+// ощущались одинаково: вход — быстрый старт и мягкая посадка, смена
+// состояния — плавно туда-обратно.
+
+/// Вход и посадка элементов.
+const _easeOut = Cubic(0.16, 1, 0.3, 1);
+
+/// Смена цвета и состояния.
+const _easeInOut = Cubic(0.65, 0, 0.35, 1);
+
+/// Пользователь просил меньше движения в настройках системы.
+bool _calm(BuildContext context) =>
+    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+/// Смена экранов без «двойной экспозиции»: старый экран быстро уходит,
+/// новый появляется следом. В настройки и обратно — короткий сдвиг по
+/// горизонтали, как в iOS.
+class _ViewSwitcher extends StatefulWidget {
+  final String viewKey;
+  final int dir;
+  final Widget child;
+  const _ViewSwitcher({
+    required this.viewKey,
+    required this.dir,
+    required this.child,
+  });
+  @override
+  State<_ViewSwitcher> createState() => _ViewSwitcherState();
+}
+
+class _ViewSwitcherState extends State<_ViewSwitcher>
+    with SingleTickerProviderStateMixin {
+  late final c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: 1,
+  );
+  Widget? _old;
+  String? _oldKey;
+  int _dir = 0;
+
+  @override
+  void didUpdateWidget(_ViewSwitcher o) {
+    super.didUpdateWidget(o);
+    if (o.viewKey == widget.viewKey) return;
+    _old = o.child;
+    _oldKey = o.viewKey;
+    _dir = widget.dir;
+    if (_calm(context)) {
+      c.value = 1;
+      _old = null;
+      return;
+    }
+    c.duration = Duration(milliseconds: _dir == 0 ? 460 : 380);
+    c.forward(from: 0).whenComplete(() {
+      if (mounted && c.value == 1) setState(() => _old = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  /// Одинаковая обёртка для старого и нового экрана, чтобы при смене
+  /// роли (новый → старый) состояние внутри экрана не пересоздавалось.
+  Widget _layer(String key, Widget child, bool old) => KeyedSubtree(
+    key: ValueKey(key),
+    child: IgnorePointer(
+      ignoring: old,
+      child: ExcludeSemantics(
+        excluding: old,
+        child: AnimatedBuilder(
+          animation: c,
+          builder: (context, child) {
+            const shift = 28.0;
+            final t = c.value;
+            if (t == 1 && !old) return child!;
+            if (old) {
+              final fade =
+                  1 - Curves.easeIn.transform((t / 0.4).clamp(0.0, 1.0));
+              final dx = -_dir * shift * _easeInOut.transform(t);
+              final s = _dir == 0 ? 1 - 0.015 * t : 1.0;
+              return Opacity(
+                opacity: fade,
+                child: Transform.translate(
+                  offset: Offset(dx, 0),
+                  child: Transform.scale(scale: s, child: child),
+                ),
+              );
+            }
+            // Новый экран вступает, когда старый почти ушёл.
+            final k = ((t - 0.22) / 0.78).clamp(0.0, 1.0);
+            final e = _easeOut.transform(k);
+            final dx = _dir * shift * (1 - e);
+            final s = _dir == 0 ? 0.97 + 0.03 * e : 1.0;
+            return Opacity(
+              opacity: Curves.easeOut.transform(k),
+              child: Transform.translate(
+                offset: Offset(dx, _dir == 0 ? 8 * (1 - e) : 0),
+                child: Transform.scale(scale: s, child: child),
+              ),
+            );
+          },
+          child: RepaintBoundary(child: child),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    clipBehavior: Clip.none,
+    children: [
+      if (_old != null) _layer(_oldKey!, _old!, true),
+      _layer(widget.viewKey, widget.child, false),
+    ],
+  );
+}
+
+/// Одноразовое появление: снизу вверх и из прозрачного, с задержкой.
+class _Rise extends StatefulWidget {
+  final Widget child;
+  final int delay;
+  final double dy;
+  final bool play;
+  final int ms;
+  const _Rise({
+    required this.child,
+    this.delay = 0,
+    this.dy = 12,
+    this.play = true,
+    this.ms = 700,
+  });
+  @override
+  State<_Rise> createState() => _RiseState();
+}
+
+class _RiseState extends State<_Rise> with SingleTickerProviderStateMixin {
+  late final c = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: widget.ms),
+  );
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.play) {
+      c.value = 1;
+    } else {
+      _t = Timer(Duration(milliseconds: widget.delay), () {
+        if (mounted) c.forward();
+      });
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_calm(context)) {
+      _t?.cancel();
+      c.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: c,
+    builder: (context, child) {
+      final t = c.value;
+      if (t == 1) return child!;
+      return Opacity(
+        opacity: Curves.easeOut.transform((t / 0.7).clamp(0.0, 1.0)),
+        child: Transform.translate(
+          offset: Offset(0, widget.dy * (1 - _easeOut.transform(t))),
+          child: child,
+        ),
+      );
+    },
+    child: widget.child,
+  );
+}
+
+/// Плавная смена текста: старый уходит вверх и гаснет, новый приходит снизу.
+Widget _swap(
+  Widget child, {
+  Object? key,
+  AlignmentGeometry align = Alignment.centerLeft,
+}) => AnimatedSwitcher(
+  duration: const Duration(milliseconds: 360),
+  reverseDuration: const Duration(milliseconds: 220),
+  switchInCurve: _easeOut,
+  switchOutCurve: Curves.easeIn,
+  layoutBuilder: (cur, prev) =>
+      Stack(alignment: align, children: [...prev, ?cur]),
+  transitionBuilder: (child, a) => FadeTransition(
+    opacity: a,
+    child: SlideTransition(
+      position: Tween(
+        // Новый текст приходит снизу, старый уходит вверх.
+        begin: Offset(0, child.key == ValueKey(key) ? 0.25 : -0.25),
+        end: Offset.zero,
+      ).animate(a),
+      child: child,
+    ),
+  ),
+  child: KeyedSubtree(key: ValueKey(key), child: child),
+);
