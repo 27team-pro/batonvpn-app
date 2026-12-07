@@ -831,17 +831,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
         ),
         const Spacer(flex: 4),
-        Text(
-          'Есть промокод? Введите, и дни добавятся',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: sans,
-            fontSize: 13,
-            height: 18 / 13,
-            color: _sysSec,
-          ),
-        ),
-        const SizedBox(height: 8),
+
         _promoField(),
         if (promoError != null) ...[
           const SizedBox(height: 6),
@@ -1083,10 +1073,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         },
         cursorColor: hood,
         style: const TextStyle(
-          fontFamily: mono,
+          fontFamily: sans,
           fontSize: 15,
           fontWeight: FontWeight.w500,
-          letterSpacing: 1.2,
+          letterSpacing: 0,
           color: ink,
         ),
         decoration: InputDecoration(
