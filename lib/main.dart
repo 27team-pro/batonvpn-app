@@ -781,15 +781,114 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await prefs.setBool('welcomed', true);
   }
 
-  /// Первый запуск: светлый экран, огромный Батон-шпион выглядывает справа
-  /// из-за края окна, рядом оранжевая надпись, заголовок и кнопка.
-  /// Промокод спрятан за ссылкой и раскрывается в талон по нажатию.
+  /// Первый запуск: оранжевая плитка с наклонной надписью BATON VPN,
+  /// Батон справа держится лапками за край белой карточки. В карточке
+  /// заголовок, промокод за ссылкой со стрелкой и кнопка.
   Widget _welcomeView() {
     const accent = Color(0xFFF2600C);
+    const radius = 28.0;
+    // Белая карточка снизу. Под её верхними скруглениями видна плитка.
+    final card = Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: radius,
+          child: const ColoredBox(color: accent),
+        ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'VPN, который\nне видно',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: sans,
+                  fontSize: 26,
+                  height: 31 / 26,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                  color: ink,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: TextButton(
+                  onPressed: () => setState(() => showPromo = !showPromo),
+                  style: TextButton.styleFrom(
+                    foregroundColor: accent,
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'У меня есть промокод',
+                        style: TextStyle(
+                          fontFamily: sans,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      AnimatedRotation(
+                        turns: showPromo ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(Icons.expand_more, size: 20),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: showPromo
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 4, bottom: 4),
+                        child: _welcomePromoField(),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  onPressed: busyPromo ? null : _finishWelcome,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(26),
+                    ),
+                  ),
+                  child: Text(
+                    'Начать пользоваться',
+                    style: TextStyle(
+                      fontFamily: sans,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Фон на всё окно, поверх общих полей 16 px.
         const Positioned(
           left: -16,
           right: -16,
@@ -797,141 +896,68 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           bottom: -16,
           child: ColoredBox(color: _welcomeBg),
         ),
+        // Снизу вверх: карточка рисуется первой, плитка с Батоном поверх,
+        // чтобы лапки лежали на карточке.
         Column(
+          verticalDirection: VerticalDirection.up,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            card,
             Expanded(
               child: LayoutBuilder(
                 builder: (context, c) {
                   final w = c.maxWidth;
                   final h = c.maxHeight;
-                  // Батон крупно справа: до ~3/4 ширины окна, низ стоит
-                  // на заголовке и мягко растворяется в фоне.
-                  final sh = math.min(h + 16, (w + 16) * 0.78 * 1058 / 677);
-                  final sw = sh * 677 / 1058;
-                  final ww = w * 0.5;
+                  // baton_paws.webp 700×777; ровный низ туловища на 95,8 %
+                  // высоты, ниже него только лапки.
+                  // Батон крупный, но уши не заходят на надпись (её низ
+                  // примерно на 22 + 0,3·w от верха плитки).
+                  final free = h - (22 + w * 0.3);
+                  final bw = math.max(
+                    w * 0.42,
+                    math.min(w * 0.72, free * 700 / 777),
+                  );
+                  final bh = bw * 777 / 700;
+                  final hang = bh * (1 - 0.958);
                   return Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      Positioned(
-                        // Ровный срез картинки (x = 635 из 677) ставим ровно
-                        // на край окна: кулак с пальцем держится за край.
-                        right: -16 - sw * 42 / 677,
-                        top: h - sh,
-                        width: sw,
-                        height: sh,
-                        child: ShaderMask(
-                          blendMode: BlendMode.dstIn,
-                          shaderCallback: (r) => const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.white, Colors.transparent],
-                            stops: [0.9, 1],
-                          ).createShader(r),
-                          child: Image.asset('assets/baton_spy.webp'),
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(radius),
+                            ),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFFFF8A3D), accent],
+                            ),
+                          ),
                         ),
                       ),
                       Positioned(
-                        left: 4,
-                        bottom: h * 0.14,
-                        width: ww,
-                        child: Image.asset(
-                          'assets/wordmark_flat.webp',
-                          color: accent,
-                          colorBlendMode: BlendMode.srcIn,
-                          semanticLabel: 'Батон VPN',
+                        left: 18,
+                        top: 22,
+                        width: w * 0.64,
+                        child: Transform.rotate(
+                          angle: -0.12,
+                          child: Image.asset(
+                            'assets/wordmark_flat.webp',
+                            semanticLabel: 'Батон VPN',
+                          ),
                         ),
+                      ),
+                      Positioned(
+                        right: 10,
+                        bottom: -hang,
+                        width: bw,
+                        height: bh,
+                        child: Image.asset('assets/baton_paws.webp'),
                       ),
                     ],
                   );
                 },
-              ),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                'VPN, который\nне видно',
-                style: TextStyle(
-                  fontFamily: sans,
-                  fontSize: 30,
-                  height: 34 / 30,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.4,
-                  color: ink,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: showPromo
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 4),
-                        _promoTicket(),
-                        if (promoError != null) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            promoError!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              height: 18 / 13,
-                              color: bad,
-                            ),
-                          ),
-                        ],
-                      ],
-                    )
-                  : Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => setState(() => showPromo = true),
-                        style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF6B6570),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 10,
-                          ),
-                          minimumSize: const Size(0, 44),
-                        ),
-                        child: Text(
-                          'У меня есть промокод',
-                          style: TextStyle(
-                            fontFamily: sans,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            decoration: TextDecoration.underline,
-                            decorationColor: const Color(0xFFB8B2BC),
-                          ),
-                        ),
-                      ),
-                    ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 52,
-              child: FilledButton(
-                onPressed: busyPromo ? null : _finishWelcome,
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                ),
-                child: Text(
-                  'Начать',
-                  style: TextStyle(
-                    fontFamily: sans,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ),
             ),
           ],
@@ -940,132 +966,87 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  /// Промокод в виде талона: заголовок, пунктир с вырезами, поле.
-  Widget _promoTicket() {
-    const notch = 10.0;
-    const head = 58.0;
-    return Stack(
-      clipBehavior: Clip.none,
+  /// Поле промокода на приветствии: код и «Применить» в одной строке.
+  Widget _welcomePromoField() {
+    const accent = Color(0xFFF2600C);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
+          padding: const EdgeInsets.fromLTRB(16, 2, 6, 2),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: promoError != null ? Border.all(color: bad) : null,
+            color: const Color(0xFFFAF7F4),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: promoError != null ? bad : const Color(0xFFEDE7E1),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              SizedBox(
-                height: head,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Есть промокод?',
-                        style: TextStyle(
-                          fontFamily: sans,
-                          fontSize: 15,
-                          height: 20 / 15,
-                          fontWeight: FontWeight.w600,
-                          color: ink,
-                        ),
-                      ),
-                    ],
+              Expanded(
+                child: TextField(
+                  controller: promoCtrl,
+                  textCapitalization: TextCapitalization.characters,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  enabled: !busyPromo,
+                  onSubmitted: _redeemPromo,
+                  onChanged: (_) {
+                    if (promoError != null) {
+                      setState(() => promoError = null);
+                    }
+                  },
+                  cursorColor: hood,
+                  style: TextStyle(
+                    fontFamily: sans,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: ink,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'BATON-XXXX',
+                    hintStyle: TextStyle(fontFamily: sans, color: _sysTer),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
               ),
-              const SizedBox(
-                height: 1.5,
-                width: double.infinity,
-                child: CustomPaint(painter: _DashPainter()),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: promoCtrl,
-                        textCapitalization: TextCapitalization.characters,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        enabled: !busyPromo,
-                        onSubmitted: _redeemPromo,
-                        onChanged: (_) {
-                          if (promoError != null) {
-                            setState(() => promoError = null);
-                          }
-                        },
-                        cursorColor: hood,
+              busyPromo
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: accent,
+                        ),
+                      ),
+                    )
+                  : TextButton(
+                      onPressed: () => _redeemPromo(promoCtrl.text),
+                      style: TextButton.styleFrom(foregroundColor: accent),
+                      child: Text(
+                        'Применить',
                         style: TextStyle(
                           fontFamily: sans,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w500,
-                          color: ink,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'BATON-XXXX',
-                          hintStyle: TextStyle(
-                            fontFamily: sans,
-                            color: _sysTer,
-                          ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                          ),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-                    busyPromo
-                        ? const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Color(0xFFF2600C),
-                              ),
-                            ),
-                          )
-                        : TextButton(
-                            onPressed: () => _redeemPromo(promoCtrl.text),
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFFF2600C),
-                            ),
-                            child: Text(
-                              'Применить',
-                              style: TextStyle(
-                                fontFamily: sans,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
-        for (final left in [true, false])
-          Positioned(
-            top: head + 0.75 - notch,
-            left: left ? -notch : null,
-            right: left ? null : -notch,
-            child: Container(
-              width: notch * 2,
-              height: notch * 2,
-              decoration: const BoxDecoration(
-                color: _welcomeBg,
-                shape: BoxShape.circle,
-              ),
-            ),
+        if (promoError != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            promoError!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, height: 18 / 13, color: bad),
           ),
+        ],
       ],
     );
   }
@@ -2622,7 +2603,7 @@ String _daysWord(int n) {
 // тёмная карта со стеклянными пилюлями, две плитки-виджета, настройки по «⋯».
 
 const _sysBg = Color(0xFFF5F5F7);
-const _welcomeBg = Color(0xFFFFF5EC);
+const _welcomeBg = Color(0xFFFBF7F3);
 const _sysSec = Color(0xFF6E6E73);
 const _sysTer = Color(0xFFAEAEB2);
 const _sysSep = Color(0x1F3C3C43);
@@ -3304,23 +3285,3 @@ class _SysSwitch extends StatelessWidget {
   );
 }
 
-class _DashPainter extends CustomPainter {
-  const _DashPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = const Color(0xFFE5E5EA)
-      ..strokeWidth = size.height;
-    for (double x = 14; x < size.width - 14; x += 9) {
-      canvas.drawLine(
-        Offset(x, size.height / 2),
-        Offset(x + 5, size.height / 2),
-        p,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashPainter old) => false;
-}
