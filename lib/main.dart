@@ -814,8 +814,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     clipBehavior: Clip.none,
                     children: [
                       Positioned(
-                        // Ровный срез картинки у пальца прячем за краем окна.
-                        right: -16 - sw * 0.085,
+                        // Ровный срез картинки (x = 635 из 677) ставим ровно
+                        // на край окна: кулак с пальцем держится за край.
+                        right: -16 - sw * 42 / 677,
                         top: h - sh,
                         width: sw,
                         height: sh,
@@ -825,7 +826,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [Colors.white, Colors.transparent],
-                            stops: [0.82, 1],
+                            stops: [0.9, 1],
                           ).createShader(r),
                           child: Image.asset('assets/baton_spy.webp'),
                         ),
