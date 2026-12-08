@@ -3,6 +3,9 @@ import 'dart:io' show exit;
 import 'dart:math' as math;
 import 'dart:ui' show AppExitResponse, ImageFilter;
 
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,6 +92,12 @@ class BatonApp extends StatelessWidget {
         ),
         textSelectionTheme: const TextSelectionThemeData(cursorColor: hood),
         fontFamily: sans,
+        // Как в iOS/macOS: без «волн» Material при нажатии, только лёгкое
+        // затемнение.
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: const Color(0x0F000000),
+        hoverColor: const Color(0x08000000),
       ),
       home: const HomePage(),
     );
@@ -727,7 +736,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 final data = await Clipboard.getData('text/plain');
                 ctrl.text = data?.text ?? '';
               },
-              icon: const Icon(Icons.content_paste),
+              icon: const _SymIcon(CupertinoIcons.doc_on_clipboard),
               label: const Text('Вставить из буфера'),
             ),
             const SizedBox(height: 8),
@@ -781,13 +790,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _view = view;
     }
     return Scaffold(
-      backgroundColor: page,
+      backgroundColor: _isMacGlass ? Colors.transparent : page,
       body: Stack(
         children: [
-          const Positioned.fill(child: ColoredBox(color: _warmBg)),
+          const Positioned.fill(child: _Backdrop()),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+              // На Маке заголовок окна прозрачный и лежит поверх: отступ под него.
+              padding: EdgeInsets.fromLTRB(20, _isMacGlass ? 40 : 20, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1215,10 +1225,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
         ),
         Material(
-          color: surface,
+          color: Colors.white.withValues(alpha: 0.66),
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0xCCFFFFFF), width: 1.2),
           ),
           child: InkWell(
             onTap: _toggle,
@@ -1263,7 +1274,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             VpnState.disconnected => 'Спит',
                           },
                           style: const TextStyle(
-                            fontSize: 19,
+                            fontSize: 17,
                             fontWeight: FontWeight.w600,
                             color: ink,
                           ),
@@ -1287,7 +1298,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           caption: 'Подключение',
           rows: [
             _SetRow(
-              icon: Icons.public_rounded,
+              icon: CupertinoIcons.globe,
               tint: hood,
               title: 'Страна',
               value: Row(
@@ -1309,21 +1320,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   : null,
             ),
             _SetRow(
-              icon: Icons.arrow_forward_rounded,
+              icon: CupertinoIcons.arrow_right,
               tint: const Color(0xFF5E5CE6),
               title: 'Ваш IP',
               value: Text(
                 on ? (ip ?? '—') : '—',
-                style: const TextStyle(fontFamily: 'Geist'),
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
             ),
             _SetRow(
-              icon: Icons.schedule_rounded,
+              icon: CupertinoIcons.clock_fill,
               tint: _sysGreen,
               title: 'В сети',
               value: Text(
                 on ? _timer : '00:00:00',
-                style: const TextStyle(fontFamily: 'Geist'),
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ],
@@ -1333,13 +1348,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           caption: 'Подписка',
           rows: [
             _SetRow(
-              icon: Icons.workspace_premium_rounded,
+              icon: CupertinoIcons.star_fill,
               tint: const Color(0xFFFF9F0A),
               title: 'Тариф',
               value: Text(_planText),
             ),
             _SetRow(
-              icon: Icons.hourglass_bottom_rounded,
+              icon: CupertinoIcons.hourglass,
               tint: hood,
               title: 'Осталось',
               value: Text(
@@ -1352,14 +1367,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             if (account != null)
               _SetRow(
-                icon: Icons.event_rounded,
+                icon: CupertinoIcons.calendar,
                 tint: const Color(0xFFFF6482),
                 title: 'Действует до',
                 value: Text(Account.date(account!.expiresAt)),
               ),
             if (account != null)
               _SetRow(
-                icon: Icons.add_rounded,
+                icon: CupertinoIcons.plus,
                 tint: _sysGreen,
                 title: 'Продлить',
                 value: const Text('199 ₽ в месяц'),
@@ -1382,7 +1397,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             caption: 'Устройства',
             rows: [
               _SetRow(
-                icon: Icons.laptop_mac_rounded,
+                icon: CupertinoIcons.device_laptop,
                 tint: const Color(0xFF0A84FF),
                 title: 'В аккаунте',
                 value: Text(
@@ -1392,7 +1407,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
               ),
               _SetRow(
-                icon: Icons.devices_rounded,
+                icon: CupertinoIcons.device_phone_portrait,
                 tint: const Color(0xFF5E5CE6),
                 title: 'Подключить ещё одно',
                 onTap: busyLogin ? null : _showLoginCode,
@@ -1416,7 +1431,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           rows: [
             if (support.isNotEmpty)
               _SetRow(
-                icon: Icons.chat_bubble_rounded,
+                icon: CupertinoIcons.chat_bubble_fill,
                 tint: const Color(0xFF30B0C7),
                 title: 'Написать в поддержку',
                 onTap: () => launchUrl(
@@ -1426,7 +1441,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
             if (account?.id != null)
               _SetRow(
-                icon: Icons.tag_rounded,
+                icon: CupertinoIcons.number,
                 tint: const Color(0xFF8E8E93),
                 title: 'Номер аккаунта',
                 value: Text('${account!.id}'),
@@ -1437,7 +1452,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
             if (account != null)
               _SetRow(
-                icon: Icons.refresh_rounded,
+                icon: CupertinoIcons.arrow_clockwise,
                 tint: const Color(0xFF8E8E93),
                 title: 'Обновить подписку',
                 onTap: () => _refreshAccount(),
@@ -1471,8 +1486,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               color: const Color(0xFFAF52DE),
               borderRadius: BorderRadius.circular(7),
             ),
-            child: const Icon(
-              Icons.confirmation_number_rounded,
+            child: const _SymIcon(
+              CupertinoIcons.ticket_fill,
               size: 17,
               color: Colors.white,
             ),
@@ -1834,9 +1849,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     child: Text(
       text,
       style: const TextStyle(
-        fontSize: 30,
+        fontSize: 28,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.8,
+        letterSpacing: -0.5,
         color: ink,
       ),
     ),
@@ -1866,8 +1881,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               return Column(
                 children: [
                   _ServerRow(
-                    leading: const Icon(
-                      Icons.bolt_rounded,
+                    leading: const _SymIcon(
+                      CupertinoIcons.bolt_fill,
                       size: 20,
                       color: hood,
                     ),
@@ -1924,7 +1939,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           child: Column(
             children: [
               _ModeRow(
-                icon: Icons.auto_awesome_rounded,
+                icon: CupertinoIcons.sparkles,
                 title: 'Умный',
                 text:
                     'Банки, Госуслуги и российские сайты открываются '
@@ -1933,7 +1948,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 onTap: () => set(false),
               ),
               _ModeRow(
-                icon: Icons.public_rounded,
+                icon: CupertinoIcons.globe,
                 title: 'Всё через VPN',
                 text: 'Весь интернет идёт через сервер.',
                 checked: allThroughVpn,
@@ -1977,7 +1992,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(vertical: 12),
             children: [
               _ServerRow(
-                leading: const Icon(Icons.bolt_rounded, size: 20, color: hood),
+                leading: const _SymIcon(
+                  CupertinoIcons.bolt_fill,
+                  size: 20,
+                  color: hood,
+                ),
                 title: 'Самый быстрый',
                 subtitle: best == null
                     ? 'Проверяем серверы'
@@ -2650,8 +2669,8 @@ class _StatusTileState extends State<_StatusTile>
                           SizedBox(
                             width: 40,
                             height: 40,
-                            child: Icon(
-                              Icons.more_horiz_rounded,
+                            child: _SymIcon(
+                              CupertinoIcons.ellipsis,
                               size: 24,
                               color: Color.lerp(muted, Colors.white, w),
                               semanticLabel: 'Меню',
@@ -3107,12 +3126,12 @@ Widget _statValue(String text, {Color color = ink, double size = 22}) => Text(
   text,
   maxLines: 1,
   style: TextStyle(
-    // Цифры Geist, как было до системного шрифта.
-    fontFamily: 'Geist',
+    // Системный шрифт (SF Pro на Маке), моноширинные цифры, как в
+    // виджетах iOS.
     fontSize: size,
-    height: 1.2,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.3,
+    height: 1.15,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
     color: color,
     fontFeatures: const [FontFeature.tabularFigures()],
   ),
@@ -3347,20 +3366,30 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
           curve: _easeInOut,
           builder: (context, w, _) {
             final fg = Color.lerp(ink, Colors.white, w)!;
-            final tile = Material(
+            // Плитка — тонированное стекло: выключен — белое, включён —
+            // оранжевое, сквозь него чуть проступает фон.
+            final glass = Material(
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(24),
               ),
-              color: surface,
+              color: Colors.transparent,
               child: Ink(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Color.lerp(surface, const Color(0xFFFF9A4D), w)!,
-                      Color.lerp(surface, const Color(0xFFF2600C), w)!,
+                      Color.lerp(
+                        Colors.white.withValues(alpha: 0.7),
+                        const Color(0xEDFF9A4D),
+                        w,
+                      )!,
+                      Color.lerp(
+                        Colors.white.withValues(alpha: 0.56),
+                        const Color(0xF2F2600C),
+                        w,
+                      )!,
                     ],
                   ),
                 ),
@@ -3430,6 +3459,61 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                           ),
                         ),
                       ),
+                      // Низ плитки мягко размыт, Батон уходит в стекло, а не
+                      // обрезается краем. Три слоя блюра дают плавный переход.
+                      for (final (f, sigma) in const [
+                        (0.24, 0.2),
+                        (0.20, 0.4),
+                        (0.16, 0.6),
+                        (0.12, 0.8),
+                        (0.08, 1.0),
+                        (0.04, 1.2),
+                      ])
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: box.maxHeight * f,
+                          child: IgnorePointer(
+                            child: ClipRect(
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(
+                                  sigmaX: sigma,
+                                  sigmaY: sigma,
+                                ),
+                                child: const SizedBox.expand(),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: box.maxHeight * 0.24,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Color.lerp(
+                                    Colors.white.withValues(alpha: 0),
+                                    const Color(0x00F2600C),
+                                    w,
+                                  )!,
+                                  Color.lerp(
+                                    Colors.white.withValues(alpha: 0.22),
+                                    const Color(0x33F2600C),
+                                    w,
+                                  )!,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 20, 16, 20),
                         child: Column(
@@ -3448,10 +3532,10 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                                     word,
                                     maxLines: 1,
                                     style: TextStyle(
-                                      fontSize: 36,
+                                      fontSize: 28,
                                       height: 1.1,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -1.0,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.8,
                                       color: switch (s) {
                                         VpnState.error => bad,
                                         VpnState.connecting => _brown,
@@ -3534,11 +3618,33 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                 ),
               ),
             );
+            final tile = DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 30,
+                    offset: Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: CustomPaint(
+                    foregroundPainter: const _GlassEdge(24),
+                    child: glass,
+                  ),
+                ),
+              ),
+            );
             // Плитка чуть проседает под пальцем и мягко отпружинивает.
             return AnimatedScale(
-              scale: pressed ? 0.985 : 1,
-              duration: Duration(milliseconds: pressed ? 120 : 380),
-              curve: pressed ? Curves.easeOut : Curves.easeOutBack,
+              scale: pressed ? 0.97 : 1,
+              duration: Duration(milliseconds: pressed ? 140 : 520),
+              curve: pressed ? Curves.easeOut : _spring,
               child: tile,
             );
           },
@@ -3569,60 +3675,78 @@ class _PowerButton extends StatelessWidget {
         VpnState.error => 'Повторить подключение',
         VpnState.disconnected => 'Включить VPN',
       },
-      // Вокруг кнопки на оранжевой плитке — светлое кольцо, как подложка.
-      child: Container(
+      // Вокруг кнопки на оранжевой плитке — мягкая размытая дымка без
+      // чёткого края, как свечение стекла у Apple.
+      child: SizedBox(
         width: size + 16,
         height: size + 16,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white.withValues(alpha: 0.2 * lit),
-        ),
-        alignment: Alignment.center,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Color.lerp(hood, Colors.white, lit),
-          ),
+        child: Stack(
           alignment: Alignment.center,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 320),
-            switchInCurve: _easeOut,
-            switchOutCurve: Curves.easeIn,
-            transitionBuilder: (child, a) => FadeTransition(
-              opacity: a,
-              child: ScaleTransition(
-                scale: Tween(begin: 0.6, end: 1.0).animate(a),
-                child: child,
-              ),
-            ),
-            child: busy
-                ? const SizedBox(
-                    key: ValueKey('spin'),
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: hood,
-                      strokeCap: StrokeCap.round,
-                    ),
-                  )
-                : Icon(
-                    Icons.power_settings_new_rounded,
-                    key: const ValueKey('icon'),
-                    size: size * 0.5,
-                    color: Color.lerp(
-                      Colors.white,
-                      const Color(0xFFF2600C),
-                      lit,
-                    ),
+          children: [
+            if (lit > 0)
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+                child: Container(
+                  width: size + 6,
+                  height: size + 6,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.38 * lit),
                   ),
-          ),
+                ),
+              ),
+            _powerCore(busy, lit),
+          ],
         ),
       ),
     );
   }
+
+  Widget _powerCore(bool busy, double lit) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Color.lerp(hood, Colors.white, lit),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x14000000),
+          blurRadius: 10,
+          offset: Offset(0, 3),
+        ),
+      ],
+    ),
+    alignment: Alignment.center,
+    child: AnimatedSwitcher(
+      duration: const Duration(milliseconds: 320),
+      switchInCurve: _easeOut,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, a) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(
+          scale: Tween(begin: 0.6, end: 1.0).animate(a),
+          child: child,
+        ),
+      ),
+      child: busy
+          ? const SizedBox(
+              key: ValueKey('spin'),
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: hood,
+                strokeCap: StrokeCap.round,
+              ),
+            )
+          : _SymIcon(
+              CupertinoIcons.power,
+              key: const ValueKey('icon'),
+              size: size * 0.5,
+              color: Color.lerp(Colors.white, const Color(0xFFF2600C), lit),
+            ),
+    ),
+  );
 }
 
 /// Тёмная карта в духе Карт Apple: пиксели суши, дуга маршрута, внизу
@@ -3740,12 +3864,10 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
       ).createShader(r),
       child: child,
     );
-    return DecoratedBox(
-      decoration: _cardDeco,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: ColoredBox(
-          color: Colors.white,
+    return _Glass(
+      radius: 24,
+      child: SizedBox.expand(
+        child: SizedBox.expand(
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -3796,13 +3918,7 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
                             children: [
                               _FlagChip(country),
                               const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  server,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
+                              Text(server, maxLines: 1),
                               ValueListenableBuilder(
                                 valueListenable: widget.pings,
                                 builder: (context, map, _) {
@@ -3820,8 +3936,8 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
                               ),
                               if (onPick != null) ...[
                                 const SizedBox(width: 6),
-                                const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
+                                const _SymIcon(
+                                  CupertinoIcons.chevron_down,
                                   size: 20,
                                   color: Color(0xFF8E8E93),
                                 ),
@@ -3977,7 +4093,7 @@ class _MapPainter extends CustomPainter {
     Offset at((int, int) p) =>
         Offset(ox + (p.$1 + 0.5) * cell, oy + (p.$2 + 0.5) * cell);
     if (land) {
-      final paint = Paint()..color = const Color(0xFFE3E3E8);
+      final paint = Paint()..color = const Color(0xFFCFCFD8);
       final side = cell * 0.62;
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
@@ -4196,7 +4312,7 @@ class _UpdateBar extends StatelessWidget {
           IconButton(
             onPressed: busy ? null : onClose,
             tooltip: 'Позже',
-            icon: const Icon(Icons.close, size: 18),
+            icon: const _SymIcon(CupertinoIcons.xmark, size: 18),
             color: _sysSec,
             constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
           ),
@@ -4236,10 +4352,10 @@ class _SetRow extends StatelessWidget {
                 color: tint,
                 borderRadius: BorderRadius.circular(7),
               ),
-              child: Icon(icon, size: 18, color: Colors.white),
+              child: _SymIcon(icon, size: 18, color: Colors.white),
             ),
             const SizedBox(width: 12),
-            Text(title, style: const TextStyle(fontSize: 15, color: ink)),
+            Text(title, style: const TextStyle(fontSize: 14, color: ink)),
             const SizedBox(width: 16),
             // Значение занимает остаток строки и прижато вправо; длинное
             // обрезается многоточием, а не наезжает на подпись.
@@ -4249,7 +4365,7 @@ class _SetRow extends StatelessWidget {
                   : Align(
                       alignment: Alignment.centerRight,
                       child: DefaultTextStyle(
-                        style: const TextStyle(fontSize: 15, color: _sysSec),
+                        style: const TextStyle(fontSize: 14, color: _sysSec),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         child: value!,
@@ -4259,8 +4375,8 @@ class _SetRow extends StatelessWidget {
             if (onTap != null)
               const Padding(
                 padding: EdgeInsets.only(left: 4),
-                child: Icon(
-                  Icons.chevron_right_rounded,
+                child: _SymIcon(
+                  CupertinoIcons.chevron_right,
                   size: 20,
                   color: _sysTer,
                 ),
@@ -4298,21 +4414,23 @@ class _SetGroup extends StatelessWidget {
             style: const TextStyle(fontSize: 12, color: _sysSec),
           ),
         ),
-      Material(
-        color: surface,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        child: Column(
-          children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0)
-                const Padding(
-                  padding: EdgeInsets.only(left: 55),
-                  child: Divider(height: 0.5, thickness: 0.5, color: _sysSep),
-                ),
-              rows[i],
+      _Glass(
+        radius: 18,
+        opacity: 0.62,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 55),
+                    child: Divider(height: 0.5, thickness: 0.5, color: _sysSep),
+                  ),
+                rows[i],
+              ],
             ],
-          ],
+          ),
         ),
       ),
       if ((footnoteError ?? footnote) != null)
@@ -4378,6 +4496,23 @@ class _SysSwitch extends StatelessWidget {
 /// Вход и посадка элементов.
 const _easeOut = Cubic(0.16, 1, 0.3, 1);
 
+/// Пружина как в iOS: быстро разгоняется, чуть перелетает (на 2–3 %) и
+/// мягко садится на место. Затухание 0,78 — как у системных переходов.
+class _AppleSpring extends Curve {
+  static const damping = 0.78;
+  static const omega = 9.0;
+  const _AppleSpring();
+  @override
+  double transformInternal(double t) {
+    final wd = omega * math.sqrt(1 - damping * damping);
+    final env = math.exp(-damping * omega * t);
+    return 1 -
+        env * (math.cos(wd * t) + damping * omega / wd * math.sin(wd * t));
+  }
+}
+
+const _spring = _AppleSpring();
+
 /// Смена цвета и состояния.
 const _easeInOut = Cubic(0.65, 0, 0.35, 1);
 
@@ -4405,12 +4540,27 @@ class _ViewSwitcherState extends State<_ViewSwitcher>
     with SingleTickerProviderStateMixin {
   late final c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
-    value: 1,
+    duration: const Duration(milliseconds: 900),
   );
   Widget? _old;
   String? _oldKey;
   int _dir = 0;
+
+  bool _started = false;
+
+  // Первое появление окна — как раскрытие iPhone Duo: интерфейс выходит
+  // из размытия в фокус и чуть сжимается на место.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (_calm(context)) {
+      c.value = 1;
+    } else {
+      c.forward(from: 0);
+    }
+  }
 
   @override
   void didUpdateWidget(_ViewSwitcher o) {
@@ -4451,30 +4601,46 @@ class _ViewSwitcherState extends State<_ViewSwitcher>
             final t = c.value;
             if (t == 1 && !old) return child!;
             if (old) {
-              final fade =
-                  1 - Curves.easeIn.transform((t / 0.4).clamp(0.0, 1.0));
+              // Уходящий экран расфокусируется и тает.
+              final k = (t / 0.45).clamp(0.0, 1.0);
+              final fade = 1 - Curves.easeIn.transform(k);
               final dx = -_dir * shift * _easeInOut.transform(t);
-              final s = _dir == 0 ? 1 - 0.015 * t : 1.0;
+              final s = _dir == 0 ? 1 - 0.02 * t : 1.0;
               return Opacity(
                 opacity: fade,
-                child: Transform.translate(
-                  offset: Offset(dx, 0),
-                  child: Transform.scale(scale: s, child: child),
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 8 * k, sigmaY: 8 * k),
+                  child: Transform.translate(
+                    offset: Offset(dx, 0),
+                    child: Transform.scale(scale: s, child: child),
+                  ),
                 ),
               );
             }
-            // Новый экран вступает, когда старый почти ушёл.
-            final k = ((t - 0.22) / 0.78).clamp(0.0, 1.0);
-            final e = _easeOut.transform(k);
+            // Новый экран вступает, когда старый почти ушёл: из размытия в
+            // фокус, по ширине чуть растянут и пружиной садится на место.
+            final k = ((t - 0.18) / 0.82).clamp(0.0, 1.0);
+            final e = _spring.transform(k);
+            final f = Curves.easeOut.transform(k);
             final dx = _dir * shift * (1 - e);
-            final s = _dir == 0 ? 0.97 + 0.03 * e : 1.0;
-            return Opacity(
-              opacity: Curves.easeOut.transform(k),
-              child: Transform.translate(
-                offset: Offset(dx, _dir == 0 ? 8 * (1 - e) : 0),
-                child: Transform.scale(scale: s, child: child),
+            final sx = _dir == 0 ? 1 + 0.045 * (1 - e) : 1.0;
+            final sy = _dir == 0 ? 1 + 0.015 * (1 - e) : 1.0;
+            final blur = 12 * (1 - f);
+            Widget w = Transform.translate(
+              offset: Offset(dx, 0),
+              child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.diagonal3Values(sx, sy, 1),
+                child: child,
               ),
             );
+            if (blur > 0.05) {
+              w = ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                child: w,
+              );
+            }
+            return Opacity(opacity: f, child: w);
           },
           child: RepaintBoundary(child: child),
         ),
@@ -4602,7 +4768,7 @@ const _accent = Color(0xFFF2600C);
 
 /// Высота нижнего меню вместе с отступом над ним: столько оставляем
 /// снизу у экранов, чтобы последний элемент не прятался под стеклом.
-const _tabBarH = 64.0;
+const _tabBarH = 70.0;
 const _tabClear = _tabBarH + 16;
 
 /// Белая карточка содержимого: крупное плавное скругление, без тени.
@@ -4615,60 +4781,67 @@ class _Card extends StatelessWidget {
   final Widget child;
   const _Card({required this.child});
   @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: _cardDeco.copyWith(borderRadius: BorderRadius.circular(20)),
+  Widget build(BuildContext context) => _Glass(
+    radius: 20,
+    opacity: 0.62,
     child: Material(type: MaterialType.transparency, child: child),
   );
 }
 
-/// Стекло для элементов управления над содержимым: размытие того, что
-/// под ним, светлая заливка, тонкий светлый блик по краю и едва заметная
-/// тёмная кромка, чтобы капсула читалась на белом.
+/// Liquid Glass по мотивам macOS 26: размытие того, что под панелью,
+/// полупрозрачная заливка, блик по верхней кромке и светлый ободок,
+/// который ярче сверху-слева, как от источника света. [tint] — цвет
+/// стекла (белый для обычных панелей), [opacity] — насколько оно плотное.
 class _Glass extends StatelessWidget {
   final Widget child;
   final double radius;
-  const _Glass({required this.child, required this.radius});
+  final Color tint;
+  final double opacity;
+  final bool shadow;
+  const _Glass({
+    required this.child,
+    required this.radius,
+    this.tint = Colors.white,
+    this.opacity = 0.6,
+    this.shadow = true,
+  });
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        // Мягкая тень отделяет стекло от содержимого под ним, как у
-        // системных панелей. Не свечение: тёмная, широкая, очень слабая.
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
+        // Тень широкая и очень слабая: стекло чуть приподнято над фоном.
+        boxShadow: shadow
+            ? const [
+                BoxShadow(
+                  color: Color(0x12000000),
+                  blurRadius: 30,
+                  offset: Offset(0, 10),
+                ),
+              ]
+            : null,
       ),
       child: ClipRRect(
         borderRadius: r,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: r,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white.withValues(alpha: 0.66),
-                  Colors.white.withValues(alpha: 0.5),
-                ],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.9),
-                width: 0.8,
-              ),
-            ),
+          // Как у Apple: фон под стеклом размыт и чуть насыщеннее.
+          filter: ImageFilter.compose(
+            outer: ColorFilter.matrix(_satMatrix(1.3, 1.0)),
+            inner: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          ),
+          child: CustomPaint(
+            foregroundPainter: _GlassEdge(radius),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: r,
-                border: Border.all(color: const Color(0x0F000000), width: 0.5),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    tint.withValues(alpha: math.min(1, opacity + 0.08)),
+                    tint.withValues(alpha: opacity - 0.06),
+                  ],
+                ),
               ),
               child: child,
             ),
@@ -4679,14 +4852,162 @@ class _Glass extends StatelessWidget {
   }
 }
 
+/// Блик и ободок стекла: сверху мягкий светлый отсвет, по краю тонкая
+/// линия, яркая у верхнего левого угла и почти пропадающая к середине.
+class _GlassEdge extends CustomPainter {
+  final double radius;
+  const _GlassEdge(this.radius);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rr = RRect.fromRectAndRadius(
+      rect.deflate(0.75),
+      Radius.circular(radius - 0.75),
+    );
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+    // Толщина стекла: вдоль края изнутри мягкая светлая полоса, как будто
+    // свет преломляется в скруглённой кромке. Сверху слева ярче.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect.deflate(1), Radius.circular(radius - 1)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: 0.85),
+            Colors.white.withValues(alpha: 0.25),
+            Colors.white.withValues(alpha: 0.2),
+            Colors.white.withValues(alpha: 0.6),
+          ],
+          stops: const [0, 0.4, 0.65, 1],
+        ).createShader(rect),
+    );
+    // Блик в верхнем левом углу, вытянутый вдоль края.
+    final hl = Rect.fromLTWH(
+      size.width * 0.06,
+      -2,
+      size.width * 0.4,
+      math.min(size.height * 0.1, 10),
+    );
+    canvas.drawOval(
+      hl,
+      Paint()
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4)
+        ..color = Colors.white.withValues(alpha: 0.22),
+    );
+    // Едва заметная тень у нижней кромки изнутри: стекло выпуклое.
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height - 14, size.width, 14),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withValues(alpha: 0),
+            Colors.black.withValues(alpha: 0.035),
+          ],
+        ).createShader(Rect.fromLTWH(0, size.height - 14, size.width, 14)),
+    );
+    canvas.restore();
+    // Тонкий ободок: яркий сверху слева и снизу справа, почти пропадает
+    // на боках, как у стекла Apple.
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..shader = SweepGradient(
+          center: Alignment.center,
+          colors: [
+            Colors.white.withValues(alpha: 0.75), // справа
+            Colors.white.withValues(alpha: 0.95), // снизу справа
+            Colors.white.withValues(alpha: 0.2), // снизу
+            Colors.white.withValues(alpha: 0.15), // слева снизу
+            Colors.white.withValues(alpha: 0.9), // слева
+            Colors.white, // сверху слева
+            Colors.white.withValues(alpha: 0.35), // сверху справа
+            Colors.white.withValues(alpha: 0.75),
+          ],
+          stops: const [0, 0.12, 0.25, 0.4, 0.5, 0.62, 0.8, 1],
+        ).createShader(rect),
+    );
+    // Едва заметная тёмная кромка снаружи: стекло читается на светлом.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.5
+        ..color = const Color(0x12000000),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlassEdge o) => o.radius != radius;
+}
+
+/// Фон окна. На Маке под ним системный материал (NSVisualEffectView),
+/// поэтому заливка полупрозрачная; на Windows — ровная. Поверх — два
+/// мягких тёплых пятна: стеклу нужно, что размывать и преломлять.
+class _Backdrop extends StatelessWidget {
+  const _Backdrop();
+
+  // Фон свой, непрозрачный: слева персик сверху и небо снизу, справа
+  // лаванда сверху и сливки снизу, переходы плавные; поверх светлая дымка.
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFF8C5B1), Color(0xFFBDB1E2), Color(0xFFA3D3E2)],
+            stops: [0, 0.45, 1],
+          ),
+        ),
+      ),
+      ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => const LinearGradient(
+          colors: [Color(0x00000000), Color(0xFF000000)],
+          stops: [0.15, 0.95],
+        ).createShader(r),
+        child: const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFBBB0E3), Color(0xFFC0B4E2), Color(0xFFF7E1BE)],
+              stops: [0, 0.5, 1],
+            ),
+          ),
+        ),
+      ),
+      const ColoredBox(color: Color(0x99F2F2F7)),
+    ],
+  );
+}
+
+/// Мак: заголовок окна прозрачный, сверху нужен отступ; значки SF Symbols.
+final bool _isMacGlass =
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
+
 /// Стеклянная капсула со страной поверх карты.
 class _LightPill extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   const _LightPill({required this.child, this.onTap});
   @override
-  Widget build(BuildContext context) => _Glass(
+  Widget build(BuildContext context) => _Press(scale: 0.96, child: _glass());
+
+  Widget _glass() => _Glass(
     radius: 22,
+    opacity: 0.7,
     child: Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -4696,13 +5017,18 @@ class _LightPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Center(
             widthFactor: 1,
-            child: DefaultTextStyle(
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: ink,
+            // В узком окне длинное «Нидерланды, Амстердам» не обрезается,
+            // а чуть уменьшается целиком.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: DefaultTextStyle(
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: ink,
+                ),
+                child: child,
               ),
-              child: child,
             ),
           ),
         ),
@@ -4729,38 +5055,44 @@ class _StatsCard extends StatelessWidget {
     required String label,
     required Widget value,
     Widget? footer,
-  }) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-    decoration: _cardDeco,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 18, color: _accent),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: _accent,
+  }) => _Glass(
+    radius: 24,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Подпись целиком: в узком окне уменьшается, а не обрезается.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SymIcon(icon, size: 16, color: _accent),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.1,
+                    color: _sysSec,
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-        const Spacer(),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: value,
-        ),
-        ?footer,
-      ],
+          ),
+          const Spacer(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: value,
+          ),
+          ?footer,
+        ],
+      ),
     ),
   );
 
@@ -4770,23 +5102,23 @@ class _StatsCard extends StatelessWidget {
     children: [
       Expanded(
         child: _tile(
-          icon: Icons.schedule_rounded,
+          icon: CupertinoIcons.clock_fill,
           label: 'Подключение',
           value: TweenAnimationBuilder<Color?>(
             tween: ColorTween(end: timeOn ? ink : _sysTer),
             duration: const Duration(milliseconds: 500),
             curve: _easeInOut,
             builder: (context, c, _) =>
-                _statValue(time, size: 26, color: c ?? ink),
+                _statValue(time, size: 22, color: c ?? ink),
           ),
         ),
       ),
       const SizedBox(width: 16),
       Expanded(
         child: _tile(
-          icon: Icons.calendar_today_rounded,
+          icon: CupertinoIcons.calendar,
           label: 'Доступ',
-          value: _statValue(days, size: 26, color: _accent),
+          value: _statValue(days, size: 22, color: _accent),
           footer: progress == null
               ? null
               : Padding(
@@ -4800,6 +5132,7 @@ class _StatsCard extends StatelessWidget {
                       builder: (context, v, _) => LinearProgressIndicator(
                         value: v,
                         minHeight: 6,
+                        borderRadius: BorderRadius.circular(3),
                         backgroundColor: const Color(0xFFEFEFF4),
                         color: _accent,
                       ),
@@ -4820,70 +5153,161 @@ class _TabBar extends StatelessWidget {
   const _TabBar({required this.index, required this.onTap});
 
   static const _items = [
-    (Icons.home_rounded, Icons.home_outlined, 'Главная'),
-    (Icons.dns_rounded, Icons.dns_outlined, 'Серверы'),
-    (Icons.rocket_launch_rounded, Icons.rocket_launch_outlined, 'Режимы'),
-    (Icons.settings_rounded, Icons.settings_outlined, 'Настройки'),
+    (CupertinoIcons.house_fill, CupertinoIcons.house, 'Главная'),
+    (CupertinoIcons.globe, CupertinoIcons.globe, 'Серверы'),
+    (
+      CupertinoIcons.slider_horizontal_3,
+      CupertinoIcons.slider_horizontal_3,
+      'Режимы',
+    ),
+    (CupertinoIcons.gear_alt_fill, CupertinoIcons.gear_alt, 'Настройки'),
   ];
 
   @override
   Widget build(BuildContext context) => _Glass(
     radius: _tabBarH / 2,
+    opacity: 0.55,
     child: SizedBox(
       height: _tabBarH,
       child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Row(
-          children: [
-            for (var i = 0; i < _items.length; i++)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: i == index,
-                  label: _items[i].$3,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 320),
-                    curve: _easeOut,
-                    decoration: BoxDecoration(
-                      color: i == index
-                          ? const Color(0x14000000)
-                          : const Color(0x00000000),
-                      borderRadius: BorderRadius.circular(_tabBarH / 2 - 4),
-                    ),
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(_tabBarH / 2 - 4),
-                        onTap: () => onTap(i),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              i == index ? _items[i].$1 : _items[i].$2,
-                              size: 22,
-                              color: i == index ? _accent : ink,
-                            ),
-                            const SizedBox(height: 2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                _items[i].$3,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: i == index ? _accent : ink,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+        padding: const EdgeInsets.all(5),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth / _items.length;
+            return Stack(
+              children: [
+                // Подсветка выбранной вкладки — капля стекла: перетекает к
+                // новой вкладке пружиной, в пути растягивается и светлеет.
+                TweenAnimationBuilder<double>(
+                  tween: Tween(end: index.toDouble()),
+                  duration: Duration(milliseconds: _calm(context) ? 0 : 620),
+                  curve: _spring,
+                  builder: (context, x, _) {
+                    final d = (x - x.roundToDouble()).abs() * 2; // 0..1
+                    final grow = w * 0.35 * d;
+                    return Positioned(
+                      left: x * w - grow / 2,
+                      top: 2 * d,
+                      bottom: 2 * d,
+                      width: w + grow,
+                      child: _TabDrop(travel: d),
+                    );
+                  },
                 ),
+                Row(
+                  children: [
+                    for (var i = 0; i < _items.length; i++)
+                      Expanded(child: _tabItem(i)),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  Widget _tabItem(int i) => Semantics(
+    button: true,
+    selected: i == index,
+    label: _items[i].$3,
+    child: _Press(
+      onTap: () => onTap(i),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          _SymIcon(
+            i == index ? _items[i].$1 : _items[i].$2,
+            size: 24,
+            color: i == index ? _accent : ink,
+          ),
+          const SizedBox(height: 3),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 260),
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.1,
+                  color: i == index ? _accent : ink,
+                ),
+                child: Text(_items[i].$3, maxLines: 1),
               ),
-          ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Капля под выбранной вкладкой. На месте — лёгкая серая подложка, в пути
+/// превращается в прозрачную линзу со светлой кромкой.
+class _TabDrop extends StatelessWidget {
+  final double travel;
+  const _TabDrop({required this.travel});
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(_tabBarH / 2 - 4);
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          color: Color.lerp(
+            const Color(0x0F000000),
+            Colors.white.withValues(alpha: 0.55),
+            travel,
+          ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.9 * travel),
+            width: 1,
+          ),
+          boxShadow: travel > 0.01
+              ? [
+                  BoxShadow(
+                    color: Color.fromRGBO(0, 0, 0, 0.08 * travel),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+      ),
+    );
+  }
+}
+
+/// Нажатие как в iOS: элемент чуть проседает и пружиной возвращается.
+class _Press extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  const _Press({required this.child, this.onTap, this.scale = 0.92});
+  @override
+  State<_Press> createState() => _PressState();
+}
+
+class _PressState extends State<_Press> {
+  bool down = false;
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+    child: Listener(
+      onPointerDown: (_) => setState(() => down = true),
+      onPointerUp: (_) => setState(() => down = false),
+      onPointerCancel: (_) => setState(() => down = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: down && !_calm(context) ? widget.scale : 1,
+          duration: Duration(milliseconds: down ? 120 : 520),
+          curve: down ? Curves.easeOut : _spring,
+          child: widget.child,
         ),
       ),
     ),
@@ -4919,7 +5343,7 @@ class _ModeRow extends StatelessWidget {
               color: checked ? _peach : const Color(0xFFF2F2F7),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 20, color: checked ? _accent : _sysSec),
+            child: _SymIcon(icon, size: 20, color: checked ? _accent : _sysSec),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -4951,7 +5375,11 @@ class _ModeRow extends StatelessWidget {
             child: checked
                 ? const Align(
                     alignment: Alignment.centerRight,
-                    child: Icon(Icons.check_rounded, size: 20, color: _accent),
+                    child: _SymIcon(
+                      CupertinoIcons.checkmark,
+                      size: 20,
+                      color: _accent,
+                    ),
                   )
                 : null,
           ),
@@ -4959,4 +5387,110 @@ class _ModeRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Значок SF Symbols. На Маке берётся настоящий системный значок (как в
+/// приложениях Apple), на Windows и в вебе — похожий из CupertinoIcons.
+final Map<IconData, String> _sf = {
+  CupertinoIcons.arrow_clockwise: 'arrow.clockwise',
+  CupertinoIcons.arrow_right: 'arrow.right',
+  CupertinoIcons.bolt_fill: 'bolt.fill',
+  CupertinoIcons.calendar: 'calendar',
+  CupertinoIcons.chat_bubble_fill: 'bubble.left.fill',
+  CupertinoIcons.checkmark: 'checkmark',
+  CupertinoIcons.chevron_down: 'chevron.down',
+  CupertinoIcons.chevron_right: 'chevron.right',
+  CupertinoIcons.clock_fill: 'clock.fill',
+  CupertinoIcons.device_laptop: 'laptopcomputer',
+  CupertinoIcons.device_phone_portrait: 'iphone',
+  CupertinoIcons.doc_on_clipboard: 'doc.on.clipboard',
+  CupertinoIcons.ellipsis: 'ellipsis',
+  CupertinoIcons.gear_alt: 'gearshape',
+  CupertinoIcons.gear_alt_fill: 'gearshape.fill',
+  CupertinoIcons.globe: 'globe',
+  CupertinoIcons.hourglass: 'hourglass',
+  CupertinoIcons.house: 'house',
+  CupertinoIcons.house_fill: 'house.fill',
+  CupertinoIcons.number: 'number',
+  CupertinoIcons.plus: 'plus',
+  CupertinoIcons.power: 'power',
+  CupertinoIcons.slider_horizontal_3: 'slider.horizontal.3',
+  CupertinoIcons.sparkles: 'sparkles',
+  CupertinoIcons.star_fill: 'star.fill',
+  CupertinoIcons.ticket_fill: 'ticket.fill',
+  CupertinoIcons.xmark: 'xmark',
+};
+
+const _sfChannel = MethodChannel('baton/sf');
+final _sfCache = <String, Future<Uint8List?>>{};
+// Уже полученные значки: показываем сразу, без пустого кадра.
+final _sfReady = <String, Uint8List?>{};
+
+Future<Uint8List?> _sfPng(String name, double size) {
+  final k = '$name@$size';
+  return _sfCache[k] ??= _sfChannel
+      .invokeMethod<Map>('png', {
+        'name': name,
+        'size': size,
+        'weight': size >= 20 ? 'medium' : 'regular',
+      })
+      .then((m) => _sfReady[k] = m?['png'] as Uint8List?)
+      .catchError((_) => _sfReady[k] = null);
+}
+
+class _SymIcon extends StatelessWidget {
+  final IconData icon;
+  final double? size;
+  final Color? color;
+  final String? semanticLabel;
+  const _SymIcon(
+    this.icon, {
+    super.key,
+    this.size,
+    this.color,
+    this.semanticLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final sz = size ?? theme.size ?? 24;
+    final c = color ?? theme.color ?? ink;
+    final name = _isMacGlass ? _sf[icon] : null;
+    final fallback = Icon(
+      icon,
+      size: sz,
+      color: c,
+      semanticLabel: semanticLabel,
+    );
+    if (name == null) return fallback;
+    final pt = (sz * 0.82).roundToDouble();
+    final key = '$name@$pt';
+    return SizedBox(
+      width: sz,
+      height: sz,
+      child: FutureBuilder<Uint8List?>(
+        future: _sfPng(name, pt),
+        initialData: _sfReady[key],
+        builder: (context, snap) {
+          final png = snap.data;
+          if (png == null) {
+            // Пока системный значок не пришёл, стоит похожий, без дыры.
+            return fallback;
+          }
+          return Image.memory(
+            png,
+            semanticLabel: semanticLabel,
+            width: sz,
+            height: sz,
+            fit: BoxFit.contain,
+            color: c,
+            colorBlendMode: BlendMode.srcIn,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+          );
+        },
+      ),
+    );
+  }
 }
