@@ -900,15 +900,17 @@ d.dataset.theme="mac";})();
 var D=document, R=D.documentElement;
 var REL="https://github.com/27team-pro/batonvpn-app/releases/download/latest/";
 /* Mac: отдельные сборки под процессор, вдвое легче общей.
-   Не узнали процессор: общая сборка, она работает на любом Маке. */
-var MAC=REL+"BatonVPN-macOS"+(/Macintosh|Mac OS X/.test(navigator.userAgent)?macArch():"")+".dmg";
+   Не узнали процессор: общая сборка, она работает на любом Маке.
+   Отдельные идут через /dl/: если файла ещё нет в релизе, сайт отдаст общую. */
+function macUrl(a){return a?"/dl/BatonVPN-macOS"+a+".dmg":REL+"BatonVPN-macOS.dmg"}
+var MAC=macUrl(/Macintosh|Mac OS X/.test(navigator.userAgent)?macArch():"");
 function macArch(){
   try{
     var ua=navigator.userAgentData;
     if(ua&&ua.getHighEntropyValues){
       ua.getHighEntropyValues(["architecture"]).then(function(v){
         var a=v.architecture==="arm"?"-arm64":v.architecture==="x86"?"-intel":"";
-        if(a){MAC=REL+"BatonVPN-macOS"+a+".dmg";if(typeof links==="function")links();}
+        if(a){MAC=macUrl(a);if(typeof links==="function")links();}
       }).catch(function(){});
     }
     var c=document.createElement("canvas"), gl=c.getContext("webgl");

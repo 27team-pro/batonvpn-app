@@ -63,6 +63,22 @@ export default {
         });
       }
     }
+    // Скачивание для Mac: отдельные сборки под процессор. Если такой сборки
+    // ещё нет в релизе (идёт сборка), отдаём общую: она работает на любом Маке.
+    const dl = url.pathname.match(/^\/dl\/(BatonVPN-macOS-(?:arm64|intel)\.dmg)$/);
+    if (dl) {
+      const REL = "https://github.com/27team-pro/batonvpn-app/releases/download/latest/";
+      let target = REL + "BatonVPN-macOS.dmg";
+      try {
+        const res = await fetch(REL + dl[1], {
+          method: "HEAD",
+          redirect: "manual",
+          cf: { cacheTtl: 60 },
+        });
+        if (res.status >= 300 && res.status < 400) target = REL + dl[1];
+      } catch (e) {}
+      return Response.redirect(target, 302);
+    }
     if (url.pathname === "/api/ip") {
       const cf = request.cf || {};
       const asn = Number(cf.asn) || null;
