@@ -4089,7 +4089,16 @@ class _MapPainter extends CustomPainter {
     // Карта заполняет плитку целиком (cover), без пустых полос сверху.
     final cell = math.max(size.width / cols, size.height / rows);
     final ox = (size.width - cols * cell) / 2;
-    final oy = (size.height - rows * cell) / 2;
+    // Карта по центру, но северные страны (Швеция, Финляндия, Эстония)
+    // не должны уезжать за верхний край: тогда сдвигаем карту вниз.
+    final from =
+        _RoutePainter._places[country.toUpperCase()] ??
+        _RoutePainter._places['NL']!;
+    final topRow = math.min(from.$2, _RoutePainter._me.$2) + 0.5;
+    final oy = math.min(
+      0.0,
+      math.max((size.height - rows * cell) / 2, (2.5 - topRow) * cell),
+    );
     Offset at((int, int) p) =>
         Offset(ox + (p.$1 + 0.5) * cell, oy + (p.$2 + 0.5) * cell);
     if (land) {
@@ -4115,7 +4124,10 @@ class _MapPainter extends CustomPainter {
           _RoutePainter._places['NL']!,
     );
     final b = at(_RoutePainter._me);
-    final ctrl = Offset((a.dx + b.dx) / 2, math.min(a.dy, b.dy) - cell * 4);
+    // Дуга не вылезает за верх плитки: чем выше точки, тем она площе.
+    final top = math.min(a.dy, b.dy);
+    final lift = math.max(0.0, math.min(cell * 4, (top - 12) * 2));
+    final ctrl = Offset((a.dx + b.dx) / 2, top - lift);
     // Маршрут идёт от «Вы» к серверу: огонёк и прорисовка бегут оттуда.
     final path = Path()
       ..moveTo(a.dx, a.dy)
@@ -4768,7 +4780,7 @@ const _accent = Color(0xFFF2600C);
 
 /// Высота нижнего меню вместе с отступом над ним: столько оставляем
 /// снизу у экранов, чтобы последний элемент не прятался под стеклом.
-const _tabBarH = 70.0;
+const _tabBarH = 76.0;
 const _tabClear = _tabBarH + 16;
 
 /// Белая карточка содержимого: крупное плавное скругление, без тени.
@@ -4815,9 +4827,9 @@ class _Glass extends StatelessWidget {
         boxShadow: shadow
             ? const [
                 BoxShadow(
-                  color: Color(0x12000000),
-                  blurRadius: 30,
-                  offset: Offset(0, 10),
+                  color: Color(0x0D000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 6),
                 ),
               ]
             : null,
@@ -4866,73 +4878,24 @@ class _GlassEdge extends CustomPainter {
     );
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
-    // Толщина стекла: вдоль края изнутри мягкая светлая полоса, как будто
-    // свет преломляется в скруглённой кромке. Сверху слева ярче.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.deflate(1), Radius.circular(radius - 1)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.85),
-            Colors.white.withValues(alpha: 0.25),
-            Colors.white.withValues(alpha: 0.2),
-            Colors.white.withValues(alpha: 0.6),
-          ],
-          stops: const [0, 0.4, 0.65, 1],
-        ).createShader(rect),
-    );
-    // Блик в верхнем левом углу, вытянутый вдоль края.
-    final hl = Rect.fromLTWH(
-      size.width * 0.06,
-      -2,
-      size.width * 0.4,
-      math.min(size.height * 0.1, 10),
-    );
-    canvas.drawOval(
-      hl,
-      Paint()
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4)
-        ..color = Colors.white.withValues(alpha: 0.22),
-    );
-    // Едва заметная тень у нижней кромки изнутри: стекло выпуклое.
-    canvas.drawRect(
-      Rect.fromLTWH(0, size.height - 14, size.width, 14),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.black.withValues(alpha: 0),
-            Colors.black.withValues(alpha: 0.035),
-          ],
-        ).createShader(Rect.fromLTWH(0, size.height - 14, size.width, 14)),
-    );
     canvas.restore();
-    // Тонкий ободок: яркий сверху слева и снизу справа, почти пропадает
-    // на боках, как у стекла Apple.
+    // Тонкий ободок: чуть ярче сверху слева и снизу справа, на боках почти
+    // пропадает. Без внутренних бликов и теней, карточка остаётся плоской.
     canvas.drawRRect(
       rr,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..shader = SweepGradient(
-          center: Alignment.center,
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 0.75), // справа
-            Colors.white.withValues(alpha: 0.95), // снизу справа
-            Colors.white.withValues(alpha: 0.2), // снизу
-            Colors.white.withValues(alpha: 0.15), // слева снизу
-            Colors.white.withValues(alpha: 0.9), // слева
-            Colors.white, // сверху слева
-            Colors.white.withValues(alpha: 0.35), // сверху справа
-            Colors.white.withValues(alpha: 0.75),
+            Colors.white.withValues(alpha: 0.9),
+            Colors.white.withValues(alpha: 0.3),
+            Colors.white.withValues(alpha: 0.3),
+            Colors.white.withValues(alpha: 0.7),
           ],
-          stops: const [0, 0.12, 0.25, 0.4, 0.5, 0.62, 0.8, 1],
+          stops: const [0, 0.35, 0.65, 1],
         ).createShader(rect),
     );
     // Едва заметная тёмная кромка снаружи: стекло читается на светлом.
@@ -5234,15 +5197,15 @@ class _TabBar extends StatelessWidget {
             size: 24,
             color: i == index ? _accent : ink,
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 5),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 260),
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 10,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.1,
                   color: i == index ? _accent : ink,
