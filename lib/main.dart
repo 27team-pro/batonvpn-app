@@ -3462,12 +3462,12 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                       // Низ плитки мягко размыт, Батон уходит в стекло, а не
                       // обрезается краем. Три слоя блюра дают плавный переход.
                       for (final (f, sigma) in const [
-                        (0.36, 0.3),
-                        (0.30, 0.6),
-                        (0.24, 0.9),
-                        (0.18, 1.3),
-                        (0.12, 1.7),
-                        (0.06, 2.2),
+                        (0.24, 0.2),
+                        (0.20, 0.4),
+                        (0.16, 0.6),
+                        (0.12, 0.8),
+                        (0.08, 1.0),
+                        (0.04, 1.2),
                       ])
                         Positioned(
                           left: 0,
@@ -3490,7 +3490,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                         left: 0,
                         right: 0,
                         bottom: 0,
-                        height: box.maxHeight * 0.36,
+                        height: box.maxHeight * 0.24,
                         child: IgnorePointer(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
@@ -3632,7 +3632,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(24),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                   child: CustomPaint(
                     foregroundPainter: const _GlassEdge(24),
                     child: glass,
@@ -4093,7 +4093,7 @@ class _MapPainter extends CustomPainter {
     Offset at((int, int) p) =>
         Offset(ox + (p.$1 + 0.5) * cell, oy + (p.$2 + 0.5) * cell);
     if (land) {
-      final paint = Paint()..color = const Color(0xFFE3E3E8);
+      final paint = Paint()..color = const Color(0xFFCFCFD8);
       final side = cell * 0.62;
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
@@ -4416,7 +4416,7 @@ class _SetGroup extends StatelessWidget {
         ),
       _Glass(
         radius: 18,
-        opacity: 0.5,
+        opacity: 0.62,
         child: Material(
           type: MaterialType.transparency,
           child: Column(
@@ -4625,7 +4625,7 @@ class _ViewSwitcherState extends State<_ViewSwitcher>
             final dx = _dir * shift * (1 - e);
             final sx = _dir == 0 ? 1 + 0.045 * (1 - e) : 1.0;
             final sy = _dir == 0 ? 1 + 0.015 * (1 - e) : 1.0;
-            final blur = 8 * (1 - f);
+            final blur = 12 * (1 - f);
             Widget w = Transform.translate(
               offset: Offset(dx, 0),
               child: Transform(
@@ -4783,7 +4783,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Glass(
     radius: 20,
-    opacity: 0.42,
+    opacity: 0.62,
     child: Material(type: MaterialType.transparency, child: child),
   );
 }
@@ -4802,7 +4802,7 @@ class _Glass extends StatelessWidget {
     required this.child,
     required this.radius,
     this.tint = Colors.white,
-    this.opacity = 0.4,
+    this.opacity = 0.6,
     this.shadow = true,
   });
   @override
@@ -4827,8 +4827,8 @@ class _Glass extends StatelessWidget {
         child: BackdropFilter(
           // Как у Apple: фон под стеклом размыт и чуть насыщеннее.
           filter: ImageFilter.compose(
-            outer: ColorFilter.matrix(_satMatrix(1.7, 1.0)),
-            inner: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            outer: ColorFilter.matrix(_satMatrix(1.3, 1.0)),
+            inner: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           ),
           child: CustomPaint(
             foregroundPainter: _GlassEdge(radius),
@@ -4888,16 +4888,16 @@ class _GlassEdge extends CustomPainter {
     );
     // Блик в верхнем левом углу, вытянутый вдоль края.
     final hl = Rect.fromLTWH(
-      size.width * 0.04,
-      -size.height * 0.02,
-      size.width * 0.5,
-      math.min(size.height * 0.22, 26),
+      size.width * 0.06,
+      -2,
+      size.width * 0.4,
+      math.min(size.height * 0.1, 10),
     );
     canvas.drawOval(
       hl,
       Paint()
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9)
-        ..color = Colors.white.withValues(alpha: 0.45),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4)
+        ..color = Colors.white.withValues(alpha: 0.22),
     );
     // Едва заметная тень у нижней кромки изнутри: стекло выпуклое.
     canvas.drawRect(
@@ -5019,7 +5019,7 @@ class _LightPill extends StatelessWidget {
 
   Widget _glass() => _Glass(
     radius: 22,
-    opacity: 0.55,
+    opacity: 0.7,
     child: Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -5174,7 +5174,7 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Glass(
     radius: _tabBarH / 2,
-    opacity: 0.36,
+    opacity: 0.55,
     child: SizedBox(
       height: _tabBarH,
       child: Padding(
