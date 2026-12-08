@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core/account.dart';
+import 'core/ping.dart';
 import 'core/system_proxy.dart';
 import 'core/updater.dart';
 import 'core/vless.dart';
@@ -116,6 +117,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final promoCtrl = TextEditingController();
   bool busyPromo = false;
   String? promoError;
+  // Запрос кода для входа на другом устройстве.
+  bool busyLogin = false;
   // Талон промокода на приветствии раскрывается по ссылке.
   bool showPromo = false;
   String? codeError;
@@ -222,6 +225,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (mode == 'update-failed') updateFailed = true;
       mode = 'off';
     }
+    if (mode == 'account' || mode == 'promo-error') {
+      settings = true;
+      if (mode == 'promo-error') {
+        promoCtrl.text = 'BATON-7K2P';
+        promoError = 'Такого кода нет. Проверьте, нет ли опечатки';
+      }
+    }
     if (mode == 'code-error') {
       codeCtrl.text = 'BATON-7K2P-Q9XW';
       codeError = 'Такого кода нет. Проверьте, нет ли опечатки';
@@ -232,6 +242,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         '?security=reality#Amsterdam';
     final acc = Account({
       'token': 'demo',
+      'id': 1042,
+      'devices': 1,
+      'max_devices': 3,
+      'support_url': 'https://t.me/vpnbaton_bot',
       'active': true,
       'trial': true,
       'expires_at': DateTime.now()
@@ -298,6 +312,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       );
     });
     if (subscriptionUrl != null) unawaited(_refreshSubscription(silent: true));
+    unawaited(_measure());
   }
 
   /// Нужен бонусный код: аккаунта нет или доступ закончился.
@@ -316,6 +331,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         servers.isEmpty ? 0 : servers.length - 1,
       );
     });
+    unawaited(_measure());
   }
 
   Future<void> _refreshAccount({bool silent = false}) async {
@@ -514,6 +530,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       state = VpnState.connecting;
       error = null;
     });
+    // «Самый быстрый»: если замеры устарели, меряем заново (недолго)
+    // и подключаемся к тому, кто ответил быстрее.
+    if (autoServer && servers.length > 1) {
+      final at = _pingedAt;
+      if (at == null || DateTime.now().difference(at).inSeconds > 60) {
+        await _measure(force: true)
+            .timeout(const Duration(seconds: 4), onTimeout: () {});
+        if (my != _attempt) return;
+      }
+      _pickFastest();
+    }
     try {
       final myIp = await _connectWithRetry(my);
       if (my != _attempt) return;
@@ -852,6 +879,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     busy: state == VpnState.connecting,
                     server: server,
                     country: _country,
+                    pings: pings,
+                    pingKey: has ? pingKey(servers[selected]) : '',
                     onPick: canPick ? () => _pickServer(context) : null,
                   ),
                 ),
@@ -1367,108 +1396,291 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           caption: 'Подписка',
           rows: [
             _SetRow(
-              icon: Icons.hourglass_bottom_rounded,
+              icon: Icons.workspace_premium_rounded,
               tint: const Color(0xFFFF9F0A),
-              title: 'Доступ',
-              value: Text(
-                days == null ? 'Свой ключ' : 'ещё $days ${_daysWord(days)}',
-              ),
-              onTap: account != null ? () => _refreshAccount() : null,
+              title: 'Тариф',
+              value: Text(_planText),
             ),
+            _SetRow(
+              icon: Icons.hourglass_bottom_rounded,
+              tint: hood,
+              title: 'Осталось',
+              value: Text(
+                days == null
+                    ? 'Свой ключ'
+                    : days <= 0
+                    ? 'Доступ закончился'
+                    : '$days ${_daysWord(days)}',
+              ),
+            ),
+            if (account != null)
+              _SetRow(
+                icon: Icons.event_rounded,
+                tint: const Color(0xFFFF6482),
+                title: 'Действует до',
+                value: Text(Account.date(account!.expiresAt)),
+              ),
+            if (account != null)
+              _SetRow(
+                icon: Icons.add_rounded,
+                tint: _sysGreen,
+                title: 'Продлить',
+                value: const Text('199 ₽ в месяц'),
+                onTap: _openPay,
+              ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        _SetGroup(
+          caption: 'Промокод',
+          footnote: promoError == null
+              ? 'Промокод добавит дни к доступу.'
+              : null,
+          footnoteError: promoError,
+          rows: [_promoRow()],
+        ),
+        if (account != null) ...[
+          const SizedBox(height: 22),
+          _SetGroup(
+            caption: 'Устройства',
+            rows: [
+              _SetRow(
+                icon: Icons.laptop_mac_rounded,
+                tint: const Color(0xFF0A84FF),
+                title: 'В аккаунте',
+                value: Text(
+                  account!.devices == null
+                      ? 'до ${account!.maxDevices}'
+                      : '${account!.devices} из ${account!.maxDevices}',
+                ),
+              ),
+              _SetRow(
+                icon: Icons.devices_rounded,
+                tint: const Color(0xFF5E5CE6),
+                title: 'Подключить ещё одно',
+                onTap: busyLogin ? null : _showLoginCode,
+                value: busyLogin
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: _sysSec,
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 22),
+        _SetGroup(
+          caption: 'Помощь',
+          rows: [
             if (support.isNotEmpty)
               _SetRow(
-                icon: Icons.question_mark_rounded,
-                tint: const Color(0xFF8E8E93),
-                title: 'Поддержка',
+                icon: Icons.chat_bubble_rounded,
+                tint: const Color(0xFF30B0C7),
+                title: 'Написать в поддержку',
                 onTap: () => launchUrl(
                   Uri.parse(support),
                   mode: LaunchMode.externalApplication,
                 ),
               ),
+            if (account?.id != null)
+              _SetRow(
+                icon: Icons.tag_rounded,
+                tint: const Color(0xFF8E8E93),
+                title: 'Номер аккаунта',
+                value: Text('${account!.id}'),
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: '${account!.id}'));
+                  _toast('Номер скопирован. Назовите его поддержке.');
+                },
+              ),
+            if (account != null)
+              _SetRow(
+                icon: Icons.refresh_rounded,
+                tint: const Color(0xFF8E8E93),
+                title: 'Обновить подписку',
+                onTap: () => _refreshAccount(),
+              ),
           ],
         ),
+        const SizedBox(height: 24),
       ],
     );
   }
 
-  /// Строка промокода внизу главного экрана: поле и кнопка-стрелка.
-  Widget _promoField() {
-    final border = promoError != null ? bad : tileLine;
-    return SizedBox(
-      height: 52,
-      child: TextField(
-        controller: promoCtrl,
-        textCapitalization: TextCapitalization.characters,
-        autocorrect: false,
-        enableSuggestions: false,
-        enabled: !busyPromo,
-        onSubmitted: _redeemPromo,
-        onChanged: (_) {
-          if (promoError != null) setState(() => promoError = null);
-        },
-        cursorColor: hood,
-        style: const TextStyle(
-          fontFamily: sans,
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          letterSpacing: 0,
-          color: ink,
-        ),
-        decoration: InputDecoration(
-          hintText: 'Промокод',
-          hintStyle: const TextStyle(
-            color: dim,
-            fontFamily: null,
-            letterSpacing: 0,
+  /// «Пробный период» / «Месяц или год» / «Закончился».
+  String get _planText {
+    final a = account;
+    if (a == null) return 'Свой ключ';
+    if (!a.isActiveNow) return 'Закончился';
+    return a.trial ? 'Пробный период' : 'Платный';
+  }
+
+  /// Поле промокода внутри группы настроек: ввод и «Применить».
+  Widget _promoRow() => SizedBox(
+    height: 46,
+    child: Padding(
+      padding: const EdgeInsets.only(left: 14, right: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 29,
+            height: 29,
+            decoration: BoxDecoration(
+              color: const Color(0xFFAF52DE),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: const Icon(
+              Icons.confirmation_number_rounded,
+              size: 17,
+              color: Colors.white,
+            ),
           ),
-          filled: true,
-          fillColor: surface,
-          isDense: true,
-          contentPadding: const EdgeInsets.fromLTRB(22, 16, 8, 16),
-          suffixIcon: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Material(
-              color: hood,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: busyPromo ? null : () => _redeemPromo(promoCtrl.text),
-                child: SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: busyPromo
-                      ? const Padding(
-                          padding: EdgeInsets.all(11),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 20,
-                          color: Colors.white,
-                        ),
-                ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextField(
+              controller: promoCtrl,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              enabled: !busyPromo,
+              onSubmitted: _redeemPromo,
+              onChanged: (_) {
+                if (promoError != null) setState(() => promoError = null);
+              },
+              cursorColor: hood,
+              style: const TextStyle(fontSize: 15, color: ink),
+              decoration: const InputDecoration(
+                hintText: 'Введите код',
+                hintStyle: TextStyle(color: _sysTer),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
-          suffixIconConstraints: const BoxConstraints(minHeight: 52),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: BorderSide(color: border),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: promoCtrl,
+            builder: (context, v, _) {
+              final ready = v.text.trim().isNotEmpty && !busyPromo;
+              return busyPromo
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 18),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: hood,
+                        ),
+                      ),
+                    )
+                  : TextButton(
+                      onPressed: ready
+                          ? () => _redeemPromo(promoCtrl.text)
+                          : null,
+                      style: TextButton.styleFrom(
+                        foregroundColor: hood,
+                        disabledForegroundColor: _sysTer,
+                        textStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: const Text('Применить'),
+                    );
+            },
           ),
-          disabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: BorderSide(color: border),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: BorderSide(
-              color: promoError != null ? bad : hood,
-              width: 1.5,
+        ],
+      ),
+    ),
+  );
+
+  /// Код для входа в этот аккаунт на другом компьютере.
+  Future<void> _showLoginCode() async {
+    setState(() => busyLogin = true);
+    final String code;
+    final int minutes;
+    try {
+      (code, minutes) = await AccountApi.loginCode();
+    } catch (e) {
+      if (mounted) _toast('$e');
+      return;
+    } finally {
+      if (mounted) setState(() => busyLogin = false);
+    }
+    if (!mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Код для другого устройства',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w600,
+                color: ink,
+              ),
             ),
-          ),
+            const SizedBox(height: 6),
+            Text(
+              'Установите Батон на другом компьютере и введите этот код '
+              'в поле промокода. Код работает $minutes минут.',
+              style: const TextStyle(fontSize: 14, height: 1.4, color: _sysSec),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              decoration: BoxDecoration(
+                color: page,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: SelectableText(
+                code,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 2,
+                  color: ink,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: code));
+                Navigator.pop(ctx);
+                _toast('Код скопирован');
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: hood,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: const Text('Скопировать'),
+            ),
+          ],
         ),
       ),
     );
@@ -1594,34 +1806,131 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return ('', label);
   }
 
+  // Пинг серверов: по адресу сервера — миллисекунды или null, если он не
+  // ответил. Нет ключа — ещё не меряли.
+  final pings = ValueNotifier<Map<String, int?>>({});
+  DateTime? _pingedAt;
+  Future<void>? _pinging;
+  Timer? _pingTimer;
+
+  /// Сам выбирает сервер с наименьшим пингом («Самый быстрый»). Включено,
+  /// пока человек не выбрал страну руками.
+  bool autoServer = true;
+  bool _autoLoaded = false;
+
+  /// Меряет пинг всех серверов. Без [force] не чаще раза в 30 секунд.
+  /// Раз в две минуты замер повторяется сам, чтобы цифры не устаревали.
+  Future<void> _measure({bool force = false}) {
+    final at = _pingedAt;
+    if (!force && at != null && DateTime.now().difference(at).inSeconds < 30) {
+      return Future.value();
+    }
+    final running = _pinging;
+    if (running != null) return running;
+    final f = _doMeasure();
+    _pinging = f;
+    f.whenComplete(() {
+      if (identical(_pinging, f)) _pinging = null;
+    });
+    return f;
+  }
+
+  Future<void> _doMeasure() async {
+    if (!_autoLoaded) {
+      final prefs = await SharedPreferences.getInstance();
+      autoServer = prefs.getBool('auto_server') ?? true;
+      _autoLoaded = true;
+    }
+    final list = [...servers];
+    if (list.isEmpty) return;
+    final res = await pingAll(list);
+    if (!mounted) return;
+    _pingedAt = DateTime.now();
+    pings.value = res;
+    _pickFastest();
+    _pingTimer ??= Timer.periodic(const Duration(minutes: 2), (t) {
+      if (!mounted) {
+        t.cancel();
+      } else if (state != VpnState.connecting) {
+        _measure();
+      }
+    });
+  }
+
+  /// В режиме «Самый быстрый» переключает выбор на сервер с лучшим пингом.
+  /// Во время подключения и в сети сервер не меняем.
+  void _pickFastest() {
+    if (!autoServer || servers.length < 2) return;
+    if (state == VpnState.connected) return;
+    final best = fastestIndex(servers, pings.value);
+    if (best == null || best == selected) return;
+    setState(() => selected = best);
+    SharedPreferences.getInstance().then((p) => p.setInt('selected', best));
+  }
+
+  String _countryAt(int i) =>
+      account?.servers
+          .where((s) => s.server != null)
+          .elementAtOrNull(i)
+          ?.country ??
+      '';
+
   void _pickServer(BuildContext context) {
+    unawaited(_measure(force: true));
+    Future<void> choose(BuildContext ctx, int? i) async {
+      Navigator.pop(ctx);
+      final auto = i == null;
+      setState(() {
+        autoServer = auto;
+        if (!auto) selected = i;
+      });
+      _pickFastest();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('auto_server', auto);
+      await prefs.setInt('selected', selected);
+    }
+
     showModalBottomSheet(
       context: context,
       backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        children: [
-          for (var i = 0; i < servers.length; i++)
-            ListTile(
-              title: Text(
-                _splitLabel(serverLabels[i]).$2,
-                style: const TextStyle(fontWeight: FontWeight.w500),
+      builder: (ctx) => ValueListenableBuilder(
+        valueListenable: pings,
+        builder: (ctx, map, _) {
+          final best = fastestIndex(servers, map);
+          return ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            children: [
+              _ServerRow(
+                leading: const Icon(Icons.bolt_rounded, size: 20, color: hood),
+                title: 'Самый быстрый',
+                subtitle: best == null
+                    ? 'Проверяем серверы'
+                    : _splitLabel(serverLabels[best]).$2,
+                checked: autoServer,
+                onTap: () => choose(ctx, null),
               ),
-              trailing: i == selected
-                  ? const PixelIcon(PixelIcons.check, size: 16, color: hood)
-                  : null,
-              onTap: () async {
-                Navigator.pop(ctx);
-                setState(() => selected = i);
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setInt('selected', i);
-              },
-            ),
-        ],
+              for (var i = 0; i < servers.length; i++)
+                () {
+                  final key = pingKey(servers[i]);
+                  final known = map.containsKey(key);
+                  final ms = map[key];
+                  final down = known && ms == null;
+                  return _ServerRow(
+                    leading: _FlagChip(_countryAt(i)),
+                    title: _splitLabel(serverLabels[i]).$2,
+                    ping: _PingText(known: known, ms: ms),
+                    dim: down,
+                    checked: !autoServer && i == selected,
+                    onTap: down ? null : () => choose(ctx, i),
+                  );
+                }(),
+            ],
+          );
+        },
       ),
     );
   }
@@ -2775,8 +3084,54 @@ List<double> _satMatrix(double s, double v) {
 class _FlagChip extends StatelessWidget {
   final String country;
   const _FlagChip(this.country);
+  // Скандинавские флаги: фон и крест, смещённый к древку.
+  static const _crosses = {
+    'SE': (0xFF006AA7, 0xFFFECC02),
+    'FI': (0xFFFFFFFF, 0xFF002F6C),
+    'DK': (0xFFC8102E, 0xFFFFFFFF),
+    'NO': (0xFFBA0C2F, 0xFF00205B),
+  };
+
+  Widget _frame(Widget child) => Container(
+    width: 20,
+    height: 14,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(3),
+      border: Border.all(color: const Color(0x1F000000), width: 0.5),
+    ),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final cross = _crosses[country.toUpperCase()];
+    if (cross != null) {
+      final (bg, fg) = cross;
+      return _frame(
+        ColoredBox(
+          color: Color(bg),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 6,
+                width: 3,
+                top: 0,
+                bottom: 0,
+                child: ColoredBox(color: Color(fg)),
+              ),
+              Positioned(
+                top: 5.5,
+                height: 3,
+                left: 0,
+                right: 0,
+                child: ColoredBox(color: Color(fg)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final f = _RoutePainter._flags[country.toUpperCase()];
     if (f == null) return const SizedBox.shrink();
     final (vertical, colors) = f;
@@ -2786,15 +3141,8 @@ class _FlagChip extends StatelessWidget {
           child: ColoredBox(color: Color(c), child: const SizedBox.expand()),
         ),
     ];
-    return Container(
-      width: 20,
-      height: 14,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: const Color(0x1F000000), width: 0.5),
-      ),
-      child: vertical ? Row(children: stripes) : Column(children: stripes),
+    return _frame(
+      vertical ? Row(children: stripes) : Column(children: stripes),
     );
   }
 }
@@ -3211,12 +3559,16 @@ class _DarkMapTile extends StatefulWidget {
   final bool busy;
   final String server;
   final String country;
+  final ValueNotifier<Map<String, int?>> pings;
+  final String pingKey;
   final VoidCallback? onPick;
   const _DarkMapTile({
     required this.on,
     required this.busy,
     required this.server,
     required this.country,
+    required this.pings,
+    required this.pingKey,
     required this.onPick,
   });
   @override
@@ -3388,6 +3740,22 @@ class _DarkMapTileState extends State<_DarkMapTile>
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            ValueListenableBuilder(
+                              valueListenable: widget.pings,
+                              builder: (context, map, _) {
+                                if (!map.containsKey(widget.pingKey)) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: _PingText(
+                                    known: true,
+                                    ms: map[widget.pingKey],
+                                    dark: true,
+                                  ),
+                                );
+                              },
+                            ),
                             if (onPick != null) ...[
                               const SizedBox(width: 6),
                               const Icon(
@@ -3408,6 +3776,107 @@ class _DarkMapTileState extends State<_DarkMapTile>
       ),
     );
   }
+}
+
+/// Пинг сервера в списке и на карте: «42 мс» серым, недоступный — красным.
+class _PingText extends StatelessWidget {
+  final bool known;
+  final int? ms;
+  final bool dark;
+  const _PingText({required this.known, required this.ms, this.dark = false});
+  @override
+  Widget build(BuildContext context) {
+    final down = known && ms == null;
+    return Text(
+      !known
+          ? '…'
+          : down
+          ? 'Недоступен'
+          : '$ms мс',
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: down
+            ? (dark ? const Color(0xFFFF6961) : bad)
+            : const Color(0xFF8E8E93),
+      ),
+    );
+  }
+}
+
+/// Строка в списке стран: флаг, название, пинг и галочка у выбранной.
+class _ServerRow extends StatelessWidget {
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final Widget? ping;
+  final bool checked;
+  final bool dim;
+  final VoidCallback? onTap;
+  const _ServerRow({
+    required this.leading,
+    required this.title,
+    this.subtitle,
+    this.ping,
+    this.checked = false,
+    this.dim = false,
+    this.onTap,
+  });
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          SizedBox(width: 28, child: Center(child: leading)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Opacity(
+              opacity: dim ? 0.45 : 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: ink,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF8E8E93),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          ?ping,
+          SizedBox(
+            width: 28,
+            child: checked
+                ? const Align(
+                    alignment: Alignment.centerRight,
+                    child: PixelIcon(PixelIcons.check, size: 16, color: hood),
+                  )
+                : null,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Тёмное «стекло» для пилюль над картой: размытие и тонкий светлый край.
@@ -3891,7 +4360,16 @@ class _SetRow extends StatelessWidget {
 class _SetGroup extends StatelessWidget {
   final String? caption;
   final List<Widget> rows;
-  const _SetGroup({this.caption, required this.rows});
+
+  /// Пояснение под группой; [footnoteError] показывается вместо него красным.
+  final String? footnote;
+  final String? footnoteError;
+  const _SetGroup({
+    this.caption,
+    required this.rows,
+    this.footnote,
+    this.footnoteError,
+  });
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -3921,6 +4399,18 @@ class _SetGroup extends StatelessWidget {
           ],
         ),
       ),
+      if ((footnoteError ?? footnote) != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
+          child: Text(
+            (footnoteError ?? footnote)!,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.35,
+              color: footnoteError != null ? bad : _sysSec,
+            ),
+          ),
+        ),
     ],
   );
 }
