@@ -3,6 +3,8 @@ import 'dart:io' show exit;
 import 'dart:math' as math;
 import 'dart:ui' show AppExitResponse, ImageFilter;
 
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -781,13 +783,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _view = view;
     }
     return Scaffold(
-      backgroundColor: page,
+      backgroundColor: _isMacGlass ? Colors.transparent : page,
       body: Stack(
         children: [
-          const Positioned.fill(child: ColoredBox(color: _warmBg)),
+          const Positioned.fill(child: _Backdrop()),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+              // На Маке заголовок окна прозрачный и лежит поверх: отступ под него.
+              padding: EdgeInsets.fromLTRB(20, _isMacGlass ? 40 : 20, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1215,10 +1218,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
         ),
         Material(
-          color: surface,
+          color: Colors.white.withValues(alpha: 0.66),
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0xCCFFFFFF), width: 1.2),
           ),
           child: InkWell(
             onTap: _toggle,
@@ -3347,20 +3351,30 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
           curve: _easeInOut,
           builder: (context, w, _) {
             final fg = Color.lerp(ink, Colors.white, w)!;
-            final tile = Material(
+            // Плитка — тонированное стекло: выключен — белое, включён —
+            // оранжевое, сквозь него чуть проступает фон.
+            final glass = Material(
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(24),
               ),
-              color: surface,
+              color: Colors.transparent,
               child: Ink(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Color.lerp(surface, const Color(0xFFFF9A4D), w)!,
-                      Color.lerp(surface, const Color(0xFFF2600C), w)!,
+                      Color.lerp(
+                        Colors.white.withValues(alpha: 0.7),
+                        const Color(0xEDFF9A4D),
+                        w,
+                      )!,
+                      Color.lerp(
+                        Colors.white.withValues(alpha: 0.56),
+                        const Color(0xF2F2600C),
+                        w,
+                      )!,
                     ],
                   ),
                 ),
@@ -3530,6 +3544,28 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+            );
+            final tile = DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 30,
+                    offset: Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: CustomPaint(
+                    foregroundPainter: const _GlassEdge(24),
+                    child: glass,
                   ),
                 ),
               ),
@@ -3740,12 +3776,10 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
       ).createShader(r),
       child: child,
     );
-    return DecoratedBox(
-      decoration: _cardDeco,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: ColoredBox(
-          color: Colors.white,
+    return _Glass(
+      radius: 24,
+      child: SizedBox.expand(
+        child: SizedBox.expand(
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -3796,13 +3830,7 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
                             children: [
                               _FlagChip(country),
                               const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  server,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
+                              Text(server, maxLines: 1),
                               ValueListenableBuilder(
                                 valueListenable: widget.pings,
                                 builder: (context, map, _) {
@@ -4298,21 +4326,23 @@ class _SetGroup extends StatelessWidget {
             style: const TextStyle(fontSize: 12, color: _sysSec),
           ),
         ),
-      Material(
-        color: surface,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        child: Column(
-          children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0)
-                const Padding(
-                  padding: EdgeInsets.only(left: 55),
-                  child: Divider(height: 0.5, thickness: 0.5, color: _sysSep),
-                ),
-              rows[i],
+      _Glass(
+        radius: 18,
+        opacity: 0.62,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 55),
+                    child: Divider(height: 0.5, thickness: 0.5, color: _sysSep),
+                  ),
+                rows[i],
+              ],
             ],
-          ],
+          ),
         ),
       ),
       if ((footnoteError ?? footnote) != null)
@@ -4615,60 +4645,63 @@ class _Card extends StatelessWidget {
   final Widget child;
   const _Card({required this.child});
   @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: _cardDeco.copyWith(borderRadius: BorderRadius.circular(20)),
+  Widget build(BuildContext context) => _Glass(
+    radius: 20,
+    opacity: 0.62,
     child: Material(type: MaterialType.transparency, child: child),
   );
 }
 
-/// Стекло для элементов управления над содержимым: размытие того, что
-/// под ним, светлая заливка, тонкий светлый блик по краю и едва заметная
-/// тёмная кромка, чтобы капсула читалась на белом.
+/// Liquid Glass по мотивам macOS 26: размытие того, что под панелью,
+/// полупрозрачная заливка, блик по верхней кромке и светлый ободок,
+/// который ярче сверху-слева, как от источника света. [tint] — цвет
+/// стекла (белый для обычных панелей), [opacity] — насколько оно плотное.
 class _Glass extends StatelessWidget {
   final Widget child;
   final double radius;
-  const _Glass({required this.child, required this.radius});
+  final Color tint;
+  final double opacity;
+  final bool shadow;
+  const _Glass({
+    required this.child,
+    required this.radius,
+    this.tint = Colors.white,
+    this.opacity = 0.6,
+    this.shadow = true,
+  });
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        // Мягкая тень отделяет стекло от содержимого под ним, как у
-        // системных панелей. Не свечение: тёмная, широкая, очень слабая.
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
+        // Тень широкая и очень слабая: стекло чуть приподнято над фоном.
+        boxShadow: shadow
+            ? const [
+                BoxShadow(
+                  color: Color(0x12000000),
+                  blurRadius: 30,
+                  offset: Offset(0, 10),
+                ),
+              ]
+            : null,
       ),
       child: ClipRRect(
         borderRadius: r,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: r,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white.withValues(alpha: 0.66),
-                  Colors.white.withValues(alpha: 0.5),
-                ],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.9),
-                width: 0.8,
-              ),
-            ),
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: CustomPaint(
+            foregroundPainter: _GlassEdge(radius),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: r,
-                border: Border.all(color: const Color(0x0F000000), width: 0.5),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    tint.withValues(alpha: math.min(1, opacity + 0.08)),
+                    tint.withValues(alpha: opacity - 0.06),
+                  ],
+                ),
               ),
               child: child,
             ),
@@ -4679,6 +4712,113 @@ class _Glass extends StatelessWidget {
   }
 }
 
+/// Блик и ободок стекла: сверху мягкий светлый отсвет, по краю тонкая
+/// линия, яркая у верхнего левого угла и почти пропадающая к середине.
+class _GlassEdge extends CustomPainter {
+  final double radius;
+  const _GlassEdge(this.radius);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rr = RRect.fromRectAndRadius(
+      rect.deflate(0.6),
+      Radius.circular(radius - 0.6),
+    );
+    canvas.save();
+    canvas.clipRRect(rr);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, math.min(size.height * 0.5, 90)),
+      Paint()
+        ..shader =
+            LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: 0.32),
+                Colors.white.withValues(alpha: 0),
+              ],
+            ).createShader(
+              Rect.fromLTWH(0, 0, size.width, math.min(size.height * 0.5, 90)),
+            ),
+    );
+    canvas.restore();
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: 0.95),
+            Colors.white.withValues(alpha: 0.25),
+            Colors.white.withValues(alpha: 0.15),
+            Colors.white.withValues(alpha: 0.6),
+          ],
+          stops: const [0, 0.35, 0.7, 1],
+        ).createShader(rect),
+    );
+    // Едва заметная тёмная кромка снаружи: стекло читается на светлом.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.5
+        ..color = const Color(0x14000000),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlassEdge o) => o.radius != radius;
+}
+
+/// Фон окна. На Маке под ним системный материал (NSVisualEffectView),
+/// поэтому заливка полупрозрачная; на Windows — ровная. Поверх — два
+/// мягких тёплых пятна: стеклу нужно, что размывать и преломлять.
+class _Backdrop extends StatelessWidget {
+  const _Backdrop();
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ColoredBox(color: _isMacGlass ? const Color(0x99F2F2F7) : _warmBg),
+      const Align(
+        alignment: Alignment(1.1, -0.95),
+        child: FractionallySizedBox(
+          widthFactor: 1.2,
+          heightFactor: 0.6,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                colors: [Color(0x47FFB27A), Color(0x00FFB27A)],
+              ),
+            ),
+          ),
+        ),
+      ),
+      const Align(
+        alignment: Alignment(-1.2, 0.55),
+        child: FractionallySizedBox(
+          widthFactor: 1.1,
+          heightFactor: 0.5,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                colors: [Color(0x33FFD2B0), Color(0x00FFD2B0)],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// На Маке окно прозрачное, под ним системный материал.
+final bool _isMacGlass =
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
+
 /// Стеклянная капсула со страной поверх карты.
 class _LightPill extends StatelessWidget {
   final Widget child;
@@ -4687,6 +4827,7 @@ class _LightPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Glass(
     radius: 22,
+    opacity: 0.7,
     child: Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -4696,13 +4837,18 @@ class _LightPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Center(
             widthFactor: 1,
-            child: DefaultTextStyle(
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: ink,
+            // В узком окне длинное «Нидерланды, Амстердам» не обрезается,
+            // а чуть уменьшается целиком.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: DefaultTextStyle(
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: ink,
+                ),
+                child: child,
               ),
-              child: child,
             ),
           ),
         ),
@@ -4729,38 +4875,43 @@ class _StatsCard extends StatelessWidget {
     required String label,
     required Widget value,
     Widget? footer,
-  }) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-    decoration: _cardDeco,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 18, color: _accent),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: _accent,
+  }) => _Glass(
+    radius: 24,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Подпись целиком: в узком окне уменьшается, а не обрезается.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: _accent),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: _accent,
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-        const Spacer(),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: value,
-        ),
-        ?footer,
-      ],
+          ),
+          const Spacer(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: value,
+          ),
+          ?footer,
+        ],
+      ),
     ),
   );
 
@@ -4829,6 +4980,7 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Glass(
     radius: _tabBarH / 2,
+    opacity: 0.55,
     child: SizedBox(
       height: _tabBarH,
       child: Padding(
