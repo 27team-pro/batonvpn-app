@@ -13,7 +13,66 @@ const directDomains = [
   'domain:ru',
   'domain:su',
   'domain:xn--p1ai', // .рф
+  // Российские сервисы на .com/.net/.gg и т.п.: их нет в category-ru,
+  // а зарубежные IP они режут или показывают «Кажется, у вас VPN».
+  // Игровые площадки и магазины ключей
+  'domain:playerok.com',
+  'domain:funpay.com',
+  'domain:ggsel.net',
+  'domain:ggsel.com',
+  'domain:plati.market',
+  'domain:oplata.info',
+  'domain:digiseller.market',
+  'domain:starvell.com',
+  'domain:steampay.com',
+  'domain:steambuy.com',
+  'domain:kupikod.com',
+  'domain:igm.gg',
+  'domain:zaka-zaka.com',
+  // Медиа и сервисы
+  'domain:habr.com',
+  'domain:habrastorage.org',
+  'domain:championat.com',
+  'domain:tinkoff.com',
+  'domain:1c.com',
 ];
+
+/// Сервисы, которые закрыты для России: всегда через сервер, даже если
+/// какой-то их адрес попал в российские списки или DNS вернул заглушку.
+const proxyDomains = [
+  'domain:openai.com',
+  'domain:chatgpt.com',
+  'domain:oaistatic.com',
+  'domain:oaiusercontent.com',
+  'domain:sora.com',
+  // Заблокированные в России: сразу через сервер, без проверки IP
+  'domain:instagram.com',
+  'domain:cdninstagram.com',
+  'domain:facebook.com',
+  'domain:fbcdn.net',
+  'domain:whatsapp.com',
+  'domain:whatsapp.net',
+  'domain:youtube.com',
+  'domain:googlevideo.com',
+  'domain:ytimg.com',
+  'domain:x.com',
+  'domain:twitter.com',
+  'domain:twimg.com',
+  'domain:discord.com',
+  'domain:discord.gg',
+  'domain:discordapp.com',
+  'domain:discordapp.net',
+  'domain:linkedin.com',
+  'domain:telegram.org',
+  'domain:t.me',
+  'domain:signal.org',
+  'domain:roblox.com',
+  'domain:claude.ai',
+  'domain:anthropic.com',
+  'domain:gemini.google.com',
+];
+/// Любой сайт, который стоит на российском IP, тоже идёт напрямую,
+/// даже если его домена нет в списках выше.
 const directIps = ['geoip:ru'];
 
 /// Собирает конфиг Xray: локальные SOCKS и HTTP прокси на 127.0.0.1.
@@ -109,7 +168,9 @@ String buildXrayConfig(VlessServer s, {bool splitRu = true}) {
       {'tag': 'block', 'protocol': 'blackhole'},
     ],
     'routing': {
-      'domainStrategy': 'AsIs',
+      // Домен не нашёлся в списках: узнаём его IP и проверяем geoip:ru.
+      // Так напрямую идут все сайты, размещённые в России.
+      'domainStrategy': splitRu ? 'IPIfNonMatch' : 'AsIs',
       'rules': [
         {
           'type': 'field',
@@ -126,6 +187,7 @@ String buildXrayConfig(VlessServer s, {bool splitRu = true}) {
           'outboundTag': 'direct',
         },
         if (splitRu) ...[
+          {'type': 'field', 'domain': proxyDomains, 'outboundTag': 'proxy'},
           {'type': 'field', 'domain': directDomains, 'outboundTag': 'direct'},
           {'type': 'field', 'ip': directIps, 'outboundTag': 'direct'},
         ],
