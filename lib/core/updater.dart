@@ -27,13 +27,37 @@ class Updater {
     '$_release/version.json',
   ];
 
+  /// Сборки для Mac отдельные под процессор: «-arm64» (M1 и новее)
+  /// и «-intel». Каждая вдвое легче общей.
   static String get downloadPage => Platform.isWindows
       ? '$_release/BatonVPN-Setup.exe'
-      : '$_release/BatonVPN-macOS.dmg';
+      : '$_release/BatonVPN-macOS${_macSuffix()}.dmg';
 
   static String get _package => Platform.isWindows
       ? '$_release/BatonVPN-Setup.exe'
-      : '$_release/BatonVPN-macOS.zip';
+      : '$_release/BatonVPN-macOS${_macSuffix()}.zip';
+
+  static String? _suffix;
+
+  /// Какой процессор у Мака. Спрашиваем у системы, а не смотрим на сборку:
+  /// сборка для Intel на M1 работает через Rosetta, и при обновлении
+  /// лучше поставить родную.
+  static String _macSuffix() {
+    if (_suffix != null) return _suffix!;
+    try {
+      final r = Process.runSync('/usr/sbin/sysctl', [
+        '-n',
+        'hw.optional.arm64',
+      ]);
+      final out = '${r.stdout}'.trim();
+      if (r.exitCode == 0 && out == '1') return _suffix = '-arm64';
+      // На Intel такого ключа нет или он 0.
+      return _suffix = '-intel';
+    } catch (_) {
+      // Не узнали: общая сборка работает на любом Маке.
+      return _suffix = '';
+    }
+  }
 
   /// Номер свежей сборки, если она новее этой. Иначе null.
   static Future<int?> check() async {
