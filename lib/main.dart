@@ -5155,7 +5155,11 @@ class _TabBar extends StatelessWidget {
   static const _items = [
     (CupertinoIcons.house_fill, CupertinoIcons.house, 'Главная'),
     (CupertinoIcons.globe, CupertinoIcons.globe, 'Серверы'),
-    (CupertinoIcons.arrow_branch, CupertinoIcons.arrow_branch, 'Режимы'),
+    (
+      CupertinoIcons.slider_horizontal_3,
+      CupertinoIcons.slider_horizontal_3,
+      'Режимы',
+    ),
     (CupertinoIcons.gear_alt_fill, CupertinoIcons.gear_alt, 'Настройки'),
   ];
 
@@ -5410,7 +5414,7 @@ final Map<IconData, String> _sf = {
   CupertinoIcons.number: 'number',
   CupertinoIcons.plus: 'plus',
   CupertinoIcons.power: 'power',
-  CupertinoIcons.arrow_branch: 'arrow.triangle.branch',
+  CupertinoIcons.slider_horizontal_3: 'slider.horizontal.3',
   CupertinoIcons.sparkles: 'sparkles',
   CupertinoIcons.star_fill: 'star.fill',
   CupertinoIcons.ticket_fill: 'ticket.fill',
