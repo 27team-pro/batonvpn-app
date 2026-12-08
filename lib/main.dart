@@ -827,26 +827,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: _ViewSwitcher(
-                            viewKey: view,
-                            // Вкладки правее — сдвиг вправо, левее — влево;
-                            // остальные смены экрана (приветствие, код) — мягкая.
-                            dir: () {
-                              final a = tabViews.indexOf(view);
-                              final b = tabViews.indexOf(_lastView);
-                              if (a < 0 || b < 0 || a == b) return 0;
-                              return a > b ? 1 : -1;
-                            }(),
-                            child: welcome
-                                ? _welcomeView()
-                                : code
-                                ? _codeView()
-                                : switch (tab) {
-                                    1 => _serversView(),
-                                    2 => _modesView(),
-                                    3 => _settingsView(),
-                                    _ => _mainView(),
-                                  },
+                          // Низ контента плавно тает: у скруглённых углов
+                          // меню не торчит обрезанный край списка.
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (r) => LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: const [
+                                Color(0xFF000000),
+                                Color(0xFF000000),
+                                Color(0x00000000),
+                              ],
+                              stops: [
+                                0,
+                                tabs ? (1 - 46 / r.height).clamp(0.0, 1.0) : 1,
+                                1,
+                              ],
+                            ).createShader(r),
+                            child: _ViewSwitcher(
+                              viewKey: view,
+                              // Вкладки правее — сдвиг вправо, левее — влево;
+                              // остальные смены экрана (приветствие, код) — мягкая.
+                              dir: () {
+                                final a = tabViews.indexOf(view);
+                                final b = tabViews.indexOf(_lastView);
+                                if (a < 0 || b < 0 || a == b) return 0;
+                                return a > b ? 1 : -1;
+                              }(),
+                              child: welcome
+                                  ? _welcomeView()
+                                  : code
+                                  ? _codeView()
+                                  : switch (tab) {
+                                      1 => _serversView(),
+                                      2 => _modesView(),
+                                      3 => _settingsView(),
+                                      _ => _mainView(),
+                                    },
+                            ),
                           ),
                         ),
                         // Меню-капсула из стекла плавает над содержимым:
@@ -2471,7 +2490,7 @@ class _StatusTileState extends State<_StatusTile>
         return Material(
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             side: BorderSide(
               color: Color.lerp(
                 tileLine,
@@ -3371,7 +3390,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
             final glass = Material(
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(18),
               ),
               color: Colors.transparent,
               child: Ink(
@@ -3620,7 +3639,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
             );
             final tile = DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(18),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x14000000),
@@ -3630,11 +3649,11 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                 ],
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(18),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                   child: CustomPaint(
-                    foregroundPainter: const _GlassEdge(24),
+                    foregroundPainter: const _GlassEdge(18),
                     child: glass,
                   ),
                 ),
@@ -3865,7 +3884,7 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
       child: child,
     );
     return _Glass(
-      radius: 24,
+      radius: 18,
       child: SizedBox.expand(
         child: SizedBox.expand(
           child: Stack(
@@ -4089,7 +4108,16 @@ class _MapPainter extends CustomPainter {
     // Карта заполняет плитку целиком (cover), без пустых полос сверху.
     final cell = math.max(size.width / cols, size.height / rows);
     final ox = (size.width - cols * cell) / 2;
-    final oy = (size.height - rows * cell) / 2;
+    // Карта по центру, но северные страны (Швеция, Финляндия, Эстония)
+    // не должны уезжать за верхний край: тогда сдвигаем карту вниз.
+    final from =
+        _RoutePainter._places[country.toUpperCase()] ??
+        _RoutePainter._places['NL']!;
+    final topRow = math.min(from.$2, _RoutePainter._me.$2) + 0.5;
+    final oy = math.min(
+      0.0,
+      math.max((size.height - rows * cell) / 2, (2.5 - topRow) * cell),
+    );
     Offset at((int, int) p) =>
         Offset(ox + (p.$1 + 0.5) * cell, oy + (p.$2 + 0.5) * cell);
     if (land) {
@@ -4115,7 +4143,10 @@ class _MapPainter extends CustomPainter {
           _RoutePainter._places['NL']!,
     );
     final b = at(_RoutePainter._me);
-    final ctrl = Offset((a.dx + b.dx) / 2, math.min(a.dy, b.dy) - cell * 4);
+    // Дуга не вылезает за верх плитки: чем выше точки, тем она площе.
+    final top = math.min(a.dy, b.dy);
+    final lift = math.max(0.0, math.min(cell * 4, (top - 12) * 2));
+    final ctrl = Offset((a.dx + b.dx) / 2, top - lift);
     // Маршрут идёт от «Вы» к серверу: огонёк и прорисовка бегут оттуда.
     final path = Path()
       ..moveTo(a.dx, a.dy)
@@ -4415,7 +4446,7 @@ class _SetGroup extends StatelessWidget {
           ),
         ),
       _Glass(
-        radius: 18,
+        radius: 14,
         opacity: 0.62,
         child: Material(
           type: MaterialType.transparency,
@@ -4768,7 +4799,11 @@ const _accent = Color(0xFFF2600C);
 
 /// Высота нижнего меню вместе с отступом над ним: столько оставляем
 /// снизу у экранов, чтобы последний элемент не прятался под стеклом.
-const _tabBarH = 70.0;
+const _tabBarH = 76.0;
+
+/// Скругление нижнего меню; плашка выбранной вкладки идёт параллельно
+/// ему: радиус меньше на ширину отступа (5).
+const _tabBarR = 22.0;
 const _tabClear = _tabBarH + 16;
 
 /// Белая карточка содержимого: крупное плавное скругление, без тени.
@@ -4782,7 +4817,7 @@ class _Card extends StatelessWidget {
   const _Card({required this.child});
   @override
   Widget build(BuildContext context) => _Glass(
-    radius: 20,
+    radius: 14,
     opacity: 0.62,
     child: Material(type: MaterialType.transparency, child: child),
   );
@@ -4815,9 +4850,9 @@ class _Glass extends StatelessWidget {
         boxShadow: shadow
             ? const [
                 BoxShadow(
-                  color: Color(0x12000000),
-                  blurRadius: 30,
-                  offset: Offset(0, 10),
+                  color: Color(0x0D000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 6),
                 ),
               ]
             : null,
@@ -4866,73 +4901,24 @@ class _GlassEdge extends CustomPainter {
     );
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
-    // Толщина стекла: вдоль края изнутри мягкая светлая полоса, как будто
-    // свет преломляется в скруглённой кромке. Сверху слева ярче.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.deflate(1), Radius.circular(radius - 1)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.85),
-            Colors.white.withValues(alpha: 0.25),
-            Colors.white.withValues(alpha: 0.2),
-            Colors.white.withValues(alpha: 0.6),
-          ],
-          stops: const [0, 0.4, 0.65, 1],
-        ).createShader(rect),
-    );
-    // Блик в верхнем левом углу, вытянутый вдоль края.
-    final hl = Rect.fromLTWH(
-      size.width * 0.06,
-      -2,
-      size.width * 0.4,
-      math.min(size.height * 0.1, 10),
-    );
-    canvas.drawOval(
-      hl,
-      Paint()
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4)
-        ..color = Colors.white.withValues(alpha: 0.22),
-    );
-    // Едва заметная тень у нижней кромки изнутри: стекло выпуклое.
-    canvas.drawRect(
-      Rect.fromLTWH(0, size.height - 14, size.width, 14),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.black.withValues(alpha: 0),
-            Colors.black.withValues(alpha: 0.035),
-          ],
-        ).createShader(Rect.fromLTWH(0, size.height - 14, size.width, 14)),
-    );
     canvas.restore();
-    // Тонкий ободок: яркий сверху слева и снизу справа, почти пропадает
-    // на боках, как у стекла Apple.
+    // Тонкий ободок: чуть ярче сверху слева и снизу справа, на боках почти
+    // пропадает. Без внутренних бликов и теней, карточка остаётся плоской.
     canvas.drawRRect(
       rr,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..shader = SweepGradient(
-          center: Alignment.center,
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 0.75), // справа
-            Colors.white.withValues(alpha: 0.95), // снизу справа
-            Colors.white.withValues(alpha: 0.2), // снизу
-            Colors.white.withValues(alpha: 0.15), // слева снизу
-            Colors.white.withValues(alpha: 0.9), // слева
-            Colors.white, // сверху слева
-            Colors.white.withValues(alpha: 0.35), // сверху справа
-            Colors.white.withValues(alpha: 0.75),
+            Colors.white.withValues(alpha: 0.9),
+            Colors.white.withValues(alpha: 0.3),
+            Colors.white.withValues(alpha: 0.3),
+            Colors.white.withValues(alpha: 0.7),
           ],
-          stops: const [0, 0.12, 0.25, 0.4, 0.5, 0.62, 0.8, 1],
+          stops: const [0, 0.35, 0.65, 1],
         ).createShader(rect),
     );
     // Едва заметная тёмная кромка снаружи: стекло читается на светлом.
@@ -4966,7 +4952,7 @@ class _Backdrop extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFF8C5B1), Color(0xFFBDB1E2), Color(0xFFA3D3E2)],
+            colors: [Color(0xFFFFE9CF), Color(0xFFFFC5A3), Color(0xFFDCC4FF)],
             stops: [0, 0.45, 1],
           ),
         ),
@@ -4980,15 +4966,14 @@ class _Backdrop extends StatelessWidget {
         child: const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFBBB0E3), Color(0xFFC0B4E2), Color(0xFFF7E1BE)],
-              stops: [0, 0.5, 1],
+              begin: Alignment.centerRight,
+              end: Alignment.centerLeft,
+              colors: [Color(0xFFFFD2B5), Color(0xFFE6D2FF)],
             ),
           ),
         ),
       ),
-      const ColoredBox(color: Color(0x99F2F2F7)),
+      const ColoredBox(color: Color(0xCCF2F2F7)),
       // Паттерн «тиснение»: белые воксельные морковки тон-в-тон (ChatGPT).
       // Плитка прозрачная, лежит поверх градиента и дымки.
       const DecoratedBox(
@@ -5018,7 +5003,7 @@ class _LightPill extends StatelessWidget {
   Widget build(BuildContext context) => _Press(scale: 0.96, child: _glass());
 
   Widget _glass() => _Glass(
-    radius: 22,
+    radius: 16,
     opacity: 0.7,
     child: Material(
       type: MaterialType.transparency,
@@ -5068,7 +5053,7 @@ class _StatsCard extends StatelessWidget {
     required Widget value,
     Widget? footer,
   }) => _Glass(
-    radius: 24,
+    radius: 18,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
@@ -5177,7 +5162,7 @@ class _TabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Glass(
-    radius: _tabBarH / 2,
+    radius: _tabBarR,
     opacity: 0.55,
     child: SizedBox(
       height: _tabBarH,
@@ -5234,15 +5219,15 @@ class _TabBar extends StatelessWidget {
             size: 24,
             color: i == index ? _accent : ink,
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 5),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 260),
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 10,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.1,
                   color: i == index ? _accent : ink,
@@ -5264,7 +5249,7 @@ class _TabDrop extends StatelessWidget {
   const _TabDrop({required this.travel});
   @override
   Widget build(BuildContext context) {
-    final r = BorderRadius.circular(_tabBarH / 2 - 4);
+    final r = BorderRadius.circular(_tabBarR - 5);
     return IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
