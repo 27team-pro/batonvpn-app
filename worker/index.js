@@ -41,6 +41,28 @@ export default {
     if (url.pathname.startsWith("/api/v1/") || url.pathname.startsWith("/sub/")) {
       return proxyBackend(request, url);
     }
+    // Номер свежей сборки приложения: приложение сверяет его со своим.
+    // Файл лежит в релизе latest на GitHub, кэшируем на 5 минут.
+    if (url.pathname === "/api/version") {
+      try {
+        const res = await fetch(
+          "https://github.com/27team-pro/batonvpn-app/releases/download/latest/version.json",
+          { cf: { cacheTtl: 300, cacheEverything: true } },
+        );
+        if (!res.ok) throw new Error(String(res.status));
+        return new Response(await res.text(), {
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "no-store",
+          },
+        });
+      } catch (e) {
+        return new Response(JSON.stringify({ error: "unavailable" }), {
+          status: 502,
+          headers: { "content-type": "application/json; charset=utf-8" },
+        });
+      }
+    }
     if (url.pathname === "/api/ip") {
       const cf = request.cf || {};
       const asn = Number(cf.asn) || null;

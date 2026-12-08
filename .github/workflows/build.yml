@@ -21,7 +21,7 @@ jobs:
           cache: true
       - run: flutter pub get
       # Отладочные символы отдельно, не внутри приложения: сборка легче
-      - run: flutter build windows --release --split-debug-info=build/symbols
+      - run: flutter build windows --release --split-debug-info=build/symbols --build-number=${{ github.run_number }} --dart-define=BATON_BUILD=${{ github.run_number }}
       - name: Добавить движок Xray
         shell: pwsh
         run: |
@@ -83,7 +83,7 @@ jobs:
           cache: true
       - run: flutter pub get
       # Отладочные символы отдельно, не внутри приложения: сборка легче
-      - run: flutter build macos --release --split-debug-info=build/symbols
+      - run: flutter build macos --release --split-debug-info=build/symbols --build-number=${{ github.run_number }} --dart-define=BATON_BUILD=${{ github.run_number }}
       - name: Добавить движок Xray и подписать
         run: |
           APP="build/macos/Build/Products/Release/BatonVPN.app"
@@ -129,3 +129,22 @@ jobs:
           files: |
             BatonVPN-macOS.zip
             BatonVPN-macOS.dmg
+
+  # Когда обе сборки выложены, сообщаем приложениям номер свежей версии.
+  # Приложение сравнивает его со своим и показывает «Есть новая версия».
+  version:
+    needs: [windows, macos]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          printf '{"build": %s, "sha": "%s", "date": "%s"}\n' \
+            "${{ github.run_number }}" "${{ github.sha }}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > version.json
+          cat version.json
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: БатонVPN (свежая сборка)
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          files: version.json

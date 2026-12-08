@@ -60,6 +60,8 @@ Name: "{autodesktop}\БатонVPN"; Filename: "{app}\BatonVPN.exe"; Tasks: desk
 
 [Run]
 Filename: "{app}\BatonVPN.exe"; Description: "Запустить БатонVPN"; Flags: nowait postinstall skipifsilent
+; Обновление из приложения идёт без окон: после него сразу запускаем новую версию
+Filename: "{app}\BatonVPN.exe"; Flags: nowait skipifnotsilent
 
 [UninstallRun]
 ; Выключить системный прокси, если приложение было включено в момент удаления

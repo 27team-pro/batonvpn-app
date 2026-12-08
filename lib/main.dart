@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show exit;
 import 'dart:math' as math;
 import 'dart:ui' show AppExitResponse, ImageFilter;
 
@@ -10,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'core/account.dart';
 import 'core/system_proxy.dart';
+import 'core/updater.dart';
 import 'core/vless.dart';
 import 'core/vpn_engine.dart';
 import 'core/xray_config.dart';
@@ -152,6 +154,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   DateTime? connectedAt;
   Timer? ticker;
 
+  /// Номер новой сборки, если она вышла. Плашка «Есть новая версия».
+  int? updateBuild;
+  // Скрыта крестиком до следующего запуска.
+  bool updateHidden = false;
+  // Доля скачанного, пока идёт обновление.
+  double? updateProgress;
+  bool updateFailed = false;
+  Timer? updateTimer;
+
   @override
   void initState() {
     super.initState();
@@ -164,6 +175,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             : const String.fromEnvironment('BATON_DEMO'));
     if (demo.isEmpty) {
       _load();
+      _checkUpdate();
+      updateTimer = Timer.periodic(
+        const Duration(hours: 3),
+        (_) => _checkUpdate(),
+      );
     } else {
       _demo(demo);
     }
@@ -179,6 +195,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     engine.stop();
     ticker?.cancel();
     refresher?.cancel();
+    updateTimer?.cancel();
     codeCtrl.dispose();
     promoCtrl.dispose();
     super.dispose();
@@ -199,6 +216,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
     if (mode == 'fresh') return;
+    if (mode.startsWith('update')) {
+      updateBuild = 999;
+      if (mode == 'update-progress') updateProgress = 0.42;
+      if (mode == 'update-failed') updateFailed = true;
+      mode = 'off';
+    }
     if (mode == 'code-error') {
       codeCtrl.text = 'BATON-7K2P-Q9XW';
       codeError = 'Такого кода нет. Проверьте, нет ли опечатки';
@@ -559,6 +582,42 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _checkUpdate() async {
+    final b = await Updater.check();
+    if (b != null && mounted && b != updateBuild) {
+      setState(() {
+        updateBuild = b;
+        updateHidden = false;
+      });
+    }
+  }
+
+  /// Скачать и поставить новую версию. VPN выключается, приложение
+  /// закрывается и открывается уже новым.
+  Future<void> _update() async {
+    if (updateProgress != null) return;
+    setState(() {
+      updateProgress = 0;
+      updateFailed = false;
+    });
+    try {
+      final file = await Updater.download((v) {
+        if (mounted) setState(() => updateProgress = v);
+      });
+      await Updater.install(file);
+      await engine.stop();
+      await SystemProxy.disable();
+      exit(0);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          updateProgress = null;
+          updateFailed = true;
+        });
+      }
+    }
+  }
+
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
@@ -698,6 +757,28 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 420),
+                    curve: _easeOut,
+                    alignment: Alignment.topCenter,
+                    child:
+                        view == 'main' && updateBuild != null && !updateHidden
+                        ? Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _UpdateBar(
+                              progress: updateProgress,
+                              failed: updateFailed,
+                              onUpdate: _update,
+                              onManual: () => launchUrl(
+                                Uri.parse(Updater.downloadPage),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                              onClose: () =>
+                                  setState(() => updateHidden = true),
+                            ),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
                   Expanded(
                     child: _ViewSwitcher(
                       viewKey: view,
@@ -3520,6 +3601,119 @@ class _DarkMapPainter extends CustomPainter {
 }
 
 /// Плитка-виджет: подпись, крупное число, справа кольцо (если есть).
+/// Плашка над главным экраном: вышла новая версия.
+class _UpdateBar extends StatelessWidget {
+  final double? progress;
+  final bool failed;
+  final VoidCallback onUpdate;
+  final VoidCallback onManual;
+  final VoidCallback onClose;
+  const _UpdateBar({
+    required this.progress,
+    required this.failed,
+    required this.onUpdate,
+    required this.onManual,
+    required this.onClose,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Color(0xFFF2600C);
+    final busy = progress != null;
+    final pct = ((progress ?? 0) * 100).round();
+    final sub = busy
+        ? (pct >= 100 ? 'Устанавливаем…' : 'Скачиваем… $pct %')
+        : failed
+        ? 'Не получилось обновить'
+        : 'Займёт меньше минуты';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Есть новая версия',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                _swap(
+                  key: busy ? 'busy' : (failed ? 'fail' : 'idle'),
+                  Text(
+                    sub,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: failed ? bad : _sysSec,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                if (busy) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: progress),
+                      duration: const Duration(milliseconds: 250),
+                      builder: (context, v, _) => LinearProgressIndicator(
+                        value: v,
+                        minHeight: 4,
+                        backgroundColor: _sysFill,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            height: 36,
+            child: FilledButton(
+              onPressed: busy ? null : (failed ? onManual : onUpdate),
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: _sysFill,
+                disabledForegroundColor: _sysSec,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                failed ? 'Скачать' : 'Обновить',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: busy ? null : onClose,
+            tooltip: 'Позже',
+            icon: const Icon(Icons.close, size: 18),
+            color: _sysSec,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _WidgetTile extends StatelessWidget {
   final String label;
   final String value;
