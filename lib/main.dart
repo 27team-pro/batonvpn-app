@@ -787,7 +787,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           const Positioned.fill(child: ColoredBox(color: _warmBg)),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -814,32 +814,43 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         : const SizedBox(width: double.infinity),
                   ),
                   Expanded(
-                    child: _ViewSwitcher(
-                      viewKey: view,
-                      // Вкладки правее — сдвиг вправо, левее — влево;
-                      // остальные смены экрана (приветствие, код) — мягкая.
-                      dir: () {
-                        final a = tabViews.indexOf(view);
-                        final b = tabViews.indexOf(_lastView);
-                        if (a < 0 || b < 0 || a == b) return 0;
-                        return a > b ? 1 : -1;
-                      }(),
-                      child: welcome
-                          ? _welcomeView()
-                          : code
-                          ? _codeView()
-                          : switch (tab) {
-                              1 => _serversView(),
-                              2 => _modesView(),
-                              3 => _settingsView(),
-                              _ => _mainView(),
-                            },
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: _ViewSwitcher(
+                            viewKey: view,
+                            // Вкладки правее — сдвиг вправо, левее — влево;
+                            // остальные смены экрана (приветствие, код) — мягкая.
+                            dir: () {
+                              final a = tabViews.indexOf(view);
+                              final b = tabViews.indexOf(_lastView);
+                              if (a < 0 || b < 0 || a == b) return 0;
+                              return a > b ? 1 : -1;
+                            }(),
+                            child: welcome
+                                ? _welcomeView()
+                                : code
+                                ? _codeView()
+                                : switch (tab) {
+                                    1 => _serversView(),
+                                    2 => _modesView(),
+                                    3 => _settingsView(),
+                                    _ => _mainView(),
+                                  },
+                          ),
+                        ),
+                        // Меню-капсула из стекла плавает над содержимым:
+                        // списки прокручиваются под ним.
+                        if (tabs)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: _TabBar(index: tab, onTap: _openTab),
+                          ),
+                      ],
                     ),
                   ),
-                  if (tabs) ...[
-                    const SizedBox(height: 12),
-                    _TabBar(index: tab, onTap: _openTab),
-                  ],
                 ],
               ),
             ),
@@ -860,68 +871,73 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         : (account!.trial ? 90 : (days != null && days > 31 ? 365 : 30));
     // Окно можно сжимать: плитки уменьшаются по высоте, а если места совсем
     // мало, карта прячется, чтобы статус и виджеты не наезжали друг на друга.
-    return LayoutBuilder(
-      builder: (context, box) {
-        final h = box.maxHeight;
-        final heroH = (h * 0.37).clamp(176.0, 230.0);
-        final tilesH = (h * 0.2).clamp(84.0, 104.0);
-        final mapH = h - heroH - tilesH - 24;
-        final showMap = mapH >= 120;
-        final play = !_mainEntered;
-        _mainEntered = true;
-        final content = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: showMap ? heroH : math.max(heroH, h - tilesH - 12),
-              child: _Rise(
-                play: play,
-                child: _HeroTile(state: state, error: error, onTap: _toggle),
-              ),
-            ),
-            if (showMap) ...[
-              const SizedBox(height: 12),
-              Expanded(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: _tabClear),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final h = box.maxHeight;
+          final heroH = (h * 0.36).clamp(176.0, 224.0);
+          final tilesH = (h * 0.2).clamp(96.0, 112.0);
+          final mapH = h - heroH - tilesH - 32;
+          final showMap = mapH >= 120;
+          final play = !_mainEntered;
+          _mainEntered = true;
+          final content = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: showMap ? heroH : math.max(heroH, h - tilesH - 16),
                 child: _Rise(
                   play: play,
-                  delay: 90,
-                  child: _MapTile(
-                    on: on,
-                    busy: state == VpnState.connecting,
-                    server: server,
-                    country: _country,
-                    pings: pings,
-                    pingKey: has ? pingKey(servers[selected]) : '',
-                    onPick: has ? () => _openTab(1) : null,
+                  child: _HeroTile(state: state, error: error, onTap: _toggle),
+                ),
+              ),
+              if (showMap) ...[
+                const SizedBox(height: 16),
+                Expanded(
+                  child: _Rise(
+                    play: play,
+                    delay: 90,
+                    child: _MapTile(
+                      on: on,
+                      busy: state == VpnState.connecting,
+                      server: server,
+                      country: _country,
+                      pings: pings,
+                      pingKey: has ? pingKey(servers[selected]) : '',
+                      onPick: has ? () => _openTab(1) : null,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              SizedBox(
+                height: tilesH,
+                child: _Rise(
+                  play: play,
+                  delay: 180,
+                  child: _StatsCard(
+                    time: on ? _timer : '00:00:00',
+                    timeOn: on,
+                    days: days == null
+                        ? 'Свой ключ'
+                        : '$days ${_daysWord(days)}',
+                    progress: days == null || total == 0
+                        ? null
+                        : (days / total).clamp(0.0, 1.0),
                   ),
                 ),
               ),
             ],
-            const SizedBox(height: 12),
-            SizedBox(
-              height: tilesH,
-              child: _Rise(
-                play: play,
-                delay: 180,
-                child: _StatsCard(
-                  time: on ? _timer : '00:00:00',
-                  timeOn: on,
-                  days: days == null ? 'Свой ключ' : '$days ${_daysWord(days)}',
-                  progress: days == null || total == 0
-                      ? null
-                      : (days / total).clamp(0.0, 1.0),
-                ),
-              ),
-            ),
-          ],
-        );
-        // Совсем низкое окно: прокрутка вместо переполнения.
-        final minH = heroH + tilesH + 12;
-        if (h >= minH) return content;
-        return SingleChildScrollView(
-          child: SizedBox(height: minH, child: content),
-        );
-      },
+          );
+          // Совсем низкое окно: прокрутка вместо переполнения.
+          final minH = heroH + tilesH + 16;
+          if (h >= minH) return content;
+          return SingleChildScrollView(
+            child: SizedBox(height: minH, child: content),
+          );
+        },
+      ),
     );
   }
 
@@ -1234,7 +1250,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final days = _daysLeft;
     final support = account?.supportUrl ?? '';
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.only(bottom: _tabClear + 8),
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(4, 4, 4, 14),
@@ -1889,7 +1905,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget _serversView() {
     final locked = state == VpnState.connected || state == VpnState.connecting;
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.only(bottom: _tabClear + 8),
       children: [
         _pageTitle('Серверы'),
         _Card(
@@ -1951,7 +1967,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
 
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.only(bottom: _tabClear + 8),
       children: [
         _pageTitle('Режимы'),
         _Card(
@@ -3384,7 +3400,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
             final tile = Material(
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(26),
+                borderRadius: BorderRadius.circular(24),
               ),
               color: surface,
               child: Ink(
@@ -3777,7 +3793,7 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
     return DecoratedBox(
       decoration: _cardDeco,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(24),
         child: ColoredBox(
           color: Colors.white,
           child: Stack(
@@ -4011,7 +4027,7 @@ class _MapPainter extends CustomPainter {
     Offset at((int, int) p) =>
         Offset(ox + (p.$1 + 0.5) * cell, oy + (p.$2 + 0.5) * cell);
     if (land) {
-      final paint = Paint()..color = const Color(0xFFE8E3DE);
+      final paint = Paint()..color = const Color(0xFFE3E3E8);
       final side = cell * 0.62;
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
@@ -4043,7 +4059,7 @@ class _MapPainter extends CustomPainter {
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
     // Серый маршрут всегда; оранжевый прорисовывается поверх от «Вы».
-    canvas.drawPath(path, stroke..color = const Color(0xFFDDD6CF));
+    canvas.drawPath(path, stroke..color = const Color(0xFFD1D1D6));
     final metric = path.computeMetrics().first;
     final len = metric.length;
     if (draw > 0) {
@@ -4077,7 +4093,7 @@ class _MapPainter extends CustomPainter {
         Paint()..color = const Color(0xFFFFB27A).withValues(alpha: cometAmp),
       );
     }
-    final route = Color.lerp(const Color(0xFFB9B2AB), hood, draw)!;
+    final route = Color.lerp(const Color(0xFFAEAEB2), hood, draw)!;
     if (ping > 0) {
       final e = Curves.easeOut.transform(ping);
       canvas.drawCircle(
@@ -4100,7 +4116,7 @@ class _MapPainter extends CustomPainter {
       canvas.drawCircle(c, r - 1, Paint()..color = color);
     }
 
-    pin(a, Color.lerp(const Color(0xFFB9B2AB), hood, draw)!, 6);
+    pin(a, Color.lerp(const Color(0xFFAEAEB2), hood, draw)!, 6);
     pin(b, route, 9);
     final tp = TextPainter(
       text: const TextSpan(
@@ -4625,21 +4641,24 @@ Widget _swap(
 );
 
 // ---------------------------------------------------------------------------
-// Главный экран по референсу (8 дек 2026): тёплый светлый фон, белые
-// карточки с едва заметной тенью, светлая карта, общая карточка
-// «Подключение / Доступ», нижнее меню из четырёх вкладок.
+// Главный экран по референсу (8 дек 2026), доведён по правилам Apple
+// Liquid Glass: стекло только у элементов управления, которые плавают над
+// содержимым (нижнее меню, плашка страны на карте). Карточки — обычный
+// слой содержимого: ровные белые, без теней, на системном сером фоне.
 
-const _warmBg = Color(0xFFF6F4F1);
+const _warmBg = Color(0xFFF2F2F7);
 const _peach = Color(0xFFFFEFE4);
 const _accent = Color(0xFFF2600C);
 
-/// Белая карточка: скругление и очень мягкая тень, без контура.
+/// Высота нижнего меню вместе с отступом над ним: столько оставляем
+/// снизу у экранов, чтобы последний элемент не прятался под стеклом.
+const _tabBarH = 64.0;
+const _tabClear = _tabBarH + 16;
+
+/// Белая карточка содержимого: крупное плавное скругление, без тени.
 final _cardDeco = BoxDecoration(
   color: Colors.white,
-  borderRadius: BorderRadius.circular(26),
-  boxShadow: const [
-    BoxShadow(color: Color(0x0D5A3A1E), blurRadius: 24, offset: Offset(0, 8)),
-  ],
+  borderRadius: BorderRadius.circular(24),
 );
 
 class _Card extends StatelessWidget {
@@ -4653,33 +4672,88 @@ class _Card extends StatelessWidget {
   );
 }
 
-/// Белая пилюля со страной поверх светлой карты.
+/// Стекло для элементов управления над содержимым: размытие того, что
+/// под ним, светлая заливка, тонкий светлый блик по краю и едва заметная
+/// тёмная кромка, чтобы капсула читалась на белом.
+class _Glass extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  const _Glass({required this.child, required this.radius});
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        // Мягкая тень отделяет стекло от содержимого под ним, как у
+        // системных панелей. Не свечение: тёмная, широкая, очень слабая.
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: r,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: r,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0.66),
+                  Colors.white.withValues(alpha: 0.5),
+                ],
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.9),
+                width: 0.8,
+              ),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: r,
+                border: Border.all(color: const Color(0x0F000000), width: 0.5),
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Стеклянная капсула со страной поверх карты.
 class _LightPill extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   const _LightPill({required this.child, this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: const BorderSide(color: Color(0xFFEDE8E3)),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Center(
-          widthFactor: 1,
-          child: DefaultTextStyle(
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: ink,
+  Widget build(BuildContext context) => _Glass(
+    radius: 22,
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Center(
+            widthFactor: 1,
+            child: DefaultTextStyle(
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: ink,
+              ),
+              child: child,
             ),
-            child: child,
           ),
         ),
       ),
@@ -4687,7 +4761,7 @@ class _LightPill extends StatelessWidget {
   );
 }
 
-/// Одна карточка на две части: время в сети и сколько осталось доступа.
+/// Два виджета рядом, как в «Здоровье»: время в сети и остаток доступа.
 class _StatsCard extends StatelessWidget {
   final String time;
   final bool timeOn;
@@ -4700,117 +4774,96 @@ class _StatsCard extends StatelessWidget {
     required this.progress,
   });
 
-  Widget _icon(IconData i) => Container(
-    width: 40,
-    height: 40,
-    decoration: BoxDecoration(
-      color: _peach,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Icon(i, size: 22, color: _accent),
-  );
-
-  Widget _label(String t) => FittedBox(
-    fit: BoxFit.scaleDown,
-    alignment: Alignment.centerLeft,
-    child: Text(
-      t,
-      maxLines: 1,
-      style: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-        color: _sysSec,
-      ),
+  Widget _tile({
+    required IconData icon,
+    required String label,
+    required Widget value,
+    Widget? footer,
+  }) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+    decoration: _cardDeco,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 18, color: _accent),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: _accent,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const Spacer(),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: value,
+        ),
+        ?footer,
+      ],
     ),
   );
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    decoration: _cardDeco,
-    child: Row(
-      children: [
-        Expanded(
-          child: Row(
-            children: [
-              _icon(Icons.schedule_rounded),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _label('Подключение'),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: TweenAnimationBuilder<Color?>(
-                        tween: ColorTween(end: timeOn ? ink : _sysTer),
-                        duration: const Duration(milliseconds: 500),
-                        curve: _easeInOut,
-                        builder: (context, c, _) =>
-                            _statValue(time, size: 22, color: c ?? ink),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: _tile(
+          icon: Icons.schedule_rounded,
+          label: 'Подключение',
+          value: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: timeOn ? ink : _sysTer),
+            duration: const Duration(milliseconds: 500),
+            curve: _easeInOut,
+            builder: (context, c, _) =>
+                _statValue(time, size: 26, color: c ?? ink),
           ),
         ),
-        Container(
-          width: 1,
-          height: 44,
-          margin: const EdgeInsets.symmetric(horizontal: 12),
-          color: const Color(0xFFF0ECE8),
-        ),
-        Expanded(
-          child: Row(
-            children: [
-              _icon(Icons.calendar_today_rounded),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _label('Доступ'),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: _statValue(days, size: 22, color: _accent),
-                    ),
-                    if (progress != null) ...[
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(end: progress!),
-                          duration: const Duration(milliseconds: 900),
-                          curve: _easeOut,
-                          builder: (context, v, _) => LinearProgressIndicator(
-                            value: v,
-                            minHeight: 5,
-                            backgroundColor: const Color(0xFFF1ECE7),
-                            color: _accent,
-                          ),
-                        ),
+      ),
+      const SizedBox(width: 16),
+      Expanded(
+        child: _tile(
+          icon: Icons.calendar_today_rounded,
+          label: 'Доступ',
+          value: _statValue(days, size: 26, color: _accent),
+          footer: progress == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: progress!),
+                      duration: const Duration(milliseconds: 900),
+                      curve: _easeOut,
+                      builder: (context, v, _) => LinearProgressIndicator(
+                        value: v,
+                        minHeight: 6,
+                        backgroundColor: const Color(0xFFEFEFF4),
+                        color: _accent,
                       ),
-                    ],
-                  ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
-/// Нижнее меню: четыре плитки, выбранная — персиковая с оранжевым.
+/// Нижнее меню как в iOS 26: одна стеклянная капсула, у выбранной вкладки
+/// внутри светлая подложка, значок и подпись оранжевые.
 class _TabBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
@@ -4824,58 +4877,66 @@ class _TabBar extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (var i = 0; i < _items.length; i++) ...[
-        if (i > 0) const SizedBox(width: 8),
-        Expanded(
-          child: Semantics(
-            button: true,
-            selected: i == index,
-            label: _items[i].$3,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              curve: _easeOut,
-              height: 62,
-              decoration: _cardDeco.copyWith(
-                color: i == index ? _peach : Colors.white,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: () => onTap(i),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        i == index ? _items[i].$1 : _items[i].$2,
-                        size: 22,
-                        color: i == index ? _accent : const Color(0xFF3A3A3C),
-                      ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          _items[i].$3,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: i == index ? ink : _sysSec,
-                          ),
+  Widget build(BuildContext context) => _Glass(
+    radius: _tabBarH / 2,
+    child: SizedBox(
+      height: _tabBarH,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          children: [
+            for (var i = 0; i < _items.length; i++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == index,
+                  label: _items[i].$3,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 320),
+                    curve: _easeOut,
+                    decoration: BoxDecoration(
+                      color: i == index
+                          ? const Color(0x14000000)
+                          : const Color(0x00000000),
+                      borderRadius: BorderRadius.circular(_tabBarH / 2 - 4),
+                    ),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(_tabBarH / 2 - 4),
+                        onTap: () => onTap(i),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              i == index ? _items[i].$1 : _items[i].$2,
+                              size: 22,
+                              color: i == index ? _accent : ink,
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _items[i].$3,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: i == index ? _accent : ink,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
+          ],
         ),
-      ],
-    ],
+      ),
+    ),
   );
 }
 
@@ -4905,7 +4966,7 @@ class _ModeRow extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: checked ? _peach : const Color(0xFFF4F2EF),
+              color: checked ? _peach : const Color(0xFFF2F2F7),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, size: 20, color: checked ? _accent : _sysSec),
