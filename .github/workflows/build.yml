@@ -10,6 +10,13 @@ on:
 permissions:
   contents: write
 
+# Сборки из main выкладываются в один релиз latest. Если две идут одновременно,
+# они перезаписывают файлы друг друга и одна падает. Идём по очереди:
+# новая сборка ждёт, пока закончится предыдущая.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'latest-release' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   windows:
     runs-on: windows-latest
