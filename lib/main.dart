@@ -4781,6 +4781,10 @@ const _accent = Color(0xFFF2600C);
 /// Высота нижнего меню вместе с отступом над ним: столько оставляем
 /// снизу у экранов, чтобы последний элемент не прятался под стеклом.
 const _tabBarH = 76.0;
+
+/// Скругление нижнего меню; плашка выбранной вкладки идёт параллельно
+/// ему: радиус меньше на ширину отступа (5).
+const _tabBarR = 30.0;
 const _tabClear = _tabBarH + 16;
 
 /// Белая карточка содержимого: крупное плавное скругление, без тени.
@@ -4929,7 +4933,7 @@ class _Backdrop extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFF8C5B1), Color(0xFFBDB1E2), Color(0xFFA3D3E2)],
+            colors: [Color(0xFFFFE9CF), Color(0xFFFFC5A3), Color(0xFFDCC4FF)],
             stops: [0, 0.45, 1],
           ),
         ),
@@ -4943,10 +4947,9 @@ class _Backdrop extends StatelessWidget {
         child: const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFBBB0E3), Color(0xFFC0B4E2), Color(0xFFF7E1BE)],
-              stops: [0, 0.5, 1],
+              begin: Alignment.centerRight,
+              end: Alignment.centerLeft,
+              colors: [Color(0xFFFFD2B5), Color(0xFFE6D2FF)],
             ),
           ),
         ),
@@ -5140,7 +5143,7 @@ class _TabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Glass(
-    radius: _tabBarH / 2,
+    radius: _tabBarR,
     opacity: 0.55,
     child: SizedBox(
       height: _tabBarH,
@@ -5227,7 +5230,7 @@ class _TabDrop extends StatelessWidget {
   const _TabDrop({required this.travel});
   @override
   Widget build(BuildContext context) {
-    final r = BorderRadius.circular(20);
+    final r = BorderRadius.circular(_tabBarR - 5);
     return IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
