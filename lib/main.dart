@@ -827,26 +827,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: _ViewSwitcher(
-                            viewKey: view,
-                            // Вкладки правее — сдвиг вправо, левее — влево;
-                            // остальные смены экрана (приветствие, код) — мягкая.
-                            dir: () {
-                              final a = tabViews.indexOf(view);
-                              final b = tabViews.indexOf(_lastView);
-                              if (a < 0 || b < 0 || a == b) return 0;
-                              return a > b ? 1 : -1;
-                            }(),
-                            child: welcome
-                                ? _welcomeView()
-                                : code
-                                ? _codeView()
-                                : switch (tab) {
-                                    1 => _serversView(),
-                                    2 => _modesView(),
-                                    3 => _settingsView(),
-                                    _ => _mainView(),
-                                  },
+                          // Низ контента плавно тает: у скруглённых углов
+                          // меню не торчит обрезанный край списка.
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (r) => LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: const [
+                                Color(0xFF000000),
+                                Color(0xFF000000),
+                                Color(0x00000000),
+                              ],
+                              stops: [
+                                0,
+                                tabs ? (1 - 46 / r.height).clamp(0.0, 1.0) : 1,
+                                1,
+                              ],
+                            ).createShader(r),
+                            child: _ViewSwitcher(
+                              viewKey: view,
+                              // Вкладки правее — сдвиг вправо, левее — влево;
+                              // остальные смены экрана (приветствие, код) — мягкая.
+                              dir: () {
+                                final a = tabViews.indexOf(view);
+                                final b = tabViews.indexOf(_lastView);
+                                if (a < 0 || b < 0 || a == b) return 0;
+                                return a > b ? 1 : -1;
+                              }(),
+                              child: welcome
+                                  ? _welcomeView()
+                                  : code
+                                  ? _codeView()
+                                  : switch (tab) {
+                                      1 => _serversView(),
+                                      2 => _modesView(),
+                                      3 => _settingsView(),
+                                      _ => _mainView(),
+                                    },
+                            ),
                           ),
                         ),
                         // Меню-капсула из стекла плавает над содержимым:
@@ -2471,7 +2490,7 @@ class _StatusTileState extends State<_StatusTile>
         return Material(
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             side: BorderSide(
               color: Color.lerp(
                 tileLine,
@@ -3371,7 +3390,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
             final glass = Material(
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(18),
               ),
               color: Colors.transparent,
               child: Ink(
@@ -3620,7 +3639,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
             );
             final tile = DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(18),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x14000000),
@@ -3630,11 +3649,11 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                 ],
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(18),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                   child: CustomPaint(
-                    foregroundPainter: const _GlassEdge(24),
+                    foregroundPainter: const _GlassEdge(18),
                     child: glass,
                   ),
                 ),
@@ -3865,7 +3884,7 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
       child: child,
     );
     return _Glass(
-      radius: 24,
+      radius: 18,
       child: SizedBox.expand(
         child: SizedBox.expand(
           child: Stack(
@@ -4427,7 +4446,7 @@ class _SetGroup extends StatelessWidget {
           ),
         ),
       _Glass(
-        radius: 18,
+        radius: 14,
         opacity: 0.62,
         child: Material(
           type: MaterialType.transparency,
@@ -4784,7 +4803,7 @@ const _tabBarH = 76.0;
 
 /// Скругление нижнего меню; плашка выбранной вкладки идёт параллельно
 /// ему: радиус меньше на ширину отступа (5).
-const _tabBarR = 30.0;
+const _tabBarR = 22.0;
 const _tabClear = _tabBarH + 16;
 
 /// Белая карточка содержимого: крупное плавное скругление, без тени.
@@ -4798,7 +4817,7 @@ class _Card extends StatelessWidget {
   const _Card({required this.child});
   @override
   Widget build(BuildContext context) => _Glass(
-    radius: 20,
+    radius: 14,
     opacity: 0.62,
     child: Material(type: MaterialType.transparency, child: child),
   );
@@ -4954,7 +4973,7 @@ class _Backdrop extends StatelessWidget {
           ),
         ),
       ),
-      const ColoredBox(color: Color(0x99F2F2F7)),
+      const ColoredBox(color: Color(0xCCF2F2F7)),
       // Паттерн «тиснение»: белые воксельные морковки тон-в-тон (ChatGPT).
       // Плитка прозрачная, лежит поверх градиента и дымки.
       const DecoratedBox(
@@ -4984,7 +5003,7 @@ class _LightPill extends StatelessWidget {
   Widget build(BuildContext context) => _Press(scale: 0.96, child: _glass());
 
   Widget _glass() => _Glass(
-    radius: 22,
+    radius: 16,
     opacity: 0.7,
     child: Material(
       type: MaterialType.transparency,
@@ -5034,7 +5053,7 @@ class _StatsCard extends StatelessWidget {
     required Widget value,
     Widget? footer,
   }) => _Glass(
-    radius: 24,
+    radius: 18,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
