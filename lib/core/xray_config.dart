@@ -71,6 +71,7 @@ const proxyDomains = [
   'domain:anthropic.com',
   'domain:gemini.google.com',
 ];
+
 /// Любой сайт, который стоит на российском IP, тоже идёт напрямую,
 /// даже если его домена нет в списках выше.
 const directIps = ['geoip:ru'];

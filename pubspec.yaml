@@ -72,6 +72,7 @@ flutter:
     - assets/wordmark_flat.webp
     - assets/baton_spy.webp
     - assets/baton_paws.webp
+    - assets/baton_thumbs.webp
   fonts:
     - family: Geist
       fonts:
