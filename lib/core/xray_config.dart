@@ -38,13 +38,38 @@ const directDomains = [
 ];
 
 /// Сервисы, которые закрыты для России: всегда через сервер, даже если
-/// какой-то их адрес попал в российские списки.
+/// какой-то их адрес попал в российские списки или DNS вернул заглушку.
 const proxyDomains = [
   'domain:openai.com',
   'domain:chatgpt.com',
   'domain:oaistatic.com',
   'domain:oaiusercontent.com',
   'domain:sora.com',
+  // Заблокированные в России: сразу через сервер, без проверки IP
+  'domain:instagram.com',
+  'domain:cdninstagram.com',
+  'domain:facebook.com',
+  'domain:fbcdn.net',
+  'domain:whatsapp.com',
+  'domain:whatsapp.net',
+  'domain:youtube.com',
+  'domain:googlevideo.com',
+  'domain:ytimg.com',
+  'domain:x.com',
+  'domain:twitter.com',
+  'domain:twimg.com',
+  'domain:discord.com',
+  'domain:discord.gg',
+  'domain:discordapp.com',
+  'domain:discordapp.net',
+  'domain:linkedin.com',
+  'domain:telegram.org',
+  'domain:t.me',
+  'domain:signal.org',
+  'domain:roblox.com',
+  'domain:claude.ai',
+  'domain:anthropic.com',
+  'domain:gemini.google.com',
 ];
 /// Любой сайт, который стоит на российском IP, тоже идёт напрямую,
 /// даже если его домена нет в списках выше.
