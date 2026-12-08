@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core/account.dart';
+import 'core/ping.dart';
 import 'core/system_proxy.dart';
 import 'core/vless.dart';
 import 'core/vpn_engine.dart';
@@ -275,6 +276,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       );
     });
     if (subscriptionUrl != null) unawaited(_refreshSubscription(silent: true));
+    unawaited(_measure());
   }
 
   /// Нужен бонусный код: аккаунта нет или доступ закончился.
@@ -293,6 +295,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         servers.isEmpty ? 0 : servers.length - 1,
       );
     });
+    unawaited(_measure());
   }
 
   Future<void> _refreshAccount({bool silent = false}) async {
@@ -491,6 +494,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       state = VpnState.connecting;
       error = null;
     });
+    // «Самый быстрый»: если замеры устарели, меряем заново (недолго)
+    // и подключаемся к тому, кто ответил быстрее.
+    if (autoServer && servers.length > 1) {
+      final at = _pingedAt;
+      if (at == null || DateTime.now().difference(at).inSeconds > 60) {
+        await _measure(force: true)
+            .timeout(const Duration(seconds: 4), onTimeout: () {});
+        if (my != _attempt) return;
+      }
+      _pickFastest();
+    }
     try {
       final myIp = await _connectWithRetry(my);
       if (my != _attempt) return;
@@ -771,6 +785,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     busy: state == VpnState.connecting,
                     server: server,
                     country: _country,
+                    pings: pings,
+                    pingKey: has ? pingKey(servers[selected]) : '',
                     onPick: canPick ? () => _pickServer(context) : null,
                   ),
                 ),
@@ -1513,34 +1529,131 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return ('', label);
   }
 
+  // Пинг серверов: по адресу сервера — миллисекунды или null, если он не
+  // ответил. Нет ключа — ещё не меряли.
+  final pings = ValueNotifier<Map<String, int?>>({});
+  DateTime? _pingedAt;
+  Future<void>? _pinging;
+  Timer? _pingTimer;
+
+  /// Сам выбирает сервер с наименьшим пингом («Самый быстрый»). Включено,
+  /// пока человек не выбрал страну руками.
+  bool autoServer = true;
+  bool _autoLoaded = false;
+
+  /// Меряет пинг всех серверов. Без [force] не чаще раза в 30 секунд.
+  /// Раз в две минуты замер повторяется сам, чтобы цифры не устаревали.
+  Future<void> _measure({bool force = false}) {
+    final at = _pingedAt;
+    if (!force && at != null && DateTime.now().difference(at).inSeconds < 30) {
+      return Future.value();
+    }
+    final running = _pinging;
+    if (running != null) return running;
+    final f = _doMeasure();
+    _pinging = f;
+    f.whenComplete(() {
+      if (identical(_pinging, f)) _pinging = null;
+    });
+    return f;
+  }
+
+  Future<void> _doMeasure() async {
+    if (!_autoLoaded) {
+      final prefs = await SharedPreferences.getInstance();
+      autoServer = prefs.getBool('auto_server') ?? true;
+      _autoLoaded = true;
+    }
+    final list = [...servers];
+    if (list.isEmpty) return;
+    final res = await pingAll(list);
+    if (!mounted) return;
+    _pingedAt = DateTime.now();
+    pings.value = res;
+    _pickFastest();
+    _pingTimer ??= Timer.periodic(const Duration(minutes: 2), (t) {
+      if (!mounted) {
+        t.cancel();
+      } else if (state != VpnState.connecting) {
+        _measure();
+      }
+    });
+  }
+
+  /// В режиме «Самый быстрый» переключает выбор на сервер с лучшим пингом.
+  /// Во время подключения и в сети сервер не меняем.
+  void _pickFastest() {
+    if (!autoServer || servers.length < 2) return;
+    if (state == VpnState.connected) return;
+    final best = fastestIndex(servers, pings.value);
+    if (best == null || best == selected) return;
+    setState(() => selected = best);
+    SharedPreferences.getInstance().then((p) => p.setInt('selected', best));
+  }
+
+  String _countryAt(int i) =>
+      account?.servers
+          .where((s) => s.server != null)
+          .elementAtOrNull(i)
+          ?.country ??
+      '';
+
   void _pickServer(BuildContext context) {
+    unawaited(_measure(force: true));
+    Future<void> choose(BuildContext ctx, int? i) async {
+      Navigator.pop(ctx);
+      final auto = i == null;
+      setState(() {
+        autoServer = auto;
+        if (!auto) selected = i;
+      });
+      _pickFastest();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('auto_server', auto);
+      await prefs.setInt('selected', selected);
+    }
+
     showModalBottomSheet(
       context: context,
       backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        children: [
-          for (var i = 0; i < servers.length; i++)
-            ListTile(
-              title: Text(
-                _splitLabel(serverLabels[i]).$2,
-                style: const TextStyle(fontWeight: FontWeight.w500),
+      builder: (ctx) => ValueListenableBuilder(
+        valueListenable: pings,
+        builder: (ctx, map, _) {
+          final best = fastestIndex(servers, map);
+          return ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            children: [
+              _ServerRow(
+                leading: const Icon(Icons.bolt_rounded, size: 20, color: hood),
+                title: 'Самый быстрый',
+                subtitle: best == null
+                    ? 'Проверяем серверы'
+                    : _splitLabel(serverLabels[best]).$2,
+                checked: autoServer,
+                onTap: () => choose(ctx, null),
               ),
-              trailing: i == selected
-                  ? const PixelIcon(PixelIcons.check, size: 16, color: hood)
-                  : null,
-              onTap: () async {
-                Navigator.pop(ctx);
-                setState(() => selected = i);
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setInt('selected', i);
-              },
-            ),
-        ],
+              for (var i = 0; i < servers.length; i++)
+                () {
+                  final key = pingKey(servers[i]);
+                  final known = map.containsKey(key);
+                  final ms = map[key];
+                  final down = known && ms == null;
+                  return _ServerRow(
+                    leading: _FlagChip(_countryAt(i)),
+                    title: _splitLabel(serverLabels[i]).$2,
+                    ping: _PingText(known: known, ms: ms),
+                    dim: down,
+                    checked: !autoServer && i == selected,
+                    onTap: down ? null : () => choose(ctx, i),
+                  );
+                }(),
+            ],
+          );
+        },
       ),
     );
   }
@@ -3130,12 +3243,16 @@ class _DarkMapTile extends StatefulWidget {
   final bool busy;
   final String server;
   final String country;
+  final ValueNotifier<Map<String, int?>> pings;
+  final String pingKey;
   final VoidCallback? onPick;
   const _DarkMapTile({
     required this.on,
     required this.busy,
     required this.server,
     required this.country,
+    required this.pings,
+    required this.pingKey,
     required this.onPick,
   });
   @override
@@ -3307,6 +3424,22 @@ class _DarkMapTileState extends State<_DarkMapTile>
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            ValueListenableBuilder(
+                              valueListenable: widget.pings,
+                              builder: (context, map, _) {
+                                if (!map.containsKey(widget.pingKey)) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: _PingText(
+                                    known: true,
+                                    ms: map[widget.pingKey],
+                                    dark: true,
+                                  ),
+                                );
+                              },
+                            ),
                             if (onPick != null) ...[
                               const SizedBox(width: 6),
                               const Icon(
@@ -3327,6 +3460,107 @@ class _DarkMapTileState extends State<_DarkMapTile>
       ),
     );
   }
+}
+
+/// Пинг сервера в списке и на карте: «42 мс» серым, недоступный — красным.
+class _PingText extends StatelessWidget {
+  final bool known;
+  final int? ms;
+  final bool dark;
+  const _PingText({required this.known, required this.ms, this.dark = false});
+  @override
+  Widget build(BuildContext context) {
+    final down = known && ms == null;
+    return Text(
+      !known
+          ? '…'
+          : down
+          ? 'Недоступен'
+          : '$ms мс',
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: down
+            ? (dark ? const Color(0xFFFF6961) : bad)
+            : const Color(0xFF8E8E93),
+      ),
+    );
+  }
+}
+
+/// Строка в списке стран: флаг, название, пинг и галочка у выбранной.
+class _ServerRow extends StatelessWidget {
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final Widget? ping;
+  final bool checked;
+  final bool dim;
+  final VoidCallback? onTap;
+  const _ServerRow({
+    required this.leading,
+    required this.title,
+    this.subtitle,
+    this.ping,
+    this.checked = false,
+    this.dim = false,
+    this.onTap,
+  });
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          SizedBox(width: 28, child: Center(child: leading)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Opacity(
+              opacity: dim ? 0.45 : 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: ink,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF8E8E93),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          ?ping,
+          SizedBox(
+            width: 28,
+            child: checked
+                ? const Align(
+                    alignment: Alignment.centerRight,
+                    child: PixelIcon(PixelIcons.check, size: 16, color: hood),
+                  )
+                : null,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Тёмное «стекло» для пилюль над картой: размытие и тонкий светлый край.
