@@ -10,6 +10,6 @@
 
 ## Скачать
 
-- [Mac на Apple M1 и новее](https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS-arm64.dmg)
-- [Mac на Intel](https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-macOS-intel.dmg)
+- [Mac на Apple M1 и новее](https://batonvpn.com/dl/BatonVPN-macOS-arm64.dmg)
+- [Mac на Intel](https://batonvpn.com/dl/BatonVPN-macOS-intel.dmg)
 - [Windows](https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Setup.exe)
