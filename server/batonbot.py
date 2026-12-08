@@ -29,6 +29,7 @@ import html
 import json
 import os
 import sys
+import threading
 import time
 import traceback
 import urllib.error
@@ -457,6 +458,28 @@ ANIM_ID = ""
 MENU_ID = ""
 CUR_PHOTO = False  # сообщение, из которого нажали кнопку, — с картинкой меню
 AWAIT_PROMO = set()  # кто сейчас вводит промокод
+BCAST = {}  # admin tg_id -> рассылка, ждущая подтверждения
+
+# Готовая рассылка про новую версию приложения (/broadcast_update).
+# Старые версии не умеют обновляться сами, поэтому один раз просим скачать вручную.
+UPDATE_TEXT = {
+    "ru": "Вышла новая версия БатонVPN для Mac и Windows.\n\n"
+          "Скачайте её с сайта и установите поверх старой. Подписка и настройки сохранятся.\n\n"
+          "Это нужно сделать один раз: дальше приложение будет обновляться само.",
+    "uk": "Вийшла нова версія БатонVPN для Mac і Windows.\n\n"
+          "Завантажте її з сайту й встановіть поверх старої. Підписка й налаштування збережуться.\n\n"
+          "Це потрібно зробити один раз: далі застосунок оновлюватиметься сам.",
+    "en": "A new version of BatonVPN for Mac and Windows is out.\n\n"
+          "Download it from the website and install it over the old one. Your subscription and settings stay.\n\n"
+          "You only need to do this once: after that the app updates itself.",
+    "tr": "BatonVPN'in Mac ve Windows için yeni sürümü çıktı.\n\n"
+          "Siteden indirip eskisinin üzerine kurun. Aboneliğiniz ve ayarlarınız korunur.\n\n"
+          "Bunu yalnızca bir kez yapmanız gerekiyor: sonrasında uygulama kendini güncelleyecek.",
+    "fa": "نسخهٔ جدید BatonVPN برای مک و ویندوز منتشر شد.\n\n"
+          "آن را از سایت دانلود کنید و روی نسخهٔ قبلی نصب کنید. اشتراک و تنظیمات شما حفظ می‌شود.\n\n"
+          "فقط یک بار لازم است: از این به بعد برنامه خودش به‌روز می‌شود.",
+}
+UPDATE_BTN = {"ru": "Скачать", "uk": "Завантажити", "en": "Download", "tr": "İndir", "fa": "دانلود"}
 
 
 def user_lang(u: dict, view=None) -> str:
@@ -838,6 +861,8 @@ def on_message(msg):
         return scr_lang(chat_id, None, lang)
     if u["id"] in ADMINS and cmd in ("/stats", "/code", "/refund"):
         return admin_cmd(chat_id, cmd, arg)
+    if u["id"] in ADMINS and cmd in ("/broadcast", "/broadcast_update"):
+        return broadcast_prepare(chat_id, u["id"], cmd, text.partition(" ")[2].strip())
     scr_menu(chat_id, None, lang, v, edit=False)
 
 
@@ -858,6 +883,46 @@ def admin_cmd(chat_id, cmd, arg):
     tg("sendMessage", chat_id=chat_id, text=out, parse_mode="HTML")
 
 
+def _bcast_msg(b, lang):
+    """Текст и кнопка рассылки на языке получателя."""
+    if b["preset"]:
+        lang = lang if lang in UPDATE_TEXT else "ru"
+        return UPDATE_TEXT[lang], kb([btn(UPDATE_BTN[lang], url=SITE)])
+    return b["text"], None
+
+
+def broadcast_prepare(chat_id, admin_id, cmd, text):
+    """Показывает админу, как будет выглядеть рассылка, и ждёт подтверждения."""
+    if cmd == "/broadcast" and not text:
+        return tg("sendMessage", chat_id=chat_id,
+                  text="/broadcast текст — разослать всем пользователям бота\n"
+                       "/broadcast_update — готовый текст про новую версию приложения (на языке каждого)")
+    try:
+        users = api("/admin/tg-users")["users"]
+    except Exception as e:  # noqa
+        return tg("sendMessage", chat_id=chat_id, text="Не получил список: " + str(e)[:200])
+    b = {"preset": cmd == "/broadcast_update", "text": text, "users": users}
+    BCAST[admin_id] = b
+    body, markup = _bcast_msg(b, LANG_CACHE.get(admin_id, "ru"))
+    tg("sendMessage", chat_id=chat_id, text=body, reply_markup=markup)
+    tg("sendMessage", chat_id=chat_id, text=f"Так увидят. Отправить {len(users)} пользователям?",
+       reply_markup=kb([btn(f"Отправить ({len(users)})", "bc:go"), btn("Отмена", "bc:no")]))
+
+
+def broadcast_run(chat_id, b):
+    sent = failed = 0
+    for u in b["users"]:
+        body, markup = _bcast_msg(b, u.get("lang") or "")
+        try:
+            tg("sendMessage", chat_id=u["tg_id"], text=body, reply_markup=markup)
+            sent += 1
+        except Exception:  # noqa — заблокировал бота, удалил аккаунт
+            failed += 1
+        time.sleep(0.05)  # лимит Telegram ~30 сообщений в секунду
+    log("broadcast:", sent, "sent,", failed, "failed")
+    tg("sendMessage", chat_id=chat_id, text=f"Рассылка готова: доставлено {sent}, не дошло {failed}.")
+
+
 def on_callback(cq):
     u = cq["from"]
     data = cq.get("data", "")
@@ -875,6 +940,13 @@ def on_callback(cq):
         pass
     if data != "promo":
         AWAIT_PROMO.discard(u["id"])
+    if data in ("bc:go", "bc:no") and u["id"] in ADMINS:
+        b = BCAST.pop(u["id"], None)
+        if data == "bc:no" or not b:
+            return show(chat_id, mid_e, "Рассылка отменена." if b else "Нечего отправлять.", None)
+        show(chat_id, mid_e, f"Отправляю {len(b['users'])} пользователям…", None)
+        threading.Thread(target=broadcast_run, args=(chat_id, b), daemon=True).start()
+        return
     v = user_view(u)
     lang = user_lang(u, v)
     if data == "m":
