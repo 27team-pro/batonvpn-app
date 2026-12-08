@@ -5227,7 +5227,7 @@ class _TabDrop extends StatelessWidget {
   const _TabDrop({required this.travel});
   @override
   Widget build(BuildContext context) {
-    final r = BorderRadius.circular(_tabBarH / 2 - 4);
+    final r = BorderRadius.circular(20);
     return IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
