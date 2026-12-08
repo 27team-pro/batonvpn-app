@@ -10,6 +10,13 @@ on:
 permissions:
   contents: write
 
+# Сборки из main выкладываются в один релиз latest. Если две идут одновременно,
+# они перезаписывают файлы друг друга и одна падает. Идём по очереди:
+# новая сборка ждёт, пока закончится предыдущая.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'latest-release' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -90,34 +97,58 @@ jobs:
           curl -fsSL -o arm.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-macos-arm64-v8a.zip
           curl -fsSL -o x64.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-macos-64.zip
           unzip -q arm.zip -d arm && unzip -q x64.zip -d x64
-          mkdir -p "$APP/Contents/Resources/xray"
-          lipo -create arm/xray x64/xray -output "$APP/Contents/Resources/xray/xray"
-          chmod +x "$APP/Contents/Resources/xray/xray"
           # Только нужные списки для российских сайтов: ~10 МБ -> ~0,7 МБ
           python3 tool/trim_geo.py arm/geosite.dat CATEGORY-RU CATEGORY-GOV-RU
           python3 tool/trim_geo.py arm/geoip.dat RU
-          cp arm/geoip.dat arm/geosite.dat "$APP/Contents/Resources/xray/"
-          codesign --force --deep --sign - "$APP"
-          ditto -c -k --keepParent "$APP" BatonVPN-macOS.zip
-      - name: Собрать DMG
-        run: |
-          # Обычный образ: приложение и ярлык «Программы», чтобы перетащить
-          mkdir -p dmg
-          cp -R build/macos/Build/Products/Release/BatonVPN.app dmg/
-          ln -s /Applications dmg/Applications
-          hdiutil create -volname "БатонVPN" -srcfolder dmg -ov -format UDZO BatonVPN-macOS.dmg
+
+          # Три сборки из одной:
+          #   arm64     — Mac на Apple M1 и новее, вдвое легче
+          #   intel     — Mac на Intel, вдвое легче
+          #   universal — оба процессора сразу. Нужна старым версиям приложения,
+          #               которые обновляются только из BatonVPN-macOS.zip,
+          #               и сайту, если тип Мака определить не вышло.
+          # ditto --arch оставляет в каждом файле код только для одного процессора.
+          pack() {
+            name=$1; arch=$2; xray=$3
+            out="out/$name/BatonVPN.app"
+            mkdir -p "out/$name"
+            if [ "$arch" = universal ]; then
+              ditto "$APP" "$out"
+            else
+              ditto --arch "$arch" "$APP" "$out"
+            fi
+            mkdir -p "$out/Contents/Resources/xray"
+            cp "$xray" "$out/Contents/Resources/xray/xray"
+            chmod +x "$out/Contents/Resources/xray/xray"
+            cp arm/geoip.dat arm/geosite.dat "$out/Contents/Resources/xray/"
+            codesign --force --deep --sign - "$out"
+            lipo -archs "$out/Contents/MacOS/BatonVPN"
+            lipo -archs "$out/Contents/Resources/xray/xray"
+            suffix=$([ "$name" = universal ] && echo "" || echo "-$name")
+            ditto -c -k --keepParent "$out" "BatonVPN-macOS$suffix.zip"
+            # Обычный образ: приложение и ярлык «Программы», чтобы перетащить
+            mkdir -p "dmg-$name"
+            cp -R "$out" "dmg-$name/"
+            ln -s /Applications "dmg-$name/Applications"
+            hdiutil create -volname "БатонVPN" -srcfolder "dmg-$name" -ov -format UDZO "BatonVPN-macOS$suffix.dmg"
+          }
+          lipo -create arm/xray x64/xray -output xray-universal
+          pack arm64 arm64 arm/xray
+          pack intel x86_64 x64/xray
+          pack universal universal xray-universal
+          ls -lh BatonVPN-macOS*
       - uses: actions/upload-artifact@v4
         with:
           name: BatonVPN-macOS
           path: |
-            BatonVPN-macOS.zip
-            BatonVPN-macOS.dmg
+            BatonVPN-macOS*.zip
+            BatonVPN-macOS*.dmg
       - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            BatonVPN-macOS.zip
-            BatonVPN-macOS.dmg
+            BatonVPN-macOS*.zip
+            BatonVPN-macOS*.dmg
       - name: Свежая сборка для скачивания
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -127,8 +158,8 @@ jobs:
           prerelease: true
           target_commitish: ${{ github.sha }}
           files: |
-            BatonVPN-macOS.zip
-            BatonVPN-macOS.dmg
+            BatonVPN-macOS*.zip
+            BatonVPN-macOS*.dmg
 
   # Когда обе сборки выложены, сообщаем приложениям номер свежей версии.
   # Приложение сравнивает его со своим и показывает «Есть новая версия».
