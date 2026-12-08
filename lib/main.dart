@@ -119,8 +119,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? promoError;
   // Запрос кода для входа на другом устройстве.
   bool busyLogin = false;
-  // Талон промокода на приветствии раскрывается по ссылке.
-  bool showPromo = false;
   String? codeError;
   Timer? refresher;
   String? subscriptionUrl;
@@ -152,6 +150,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     for (final a in const [
       'assets/bunny_hoodie.webp',
       'assets/baton_paws.webp',
+      'assets/baton_thumbs.webp',
       'assets/wordmark_flat.webp',
     ]) {
       precacheImage(AssetImage(a), context);
@@ -285,11 +284,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     allThroughVpn = prefs.getBool('all_through_vpn') ?? false;
     VpnEngine.allThroughVpn = allThroughVpn;
     final acc = await AccountApi.cached();
-    // Экран приветствия с промокодом показываем один раз всем, в том числе
-    // тем, у кого доступ уже есть (обновились со старой версии).
-    if (prefs.getBool('welcomed_v2') != true && mounted) {
-      setState(() => welcome = true);
-    }
+    // Без промокода приложение не пускает: приветствие с полем кода
+    // показываем, пока у компьютера нет аккаунта.
+    if (acc == null && mounted) setState(() => welcome = true);
     if (acc != null) {
       _applyAccount(acc, prefs.getInt('selected') ?? 0);
       unawaited(_refreshAccount(silent: true));
@@ -301,8 +298,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     // новые — приложение просто не подключалось.
     final raw = prefs.getString('servers') ?? '';
     try {
+      // Без кода сервер отдаёт только уже существующий аккаунт этого
+      // компьютера (переустановили приложение). Нового не создаёт.
       final reg = await AccountApi.register();
       if (reg.isActiveNow || raw.trim().isEmpty) {
+        if (welcome) unawaited(_finishWelcome());
         _applyAccount(reg);
         return;
       }
@@ -992,74 +992,51 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   color: ink,
                 ),
               ),
-              const SizedBox(height: 10),
-              Center(
-                child: TextButton(
-                  onPressed: () => setState(() => showPromo = !showPromo),
-                  style: TextButton.styleFrom(
-                    foregroundColor: accent,
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'У меня есть промокод',
-                        style: TextStyle(
-                          fontFamily: sans,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      AnimatedRotation(
-                        turns: showPromo ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 320),
-                        curve: _easeOut,
-                        child: const Icon(Icons.expand_more, size: 20),
-                      ),
-                    ],
-                  ),
+              const SizedBox(height: 6),
+              Text(
+                'Чтобы начать, введите промокод',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: sans,
+                  fontSize: 15,
+                  color: _sysSec,
                 ),
               ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 380),
-                curve: _easeOut,
-                alignment: Alignment.topCenter,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  reverseDuration: const Duration(milliseconds: 120),
-                  switchInCurve: Interval(0.3, 1, curve: Curves.easeOut),
-                  child: showPromo
-                      ? Padding(
-                          key: const ValueKey('promo'),
-                          padding: const EdgeInsets.only(top: 4, bottom: 4),
-                          child: _welcomePromoField(),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-              ),
+              const SizedBox(height: 16),
+              _welcomePromoField(),
               const SizedBox(height: 12),
               SizedBox(
                 height: 52,
                 child: FilledButton(
-                  onPressed: busyPromo ? null : _finishWelcome,
+                  onPressed: busyPromo || promoCtrl.text.trim().isEmpty
+                      ? null
+                      : () => _redeemPromo(promoCtrl.text),
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: Colors.white,
+                    disabledBackgroundColor: accent.withValues(alpha: 0.35),
+                    disabledForegroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(26),
                     ),
                   ),
-                  child: Text(
-                    'Начать пользоваться',
-                    style: TextStyle(
-                      fontFamily: sans,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: busyPromo
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          'Начать пользоваться',
+                          style: TextStyle(
+                            fontFamily: sans,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -1117,8 +1094,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           ),
                         ),
                       ),
+                      // Надпись по центру плитки.
                       Positioned(
-                        left: 18,
+                        left: w * 0.18,
                         top: 22,
                         width: w * 0.64,
                         child: _Rise(
@@ -1159,12 +1137,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   /// Поле промокода на приветствии: код и «Применить» в одной строке.
   Widget _welcomePromoField() {
-    const accent = Color(0xFFF2600C);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 2, 6, 2),
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
           decoration: BoxDecoration(
             color: const Color(0xFFFAF7F4),
             borderRadius: BorderRadius.circular(16),
@@ -1182,11 +1159,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   enableSuggestions: false,
                   enabled: !busyPromo,
                   onSubmitted: _redeemPromo,
-                  onChanged: (_) {
-                    if (promoError != null) {
-                      setState(() => promoError = null);
-                    }
-                  },
+                  // Кнопка «Начать» включается, как только код введён.
+                  onChanged: (_) => setState(() => promoError = null),
                   cursorColor: hood,
                   style: TextStyle(
                     fontFamily: sans,
@@ -1203,30 +1177,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              busyPromo
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: accent,
-                        ),
-                      ),
-                    )
-                  : TextButton(
-                      onPressed: () => _redeemPromo(promoCtrl.text),
-                      style: TextButton.styleFrom(foregroundColor: accent),
-                      child: Text(
-                        'Применить',
-                        style: TextStyle(
-                          fontFamily: sans,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
             ],
           ),
         ),
