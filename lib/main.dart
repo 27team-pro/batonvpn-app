@@ -3642,9 +3642,9 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
             );
             // Плитка чуть проседает под пальцем и мягко отпружинивает.
             return AnimatedScale(
-              scale: pressed ? 0.985 : 1,
-              duration: Duration(milliseconds: pressed ? 120 : 380),
-              curve: pressed ? Curves.easeOut : Curves.easeOutBack,
+              scale: pressed ? 0.97 : 1,
+              duration: Duration(milliseconds: pressed ? 140 : 520),
+              curve: pressed ? Curves.easeOut : _spring,
               child: tile,
             );
           },
@@ -4496,6 +4496,23 @@ class _SysSwitch extends StatelessWidget {
 /// Вход и посадка элементов.
 const _easeOut = Cubic(0.16, 1, 0.3, 1);
 
+/// Пружина как в iOS: быстро разгоняется, чуть перелетает (на 2–3 %) и
+/// мягко садится на место. Затухание 0,78 — как у системных переходов.
+class _AppleSpring extends Curve {
+  static const damping = 0.78;
+  static const omega = 9.0;
+  const _AppleSpring();
+  @override
+  double transformInternal(double t) {
+    final wd = omega * math.sqrt(1 - damping * damping);
+    final env = math.exp(-damping * omega * t);
+    return 1 -
+        env * (math.cos(wd * t) + damping * omega / wd * math.sin(wd * t));
+  }
+}
+
+const _spring = _AppleSpring();
+
 /// Смена цвета и состояния.
 const _easeInOut = Cubic(0.65, 0, 0.35, 1);
 
@@ -4523,12 +4540,27 @@ class _ViewSwitcherState extends State<_ViewSwitcher>
     with SingleTickerProviderStateMixin {
   late final c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
-    value: 1,
+    duration: const Duration(milliseconds: 900),
   );
   Widget? _old;
   String? _oldKey;
   int _dir = 0;
+
+  bool _started = false;
+
+  // Первое появление окна — как раскрытие iPhone Duo: интерфейс выходит
+  // из размытия в фокус и чуть сжимается на место.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (_calm(context)) {
+      c.value = 1;
+    } else {
+      c.forward(from: 0);
+    }
+  }
 
   @override
   void didUpdateWidget(_ViewSwitcher o) {
@@ -4569,30 +4601,46 @@ class _ViewSwitcherState extends State<_ViewSwitcher>
             final t = c.value;
             if (t == 1 && !old) return child!;
             if (old) {
-              final fade =
-                  1 - Curves.easeIn.transform((t / 0.4).clamp(0.0, 1.0));
+              // Уходящий экран расфокусируется и тает.
+              final k = (t / 0.45).clamp(0.0, 1.0);
+              final fade = 1 - Curves.easeIn.transform(k);
               final dx = -_dir * shift * _easeInOut.transform(t);
-              final s = _dir == 0 ? 1 - 0.015 * t : 1.0;
+              final s = _dir == 0 ? 1 - 0.02 * t : 1.0;
               return Opacity(
                 opacity: fade,
-                child: Transform.translate(
-                  offset: Offset(dx, 0),
-                  child: Transform.scale(scale: s, child: child),
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 8 * k, sigmaY: 8 * k),
+                  child: Transform.translate(
+                    offset: Offset(dx, 0),
+                    child: Transform.scale(scale: s, child: child),
+                  ),
                 ),
               );
             }
-            // Новый экран вступает, когда старый почти ушёл.
-            final k = ((t - 0.22) / 0.78).clamp(0.0, 1.0);
-            final e = _easeOut.transform(k);
+            // Новый экран вступает, когда старый почти ушёл: из размытия в
+            // фокус, по ширине чуть растянут и пружиной садится на место.
+            final k = ((t - 0.18) / 0.82).clamp(0.0, 1.0);
+            final e = _spring.transform(k);
+            final f = Curves.easeOut.transform(k);
             final dx = _dir * shift * (1 - e);
-            final s = _dir == 0 ? 0.97 + 0.03 * e : 1.0;
-            return Opacity(
-              opacity: Curves.easeOut.transform(k),
-              child: Transform.translate(
-                offset: Offset(dx, _dir == 0 ? 8 * (1 - e) : 0),
-                child: Transform.scale(scale: s, child: child),
+            final sx = _dir == 0 ? 1 + 0.045 * (1 - e) : 1.0;
+            final sy = _dir == 0 ? 1 + 0.015 * (1 - e) : 1.0;
+            final blur = 12 * (1 - f);
+            Widget w = Transform.translate(
+              offset: Offset(dx, 0),
+              child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.diagonal3Values(sx, sy, 1),
+                child: child,
               ),
             );
+            if (blur > 0.05) {
+              w = ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                child: w,
+              );
+            }
+            return Opacity(opacity: f, child: w);
           },
           child: RepaintBoundary(child: child),
         ),
@@ -4953,7 +5001,9 @@ class _LightPill extends StatelessWidget {
   final VoidCallback? onTap;
   const _LightPill({required this.child, this.onTap});
   @override
-  Widget build(BuildContext context) => _Glass(
+  Widget build(BuildContext context) => _Press(scale: 0.96, child: _glass());
+
+  Widget _glass() => _Glass(
     radius: 22,
     opacity: 0.55,
     child: Material(
@@ -5115,63 +5165,143 @@ class _TabBar extends StatelessWidget {
       height: _tabBarH,
       child: Padding(
         padding: const EdgeInsets.all(5),
-        child: Row(
-          children: [
-            for (var i = 0; i < _items.length; i++)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: i == index,
-                  label: _items[i].$3,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 320),
-                    curve: _easeOut,
-                    decoration: BoxDecoration(
-                      color: i == index
-                          ? const Color(0x0F000000)
-                          : const Color(0x00000000),
-                      borderRadius: BorderRadius.circular(_tabBarH / 2 - 4),
-                    ),
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(_tabBarH / 2 - 4),
-                        onTap: () => onTap(i),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _SymIcon(
-                              i == index ? _items[i].$1 : _items[i].$2,
-                              size: 24,
-                              color: i == index ? _accent : ink,
-                            ),
-                            const SizedBox(height: 3),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  _items[i].$3,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0.1,
-                                    color: i == index ? _accent : ink,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth / _items.length;
+            return Stack(
+              children: [
+                // Подсветка выбранной вкладки — капля стекла: перетекает к
+                // новой вкладке пружиной, в пути растягивается и светлеет.
+                TweenAnimationBuilder<double>(
+                  tween: Tween(end: index.toDouble()),
+                  duration: Duration(milliseconds: _calm(context) ? 0 : 620),
+                  curve: _spring,
+                  builder: (context, x, _) {
+                    final d = (x - x.roundToDouble()).abs() * 2; // 0..1
+                    final grow = w * 0.35 * d;
+                    return Positioned(
+                      left: x * w - grow / 2,
+                      top: 2 * d,
+                      bottom: 2 * d,
+                      width: w + grow,
+                      child: _TabDrop(travel: d),
+                    );
+                  },
                 ),
+                Row(
+                  children: [
+                    for (var i = 0; i < _items.length; i++)
+                      Expanded(child: _tabItem(i)),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  Widget _tabItem(int i) => Semantics(
+    button: true,
+    selected: i == index,
+    label: _items[i].$3,
+    child: _Press(
+      onTap: () => onTap(i),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          _SymIcon(
+            i == index ? _items[i].$1 : _items[i].$2,
+            size: 24,
+            color: i == index ? _accent : ink,
+          ),
+          const SizedBox(height: 3),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 260),
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.1,
+                  color: i == index ? _accent : ink,
+                ),
+                child: Text(_items[i].$3, maxLines: 1),
               ),
-          ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Капля под выбранной вкладкой. На месте — лёгкая серая подложка, в пути
+/// превращается в прозрачную линзу со светлой кромкой.
+class _TabDrop extends StatelessWidget {
+  final double travel;
+  const _TabDrop({required this.travel});
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(_tabBarH / 2 - 4);
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          color: Color.lerp(
+            const Color(0x0F000000),
+            Colors.white.withValues(alpha: 0.55),
+            travel,
+          ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.9 * travel),
+            width: 1,
+          ),
+          boxShadow: travel > 0.01
+              ? [
+                  BoxShadow(
+                    color: Color.fromRGBO(0, 0, 0, 0.08 * travel),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+      ),
+    );
+  }
+}
+
+/// Нажатие как в iOS: элемент чуть проседает и пружиной возвращается.
+class _Press extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  const _Press({required this.child, this.onTap, this.scale = 0.92});
+  @override
+  State<_Press> createState() => _PressState();
+}
+
+class _PressState extends State<_Press> {
+  bool down = false;
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+    child: Listener(
+      onPointerDown: (_) => setState(() => down = true),
+      onPointerUp: (_) => setState(() => down = false),
+      onPointerCancel: (_) => setState(() => down = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: down && !_calm(context) ? widget.scale : 1,
+          duration: Duration(milliseconds: down ? 120 : 520),
+          curve: down ? Curves.easeOut : _spring,
+          child: widget.child,
         ),
       ),
     ),
@@ -5288,6 +5418,8 @@ final Map<IconData, String> _sf = {
 
 const _sfChannel = MethodChannel('baton/sf');
 final _sfCache = <String, Future<Uint8List?>>{};
+// Уже полученные значки: показываем сразу, без пустого кадра.
+final _sfReady = <String, Uint8List?>{};
 
 Future<Uint8List?> _sfPng(String name, double size) {
   final k = '$name@$size';
@@ -5297,8 +5429,8 @@ Future<Uint8List?> _sfPng(String name, double size) {
         'size': size,
         'weight': size >= 20 ? 'medium' : 'regular',
       })
-      .then((m) => (m?['png'] as Uint8List?))
-      .catchError((_) => null);
+      .then((m) => _sfReady[k] = m?['png'] as Uint8List?)
+      .catchError((_) => _sfReady[k] = null);
 }
 
 class _SymIcon extends StatelessWidget {
@@ -5327,17 +5459,19 @@ class _SymIcon extends StatelessWidget {
       semanticLabel: semanticLabel,
     );
     if (name == null) return fallback;
+    final pt = (sz * 0.82).roundToDouble();
+    final key = '$name@$pt';
     return SizedBox(
       width: sz,
       height: sz,
       child: FutureBuilder<Uint8List?>(
-        future: _sfPng(name, (sz * 0.82).roundToDouble()),
+        future: _sfPng(name, pt),
+        initialData: _sfReady[key],
         builder: (context, snap) {
           final png = snap.data;
           if (png == null) {
-            return snap.connectionState == ConnectionState.done
-                ? fallback
-                : const SizedBox.shrink();
+            // Пока системный значок не пришёл, стоит похожий, без дыры.
+            return fallback;
           }
           return Image.memory(
             png,
