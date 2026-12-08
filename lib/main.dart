@@ -4989,6 +4989,18 @@ class _Backdrop extends StatelessWidget {
         ),
       ),
       const ColoredBox(color: Color(0x99F2F2F7)),
+      // Паттерн «тиснение»: белые воксельные морковки тон-в-тон (ChatGPT).
+      // Плитка прозрачная, лежит поверх градиента и дымки.
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/bg_carrots.webp'),
+            repeat: ImageRepeat.repeat,
+            scale: 3,
+            alignment: Alignment.topLeft,
+          ),
+        ),
+      ),
     ],
   );
 }
