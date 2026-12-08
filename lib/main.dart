@@ -3425,14 +3425,15 @@ class _DarkMapPainter extends CustomPainter {
           _RoutePainter._places['NL']!,
     );
     final ctrl = Offset((a.dx + b.dx) / 2, math.min(a.dy, b.dy) - cell * 4);
+    // Маршрут идёт от сервера к «Вы»: огонёк и прорисовка бегут оттуда.
     final path = Path()
-      ..moveTo(a.dx, a.dy)
-      ..quadraticBezierTo(ctrl.dx, ctrl.dy, b.dx, b.dy);
+      ..moveTo(b.dx, b.dy)
+      ..quadraticBezierTo(ctrl.dx, ctrl.dy, a.dx, a.dy);
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
-    // Серый маршрут всегда; оранжевый прорисовывается поверх от «Вы».
+    // Серый маршрут всегда; оранжевый прорисовывается поверх от сервера.
     canvas.drawPath(path, stroke..color = const Color(0xFF636366));
     final metric = path.computeMetrics().first;
     final len = metric.length;
@@ -3444,8 +3445,8 @@ class _DarkMapPainter extends CustomPainter {
       final head = len * Curves.easeInOut.transform(comet);
       final tail = math.max(0.0, head - len * 0.28);
       final seg = metric.extractPath(tail, head);
-      final tA = metric.getTangentForOffset(tail)?.position ?? a;
-      final tB = metric.getTangentForOffset(head)?.position ?? a;
+      final tA = metric.getTangentForOffset(tail)?.position ?? b;
+      final tB = metric.getTangentForOffset(head)?.position ?? b;
       if (tA != tB) {
         canvas.drawPath(
           seg,
@@ -3471,7 +3472,7 @@ class _DarkMapPainter extends CustomPainter {
     if (ping > 0) {
       final e = Curves.easeOut.transform(ping);
       canvas.drawCircle(
-        b,
+        a,
         8 + 18 * e,
         Paint()
           ..style = PaintingStyle.stroke
