@@ -13,14 +13,28 @@ const directDomains = [
   'domain:ru',
   'domain:su',
   'domain:xn--p1ai', // .рф
-  // Российские площадки на .com/.net: их нет в category-ru, а зарубежные IP
-  // они режут или показывают «Кажется, у вас VPN».
+  // Российские сервисы на .com/.net/.gg и т.п.: их нет в category-ru,
+  // а зарубежные IP они режут или показывают «Кажется, у вас VPN».
+  // Игровые площадки и магазины ключей
   'domain:playerok.com',
   'domain:funpay.com',
   'domain:ggsel.net',
+  'domain:ggsel.com',
   'domain:plati.market',
+  'domain:oplata.info',
   'domain:digiseller.market',
   'domain:starvell.com',
+  'domain:steampay.com',
+  'domain:steambuy.com',
+  'domain:kupikod.com',
+  'domain:igm.gg',
+  'domain:zaka-zaka.com',
+  // Медиа и сервисы
+  'domain:habr.com',
+  'domain:habrastorage.org',
+  'domain:championat.com',
+  'domain:tinkoff.com',
+  'domain:1c.com',
 ];
 
 /// Сервисы, которые закрыты для России: всегда через сервер, даже если
@@ -32,6 +46,8 @@ const proxyDomains = [
   'domain:oaiusercontent.com',
   'domain:sora.com',
 ];
+/// Любой сайт, который стоит на российском IP, тоже идёт напрямую,
+/// даже если его домена нет в списках выше.
 const directIps = ['geoip:ru'];
 
 /// Собирает конфиг Xray: локальные SOCKS и HTTP прокси на 127.0.0.1.
@@ -127,7 +143,9 @@ String buildXrayConfig(VlessServer s, {bool splitRu = true}) {
       {'tag': 'block', 'protocol': 'blackhole'},
     ],
     'routing': {
-      'domainStrategy': 'AsIs',
+      // Домен не нашёлся в списках: узнаём его IP и проверяем geoip:ru.
+      // Так напрямую идут все сайты, размещённые в России.
+      'domainStrategy': splitRu ? 'IPIfNonMatch' : 'AsIs',
       'rules': [
         {
           'type': 'field',

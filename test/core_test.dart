@@ -45,6 +45,8 @@ void main() {
     final gpt = rules.indexWhere((r) => (r['domain'] as List?)?.contains('domain:chatgpt.com') ?? false);
     expect(rules[gpt]['outboundTag'], 'proxy');
     expect(gpt, lessThan(rules.indexOf(direct[1])));
+    // Сайты на российских IP тоже напрямую, даже без домена в списке.
+    expect(cfg['routing']['domainStrategy'], 'IPIfNonMatch');
     expect(cfg['outbounds'][0]['tag'], 'proxy');
 
     final all = jsonDecode(buildXrayConfig(VlessServer.tryParse(link)!, splitRu: false));
