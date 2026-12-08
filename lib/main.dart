@@ -5,6 +5,7 @@ import 'dart:ui' show AppExitResponse, ImageFilter;
 
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -91,6 +92,12 @@ class BatonApp extends StatelessWidget {
         ),
         textSelectionTheme: const TextSelectionThemeData(cursorColor: hood),
         fontFamily: sans,
+        // Как в iOS/macOS: без «волн» Material при нажатии, только лёгкое
+        // затемнение.
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: const Color(0x0F000000),
+        hoverColor: const Color(0x08000000),
       ),
       home: const HomePage(),
     );
@@ -729,7 +736,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 final data = await Clipboard.getData('text/plain');
                 ctrl.text = data?.text ?? '';
               },
-              icon: const Icon(Icons.content_paste),
+              icon: const Icon(CupertinoIcons.doc_on_clipboard),
               label: const Text('Вставить из буфера'),
             ),
             const SizedBox(height: 8),
@@ -1291,7 +1298,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           caption: 'Подключение',
           rows: [
             _SetRow(
-              icon: Icons.public_rounded,
+              icon: CupertinoIcons.globe,
               tint: hood,
               title: 'Страна',
               value: Row(
@@ -1313,21 +1320,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   : null,
             ),
             _SetRow(
-              icon: Icons.arrow_forward_rounded,
+              icon: CupertinoIcons.arrow_right,
               tint: const Color(0xFF5E5CE6),
               title: 'Ваш IP',
               value: Text(
                 on ? (ip ?? '—') : '—',
-                style: const TextStyle(fontFamily: 'Geist'),
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
             ),
             _SetRow(
-              icon: Icons.schedule_rounded,
+              icon: CupertinoIcons.clock_fill,
               tint: _sysGreen,
               title: 'В сети',
               value: Text(
                 on ? _timer : '00:00:00',
-                style: const TextStyle(fontFamily: 'Geist'),
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ],
@@ -1337,13 +1348,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           caption: 'Подписка',
           rows: [
             _SetRow(
-              icon: Icons.workspace_premium_rounded,
+              icon: CupertinoIcons.star_fill,
               tint: const Color(0xFFFF9F0A),
               title: 'Тариф',
               value: Text(_planText),
             ),
             _SetRow(
-              icon: Icons.hourglass_bottom_rounded,
+              icon: CupertinoIcons.hourglass,
               tint: hood,
               title: 'Осталось',
               value: Text(
@@ -1356,14 +1367,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             if (account != null)
               _SetRow(
-                icon: Icons.event_rounded,
+                icon: CupertinoIcons.calendar,
                 tint: const Color(0xFFFF6482),
                 title: 'Действует до',
                 value: Text(Account.date(account!.expiresAt)),
               ),
             if (account != null)
               _SetRow(
-                icon: Icons.add_rounded,
+                icon: CupertinoIcons.plus,
                 tint: _sysGreen,
                 title: 'Продлить',
                 value: const Text('199 ₽ в месяц'),
@@ -1386,7 +1397,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             caption: 'Устройства',
             rows: [
               _SetRow(
-                icon: Icons.laptop_mac_rounded,
+                icon: CupertinoIcons.device_laptop,
                 tint: const Color(0xFF0A84FF),
                 title: 'В аккаунте',
                 value: Text(
@@ -1396,7 +1407,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
               ),
               _SetRow(
-                icon: Icons.devices_rounded,
+                icon: CupertinoIcons.device_phone_portrait,
                 tint: const Color(0xFF5E5CE6),
                 title: 'Подключить ещё одно',
                 onTap: busyLogin ? null : _showLoginCode,
@@ -1420,7 +1431,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           rows: [
             if (support.isNotEmpty)
               _SetRow(
-                icon: Icons.chat_bubble_rounded,
+                icon: CupertinoIcons.chat_bubble_fill,
                 tint: const Color(0xFF30B0C7),
                 title: 'Написать в поддержку',
                 onTap: () => launchUrl(
@@ -1430,7 +1441,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
             if (account?.id != null)
               _SetRow(
-                icon: Icons.tag_rounded,
+                icon: CupertinoIcons.number,
                 tint: const Color(0xFF8E8E93),
                 title: 'Номер аккаунта',
                 value: Text('${account!.id}'),
@@ -1441,7 +1452,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
             if (account != null)
               _SetRow(
-                icon: Icons.refresh_rounded,
+                icon: CupertinoIcons.arrow_clockwise,
                 tint: const Color(0xFF8E8E93),
                 title: 'Обновить подписку',
                 onTap: () => _refreshAccount(),
@@ -1476,7 +1487,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               borderRadius: BorderRadius.circular(7),
             ),
             child: const Icon(
-              Icons.confirmation_number_rounded,
+              CupertinoIcons.ticket_fill,
               size: 17,
               color: Colors.white,
             ),
@@ -1838,9 +1849,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     child: Text(
       text,
       style: const TextStyle(
-        fontSize: 30,
+        fontSize: 34,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.8,
+        letterSpacing: -0.6,
         color: ink,
       ),
     ),
@@ -1871,7 +1882,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 children: [
                   _ServerRow(
                     leading: const Icon(
-                      Icons.bolt_rounded,
+                      CupertinoIcons.bolt_fill,
                       size: 20,
                       color: hood,
                     ),
@@ -1928,7 +1939,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           child: Column(
             children: [
               _ModeRow(
-                icon: Icons.auto_awesome_rounded,
+                icon: CupertinoIcons.sparkles,
                 title: 'Умный',
                 text:
                     'Банки, Госуслуги и российские сайты открываются '
@@ -1937,7 +1948,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 onTap: () => set(false),
               ),
               _ModeRow(
-                icon: Icons.public_rounded,
+                icon: CupertinoIcons.globe,
                 title: 'Всё через VPN',
                 text: 'Весь интернет идёт через сервер.',
                 checked: allThroughVpn,
@@ -1981,7 +1992,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(vertical: 12),
             children: [
               _ServerRow(
-                leading: const Icon(Icons.bolt_rounded, size: 20, color: hood),
+                leading: const Icon(
+                  CupertinoIcons.bolt_fill,
+                  size: 20,
+                  color: hood,
+                ),
                 title: 'Самый быстрый',
                 subtitle: best == null
                     ? 'Проверяем серверы'
@@ -2655,7 +2670,7 @@ class _StatusTileState extends State<_StatusTile>
                             width: 40,
                             height: 40,
                             child: Icon(
-                              Icons.more_horiz_rounded,
+                              CupertinoIcons.ellipsis,
                               size: 24,
                               color: Color.lerp(muted, Colors.white, w),
                               semanticLabel: 'Меню',
@@ -3111,12 +3126,12 @@ Widget _statValue(String text, {Color color = ink, double size = 22}) => Text(
   text,
   maxLines: 1,
   style: TextStyle(
-    // Цифры Geist, как было до системного шрифта.
-    fontFamily: 'Geist',
+    // Системный шрифт (SF Pro на Маке), моноширинные цифры, как в
+    // виджетах iOS.
     fontSize: size,
-    height: 1.2,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.3,
+    height: 1.15,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
     color: color,
     fontFeatures: const [FontFeature.tabularFigures()],
   ),
@@ -3462,10 +3477,10 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                                     word,
                                     maxLines: 1,
                                     style: TextStyle(
-                                      fontSize: 36,
+                                      fontSize: 34,
                                       height: 1.1,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -1.0,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.8,
                                       color: switch (s) {
                                         VpnState.error => bad,
                                         VpnState.connecting => _brown,
@@ -3645,7 +3660,7 @@ class _PowerButton extends StatelessWidget {
                     ),
                   )
                 : Icon(
-                    Icons.power_settings_new_rounded,
+                    CupertinoIcons.power,
                     key: const ValueKey('icon'),
                     size: size * 0.5,
                     color: Color.lerp(
@@ -3849,7 +3864,7 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
                               if (onPick != null) ...[
                                 const SizedBox(width: 6),
                                 const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
+                                  CupertinoIcons.chevron_down,
                                   size: 20,
                                   color: Color(0xFF8E8E93),
                                 ),
@@ -4224,7 +4239,7 @@ class _UpdateBar extends StatelessWidget {
           IconButton(
             onPressed: busy ? null : onClose,
             tooltip: 'Позже',
-            icon: const Icon(Icons.close, size: 18),
+            icon: const Icon(CupertinoIcons.xmark, size: 18),
             color: _sysSec,
             constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
           ),
@@ -4288,7 +4303,7 @@ class _SetRow extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.only(left: 4),
                 child: Icon(
-                  Icons.chevron_right_rounded,
+                  CupertinoIcons.chevron_right,
                   size: 20,
                   color: _sysTer,
                 ),
@@ -4632,7 +4647,7 @@ const _accent = Color(0xFFF2600C);
 
 /// Высота нижнего меню вместе с отступом над ним: столько оставляем
 /// снизу у экранов, чтобы последний элемент не прятался под стеклом.
-const _tabBarH = 64.0;
+const _tabBarH = 70.0;
 const _tabClear = _tabBarH + 16;
 
 /// Белая карточка содержимого: крупное плавное скругление, без тени.
@@ -4889,15 +4904,16 @@ class _StatsCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 18, color: _accent),
+                Icon(icon, size: 16, color: _accent),
                 const SizedBox(width: 6),
                 Text(
                   label,
                   maxLines: 1,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: _accent,
+                    letterSpacing: -0.1,
+                    color: _sysSec,
                   ),
                 ),
               ],
@@ -4921,23 +4937,23 @@ class _StatsCard extends StatelessWidget {
     children: [
       Expanded(
         child: _tile(
-          icon: Icons.schedule_rounded,
+          icon: CupertinoIcons.clock_fill,
           label: 'Подключение',
           value: TweenAnimationBuilder<Color?>(
             tween: ColorTween(end: timeOn ? ink : _sysTer),
             duration: const Duration(milliseconds: 500),
             curve: _easeInOut,
             builder: (context, c, _) =>
-                _statValue(time, size: 26, color: c ?? ink),
+                _statValue(time, size: 28, color: c ?? ink),
           ),
         ),
       ),
       const SizedBox(width: 16),
       Expanded(
         child: _tile(
-          icon: Icons.calendar_today_rounded,
+          icon: CupertinoIcons.calendar,
           label: 'Доступ',
-          value: _statValue(days, size: 26, color: _accent),
+          value: _statValue(days, size: 28, color: _accent),
           footer: progress == null
               ? null
               : Padding(
@@ -4971,10 +4987,10 @@ class _TabBar extends StatelessWidget {
   const _TabBar({required this.index, required this.onTap});
 
   static const _items = [
-    (Icons.home_rounded, Icons.home_outlined, 'Главная'),
-    (Icons.dns_rounded, Icons.dns_outlined, 'Серверы'),
-    (Icons.rocket_launch_rounded, Icons.rocket_launch_outlined, 'Режимы'),
-    (Icons.settings_rounded, Icons.settings_outlined, 'Настройки'),
+    (CupertinoIcons.house_fill, CupertinoIcons.house, 'Главная'),
+    (CupertinoIcons.globe, CupertinoIcons.globe, 'Серверы'),
+    (CupertinoIcons.rocket_fill, CupertinoIcons.rocket, 'Режимы'),
+    (CupertinoIcons.gear_alt_fill, CupertinoIcons.gear_alt, 'Настройки'),
   ];
 
   @override
@@ -4984,7 +5000,7 @@ class _TabBar extends StatelessWidget {
     child: SizedBox(
       height: _tabBarH,
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(5),
         child: Row(
           children: [
             for (var i = 0; i < _items.length; i++)
@@ -4998,7 +5014,7 @@ class _TabBar extends StatelessWidget {
                     curve: _easeOut,
                     decoration: BoxDecoration(
                       color: i == index
-                          ? const Color(0x14000000)
+                          ? const Color(0x0F000000)
                           : const Color(0x00000000),
                       borderRadius: BorderRadius.circular(_tabBarH / 2 - 4),
                     ),
@@ -5012,19 +5028,25 @@ class _TabBar extends StatelessWidget {
                           children: [
                             Icon(
                               i == index ? _items[i].$1 : _items[i].$2,
-                              size: 22,
+                              size: 24,
                               color: i == index ? _accent : ink,
                             ),
-                            const SizedBox(height: 2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                _items[i].$3,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: i == index ? _accent : ink,
+                            const SizedBox(height: 3),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  _items[i].$3,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.1,
+                                    color: i == index ? _accent : ink,
+                                  ),
                                 ),
                               ),
                             ),
@@ -5103,7 +5125,11 @@ class _ModeRow extends StatelessWidget {
             child: checked
                 ? const Align(
                     alignment: Alignment.centerRight,
-                    child: Icon(Icons.check_rounded, size: 20, color: _accent),
+                    child: Icon(
+                      CupertinoIcons.checkmark,
+                      size: 20,
+                      color: _accent,
+                    ),
                   )
                 : null,
           ),
