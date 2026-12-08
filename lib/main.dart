@@ -3462,11 +3462,12 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                       // Низ плитки мягко размыт, Батон уходит в стекло, а не
                       // обрезается краем. Три слоя блюра дают плавный переход.
                       for (final (f, sigma) in const [
-                        (0.24, 0.5),
-                        (0.19, 1.0),
-                        (0.14, 1.8),
-                        (0.09, 2.8),
-                        (0.05, 4.0),
+                        (0.36, 0.3),
+                        (0.30, 0.6),
+                        (0.24, 0.9),
+                        (0.18, 1.3),
+                        (0.12, 1.7),
+                        (0.06, 2.2),
                       ])
                         Positioned(
                           left: 0,
@@ -3489,7 +3490,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                         left: 0,
                         right: 0,
                         bottom: 0,
-                        height: box.maxHeight * 0.26,
+                        height: box.maxHeight * 0.36,
                         child: IgnorePointer(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
@@ -3503,8 +3504,8 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                                     w,
                                   )!,
                                   Color.lerp(
-                                    Colors.white.withValues(alpha: 0.35),
-                                    const Color(0x59F2600C),
+                                    Colors.white.withValues(alpha: 0.22),
+                                    const Color(0x33F2600C),
                                     w,
                                   )!,
                                 ],
@@ -4415,7 +4416,7 @@ class _SetGroup extends StatelessWidget {
         ),
       _Glass(
         radius: 18,
-        opacity: 0.62,
+        opacity: 0.5,
         child: Material(
           type: MaterialType.transparency,
           child: Column(
@@ -4734,7 +4735,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Glass(
     radius: 20,
-    opacity: 0.62,
+    opacity: 0.42,
     child: Material(type: MaterialType.transparency, child: child),
   );
 }
@@ -4753,7 +4754,7 @@ class _Glass extends StatelessWidget {
     required this.child,
     required this.radius,
     this.tint = Colors.white,
-    this.opacity = 0.6,
+    this.opacity = 0.4,
     this.shadow = true,
   });
   @override
@@ -4776,7 +4777,11 @@ class _Glass extends StatelessWidget {
       child: ClipRRect(
         borderRadius: r,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          // Как у Apple: фон под стеклом размыт и чуть насыщеннее.
+          filter: ImageFilter.compose(
+            outer: ColorFilter.matrix(_satMatrix(1.7, 1.0)),
+            inner: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          ),
           child: CustomPaint(
             foregroundPainter: _GlassEdge(radius),
             child: DecoratedBox(
@@ -4808,42 +4813,78 @@ class _GlassEdge extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rr = RRect.fromRectAndRadius(
-      rect.deflate(0.6),
-      Radius.circular(radius - 0.6),
+      rect.deflate(0.75),
+      Radius.circular(radius - 0.75),
     );
     canvas.save();
-    canvas.clipRRect(rr);
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, math.min(size.height * 0.5, 90)),
-      Paint()
-        ..shader =
-            LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.white.withValues(alpha: 0.32),
-                Colors.white.withValues(alpha: 0),
-              ],
-            ).createShader(
-              Rect.fromLTWH(0, 0, size.width, math.min(size.height * 0.5, 90)),
-            ),
-    );
-    canvas.restore();
+    canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+    // Толщина стекла: вдоль края изнутри мягкая светлая полоса, как будто
+    // свет преломляется в скруглённой кромке. Сверху слева ярче.
     canvas.drawRRect(
-      rr,
+      RRect.fromRectAndRadius(rect.deflate(1), Radius.circular(radius - 1)),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
+        ..strokeWidth = 7
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 0.95),
+            Colors.white.withValues(alpha: 0.85),
             Colors.white.withValues(alpha: 0.25),
-            Colors.white.withValues(alpha: 0.15),
+            Colors.white.withValues(alpha: 0.2),
             Colors.white.withValues(alpha: 0.6),
           ],
-          stops: const [0, 0.35, 0.7, 1],
+          stops: const [0, 0.4, 0.65, 1],
+        ).createShader(rect),
+    );
+    // Блик в верхнем левом углу, вытянутый вдоль края.
+    final hl = Rect.fromLTWH(
+      size.width * 0.04,
+      -size.height * 0.02,
+      size.width * 0.5,
+      math.min(size.height * 0.22, 26),
+    );
+    canvas.drawOval(
+      hl,
+      Paint()
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9)
+        ..color = Colors.white.withValues(alpha: 0.45),
+    );
+    // Едва заметная тень у нижней кромки изнутри: стекло выпуклое.
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height - 14, size.width, 14),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withValues(alpha: 0),
+            Colors.black.withValues(alpha: 0.035),
+          ],
+        ).createShader(Rect.fromLTWH(0, size.height - 14, size.width, 14)),
+    );
+    canvas.restore();
+    // Тонкий ободок: яркий сверху слева и снизу справа, почти пропадает
+    // на боках, как у стекла Apple.
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..shader = SweepGradient(
+          center: Alignment.center,
+          colors: [
+            Colors.white.withValues(alpha: 0.75), // справа
+            Colors.white.withValues(alpha: 0.95), // снизу справа
+            Colors.white.withValues(alpha: 0.2), // снизу
+            Colors.white.withValues(alpha: 0.15), // слева снизу
+            Colors.white.withValues(alpha: 0.9), // слева
+            Colors.white, // сверху слева
+            Colors.white.withValues(alpha: 0.35), // сверху справа
+            Colors.white.withValues(alpha: 0.75),
+          ],
+          stops: const [0, 0.12, 0.25, 0.4, 0.5, 0.62, 0.8, 1],
         ).createShader(rect),
     );
     // Едва заметная тёмная кромка снаружи: стекло читается на светлом.
@@ -4852,7 +4893,7 @@ class _GlassEdge extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.5
-        ..color = const Color(0x14000000),
+        ..color = const Color(0x12000000),
     );
   }
 
@@ -4914,7 +4955,7 @@ class _LightPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Glass(
     radius: 22,
-    opacity: 0.7,
+    opacity: 0.55,
     child: Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -5069,7 +5110,7 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Glass(
     radius: _tabBarH / 2,
-    opacity: 0.55,
+    opacity: 0.36,
     child: SizedBox(
       height: _tabBarH,
       child: Padding(
