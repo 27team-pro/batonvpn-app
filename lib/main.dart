@@ -3632,7 +3632,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(24),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                   child: CustomPaint(
                     foregroundPainter: const _GlassEdge(24),
                     child: glass,
@@ -4625,7 +4625,7 @@ class _ViewSwitcherState extends State<_ViewSwitcher>
             final dx = _dir * shift * (1 - e);
             final sx = _dir == 0 ? 1 + 0.045 * (1 - e) : 1.0;
             final sy = _dir == 0 ? 1 + 0.015 * (1 - e) : 1.0;
-            final blur = 8 * (1 - f);
+            final blur = 12 * (1 - f);
             Widget w = Transform.translate(
               offset: Offset(dx, 0),
               child: Transform(
@@ -4828,7 +4828,7 @@ class _Glass extends StatelessWidget {
           // Как у Apple: фон под стеклом размыт и чуть насыщеннее.
           filter: ImageFilter.compose(
             outer: ColorFilter.matrix(_satMatrix(1.7, 1.0)),
-            inner: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            inner: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           ),
           child: CustomPaint(
             foregroundPainter: _GlassEdge(radius),
