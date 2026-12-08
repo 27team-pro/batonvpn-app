@@ -48,6 +48,14 @@ class Account {
   final DateTime expiresAt;
   final String payUrl;
   final String supportUrl;
+
+  /// Номер аккаунта: его называют поддержке.
+  final int? id;
+  final DateTime? createdAt;
+
+  /// Сколько устройств уже в аккаунте и сколько можно.
+  final int? devices;
+  final int maxDevices;
   final List<ServerInfo> servers;
   final Map<String, dynamic> raw;
 
@@ -58,6 +66,10 @@ class Account {
       expiresAt = DateTime.parse(raw['expires_at'] as String).toLocal(),
       payUrl = (raw['pay_url'] ?? '') as String,
       supportUrl = (raw['support_url'] ?? '') as String,
+      id = (raw['id'] as num?)?.toInt(),
+      createdAt = DateTime.tryParse('${raw['created_at'] ?? ''}')?.toLocal(),
+      devices = (raw['devices'] as num?)?.toInt(),
+      maxDevices = (raw['max_devices'] as num?)?.toInt() ?? 3,
       servers = [
         for (final s in (raw['servers'] as List? ?? const []))
           ServerInfo(
@@ -84,6 +96,10 @@ class Account {
     'ноября',
     'декабря',
   ];
+
+  /// «8 марта 2027»
+  static String date(DateTime d) =>
+      '${d.day} ${_months[d.month - 1]} ${d.year}';
 
   /// «до 28 февраля» / «осталось 2 дн.» / «доступ закончился»
   String get periodText {
@@ -161,6 +177,15 @@ class AccountApi {
     return Account(data);
   }
 
+  /// Одноразовый код, чтобы войти в этот же аккаунт на другом устройстве.
+  /// Возвращает код и сколько минут он действует.
+  static Future<(String, int)> loginCode() async {
+    final t = await token();
+    if (t == null) throw ApiException(0, 'Сначала нужен аккаунт');
+    final data = await _call('POST', '/api/v1/login-code', token: t);
+    return (data['code'] as String, (data['minutes'] as num?)?.toInt() ?? 30);
+  }
+
   /// Индекс адреса из [apiBases], который ответил последним.
   static int _apiIndex = 0;
 
@@ -179,7 +204,13 @@ class AccountApi {
       }
       final idx = (_apiIndex + i) % apiBases.length;
       try {
-        final data = await _callOnce(apiBases[idx], method, path, body: body, token: token);
+        final data = await _callOnce(
+          apiBases[idx],
+          method,
+          path,
+          body: body,
+          token: token,
+        );
         _apiIndex = idx;
         return data;
       } on ApiException catch (e) {
@@ -224,7 +255,8 @@ class AccountApi {
         throw ApiException(fromBackend ? res.statusCode : 0, text);
       }
       final data = jsonDecode(text);
-      if (data is! Map<String, dynamic>) throw ApiException(502, 'bad response');
+      if (data is! Map<String, dynamic>)
+        throw ApiException(502, 'bad response');
       return data;
     } on SocketException {
       throw ApiException(0, 'Нет связи с сервером БатонVPN');
@@ -299,7 +331,7 @@ class ApiException implements Exception {
     'code_used' => 'Этот код уже использован',
     'bad_code' => 'Такого кода нет. Проверьте, нет ли опечатки',
     'code_expired' => 'Срок действия кода закончился',
-    'device_limit' => 'На этом коде уже максимум устройств',
+    'device_limit' => 'В аккаунте уже максимум устройств',
     _ => code == 0 ? message : 'Ошибка сервера ($code)',
   };
 }

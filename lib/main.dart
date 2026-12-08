@@ -114,6 +114,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final promoCtrl = TextEditingController();
   bool busyPromo = false;
   String? promoError;
+  // Запрос кода для входа на другом устройстве.
+  bool busyLogin = false;
   // Талон промокода на приветствии раскрывается по ссылке.
   bool showPromo = false;
   String? codeError;
@@ -199,6 +201,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
     if (mode == 'fresh') return;
+    if (mode == 'account' || mode == 'promo-error') {
+      settings = true;
+      if (mode == 'promo-error') {
+        promoCtrl.text = 'BATON-7K2P';
+        promoError = 'Такого кода нет. Проверьте, нет ли опечатки';
+      }
+    }
     if (mode == 'code-error') {
       codeCtrl.text = 'BATON-7K2P-Q9XW';
       codeError = 'Такого кода нет. Проверьте, нет ли опечатки';
@@ -209,6 +218,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         '?security=reality#Amsterdam';
     final acc = Account({
       'token': 'demo',
+      'id': 1042,
+      'devices': 1,
+      'max_devices': 3,
+      'support_url': 'https://t.me/vpnbaton_bot',
       'active': true,
       'trial': true,
       'expires_at': DateTime.now()
@@ -1286,108 +1299,291 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           caption: 'Подписка',
           rows: [
             _SetRow(
-              icon: Icons.hourglass_bottom_rounded,
+              icon: Icons.workspace_premium_rounded,
               tint: const Color(0xFFFF9F0A),
-              title: 'Доступ',
-              value: Text(
-                days == null ? 'Свой ключ' : 'ещё $days ${_daysWord(days)}',
-              ),
-              onTap: account != null ? () => _refreshAccount() : null,
+              title: 'Тариф',
+              value: Text(_planText),
             ),
+            _SetRow(
+              icon: Icons.hourglass_bottom_rounded,
+              tint: hood,
+              title: 'Осталось',
+              value: Text(
+                days == null
+                    ? 'Свой ключ'
+                    : days <= 0
+                    ? 'Доступ закончился'
+                    : '$days ${_daysWord(days)}',
+              ),
+            ),
+            if (account != null)
+              _SetRow(
+                icon: Icons.event_rounded,
+                tint: const Color(0xFFFF6482),
+                title: 'Действует до',
+                value: Text(Account.date(account!.expiresAt)),
+              ),
+            if (account != null)
+              _SetRow(
+                icon: Icons.add_rounded,
+                tint: _sysGreen,
+                title: 'Продлить',
+                value: const Text('199 ₽ в месяц'),
+                onTap: _openPay,
+              ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        _SetGroup(
+          caption: 'Промокод',
+          footnote: promoError == null
+              ? 'Промокод добавит дни к доступу.'
+              : null,
+          footnoteError: promoError,
+          rows: [_promoRow()],
+        ),
+        if (account != null) ...[
+          const SizedBox(height: 22),
+          _SetGroup(
+            caption: 'Устройства',
+            rows: [
+              _SetRow(
+                icon: Icons.laptop_mac_rounded,
+                tint: const Color(0xFF0A84FF),
+                title: 'В аккаунте',
+                value: Text(
+                  account!.devices == null
+                      ? 'до ${account!.maxDevices}'
+                      : '${account!.devices} из ${account!.maxDevices}',
+                ),
+              ),
+              _SetRow(
+                icon: Icons.devices_rounded,
+                tint: const Color(0xFF5E5CE6),
+                title: 'Подключить ещё одно',
+                onTap: busyLogin ? null : _showLoginCode,
+                value: busyLogin
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: _sysSec,
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 22),
+        _SetGroup(
+          caption: 'Помощь',
+          rows: [
             if (support.isNotEmpty)
               _SetRow(
-                icon: Icons.question_mark_rounded,
-                tint: const Color(0xFF8E8E93),
-                title: 'Поддержка',
+                icon: Icons.chat_bubble_rounded,
+                tint: const Color(0xFF30B0C7),
+                title: 'Написать в поддержку',
                 onTap: () => launchUrl(
                   Uri.parse(support),
                   mode: LaunchMode.externalApplication,
                 ),
               ),
+            if (account?.id != null)
+              _SetRow(
+                icon: Icons.tag_rounded,
+                tint: const Color(0xFF8E8E93),
+                title: 'Номер аккаунта',
+                value: Text('${account!.id}'),
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: '${account!.id}'));
+                  _toast('Номер скопирован. Назовите его поддержке.');
+                },
+              ),
+            if (account != null)
+              _SetRow(
+                icon: Icons.refresh_rounded,
+                tint: const Color(0xFF8E8E93),
+                title: 'Обновить подписку',
+                onTap: () => _refreshAccount(),
+              ),
           ],
         ),
+        const SizedBox(height: 24),
       ],
     );
   }
 
-  /// Строка промокода внизу главного экрана: поле и кнопка-стрелка.
-  Widget _promoField() {
-    final border = promoError != null ? bad : tileLine;
-    return SizedBox(
-      height: 52,
-      child: TextField(
-        controller: promoCtrl,
-        textCapitalization: TextCapitalization.characters,
-        autocorrect: false,
-        enableSuggestions: false,
-        enabled: !busyPromo,
-        onSubmitted: _redeemPromo,
-        onChanged: (_) {
-          if (promoError != null) setState(() => promoError = null);
-        },
-        cursorColor: hood,
-        style: const TextStyle(
-          fontFamily: sans,
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          letterSpacing: 0,
-          color: ink,
-        ),
-        decoration: InputDecoration(
-          hintText: 'Промокод',
-          hintStyle: const TextStyle(
-            color: dim,
-            fontFamily: null,
-            letterSpacing: 0,
+  /// «Пробный период» / «Месяц или год» / «Закончился».
+  String get _planText {
+    final a = account;
+    if (a == null) return 'Свой ключ';
+    if (!a.isActiveNow) return 'Закончился';
+    return a.trial ? 'Пробный период' : 'Платный';
+  }
+
+  /// Поле промокода внутри группы настроек: ввод и «Применить».
+  Widget _promoRow() => SizedBox(
+    height: 46,
+    child: Padding(
+      padding: const EdgeInsets.only(left: 14, right: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 29,
+            height: 29,
+            decoration: BoxDecoration(
+              color: const Color(0xFFAF52DE),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: const Icon(
+              Icons.confirmation_number_rounded,
+              size: 17,
+              color: Colors.white,
+            ),
           ),
-          filled: true,
-          fillColor: surface,
-          isDense: true,
-          contentPadding: const EdgeInsets.fromLTRB(22, 16, 8, 16),
-          suffixIcon: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Material(
-              color: hood,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: busyPromo ? null : () => _redeemPromo(promoCtrl.text),
-                child: SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: busyPromo
-                      ? const Padding(
-                          padding: EdgeInsets.all(11),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 20,
-                          color: Colors.white,
-                        ),
-                ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextField(
+              controller: promoCtrl,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              enabled: !busyPromo,
+              onSubmitted: _redeemPromo,
+              onChanged: (_) {
+                if (promoError != null) setState(() => promoError = null);
+              },
+              cursorColor: hood,
+              style: const TextStyle(fontSize: 15, color: ink),
+              decoration: const InputDecoration(
+                hintText: 'Введите код',
+                hintStyle: TextStyle(color: _sysTer),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
-          suffixIconConstraints: const BoxConstraints(minHeight: 52),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: BorderSide(color: border),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: promoCtrl,
+            builder: (context, v, _) {
+              final ready = v.text.trim().isNotEmpty && !busyPromo;
+              return busyPromo
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 18),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: hood,
+                        ),
+                      ),
+                    )
+                  : TextButton(
+                      onPressed: ready
+                          ? () => _redeemPromo(promoCtrl.text)
+                          : null,
+                      style: TextButton.styleFrom(
+                        foregroundColor: hood,
+                        disabledForegroundColor: _sysTer,
+                        textStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: const Text('Применить'),
+                    );
+            },
           ),
-          disabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: BorderSide(color: border),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(26),
-            borderSide: BorderSide(
-              color: promoError != null ? bad : hood,
-              width: 1.5,
+        ],
+      ),
+    ),
+  );
+
+  /// Код для входа в этот аккаунт на другом компьютере.
+  Future<void> _showLoginCode() async {
+    setState(() => busyLogin = true);
+    final String code;
+    final int minutes;
+    try {
+      (code, minutes) = await AccountApi.loginCode();
+    } catch (e) {
+      if (mounted) _toast('$e');
+      return;
+    } finally {
+      if (mounted) setState(() => busyLogin = false);
+    }
+    if (!mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Код для другого устройства',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w600,
+                color: ink,
+              ),
             ),
-          ),
+            const SizedBox(height: 6),
+            Text(
+              'Установите Батон на другом компьютере и введите этот код '
+              'в поле промокода. Код работает $minutes минут.',
+              style: const TextStyle(fontSize: 14, height: 1.4, color: _sysSec),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              decoration: BoxDecoration(
+                color: page,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: SelectableText(
+                code,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 2,
+                  color: ink,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: code));
+                Navigator.pop(ctx);
+                _toast('Код скопирован');
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: hood,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: const Text('Скопировать'),
+            ),
+          ],
         ),
       ),
     );
@@ -3697,7 +3893,16 @@ class _SetRow extends StatelessWidget {
 class _SetGroup extends StatelessWidget {
   final String? caption;
   final List<Widget> rows;
-  const _SetGroup({this.caption, required this.rows});
+
+  /// Пояснение под группой; [footnoteError] показывается вместо него красным.
+  final String? footnote;
+  final String? footnoteError;
+  const _SetGroup({
+    this.caption,
+    required this.rows,
+    this.footnote,
+    this.footnoteError,
+  });
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -3727,6 +3932,18 @@ class _SetGroup extends StatelessWidget {
           ],
         ),
       ),
+      if ((footnoteError ?? footnote) != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
+          child: Text(
+            (footnoteError ?? footnote)!,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.35,
+              color: footnoteError != null ? bad : _sysSec,
+            ),
+          ),
+        ),
     ],
   );
 }
