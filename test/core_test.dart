@@ -40,6 +40,11 @@ void main() {
     final direct = rules.where((r) => r['outboundTag'] == 'direct').toList();
     expect(direct.any((r) => (r['domain'] as List?)?.contains('geosite:category-ru') ?? false), isTrue);
     expect(direct.any((r) => (r['ip'] as List?)?.contains('geoip:ru') ?? false), isTrue);
+    expect(direct.any((r) => (r['domain'] as List?)?.contains('domain:playerok.com') ?? false), isTrue);
+    // ChatGPT всегда через сервер, и это правило стоит раньше прямых.
+    final gpt = rules.indexWhere((r) => (r['domain'] as List?)?.contains('domain:chatgpt.com') ?? false);
+    expect(rules[gpt]['outboundTag'], 'proxy');
+    expect(gpt, lessThan(rules.indexOf(direct[1])));
     expect(cfg['outbounds'][0]['tag'], 'proxy');
 
     final all = jsonDecode(buildXrayConfig(VlessServer.tryParse(link)!, splitRu: false));

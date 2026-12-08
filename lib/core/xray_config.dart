@@ -13,6 +13,24 @@ const directDomains = [
   'domain:ru',
   'domain:su',
   'domain:xn--p1ai', // .рф
+  // Российские площадки на .com/.net: их нет в category-ru, а зарубежные IP
+  // они режут или показывают «Кажется, у вас VPN».
+  'domain:playerok.com',
+  'domain:funpay.com',
+  'domain:ggsel.net',
+  'domain:plati.market',
+  'domain:digiseller.market',
+  'domain:starvell.com',
+];
+
+/// Сервисы, которые закрыты для России: всегда через сервер, даже если
+/// какой-то их адрес попал в российские списки.
+const proxyDomains = [
+  'domain:openai.com',
+  'domain:chatgpt.com',
+  'domain:oaistatic.com',
+  'domain:oaiusercontent.com',
+  'domain:sora.com',
 ];
 const directIps = ['geoip:ru'];
 
@@ -126,6 +144,7 @@ String buildXrayConfig(VlessServer s, {bool splitRu = true}) {
           'outboundTag': 'direct',
         },
         if (splitRu) ...[
+          {'type': 'field', 'domain': proxyDomains, 'outboundTag': 'proxy'},
           {'type': 'field', 'domain': directDomains, 'outboundTag': 'direct'},
           {'type': 'field', 'ip': directIps, 'outboundTag': 'direct'},
         ],
