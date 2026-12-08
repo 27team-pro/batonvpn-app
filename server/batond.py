@@ -628,6 +628,12 @@ class Api(BaseHTTPRequestHandler):
                 qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 u = bot_get_user(int(qs.get("tg_id", ["0"])[0]))
                 return self._send(200, bot_view(u))
+            if path == "/admin/tg-users":
+                # для рассылки в боте: кому писать и на каком языке
+                if not self._is(ADMIN_TOKEN):
+                    return self._send(403, {"error": "forbidden"})
+                rows = q("SELECT tg_id, lang FROM tg_users ORDER BY created_at")
+                return self._send(200, {"users": [{"tg_id": r["tg_id"], "lang": r["lang"] or ""} for r in rows]})
             if path == "/admin/stats":
                 if not self._is(ADMIN_TOKEN):
                     return self._send(403, {"error": "forbidden"})
