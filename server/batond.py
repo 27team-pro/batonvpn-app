@@ -216,11 +216,26 @@ def vless_link(server: dict, user_uuid: str) -> str:
     )
 
 
+def device_count(acc) -> int:
+    """Устройства аккаунта: то, на котором он создан, плюс вошедшие по коду."""
+    own = acc["device_id"] or ""
+    n = q(
+        "SELECT COUNT(*) c FROM devices WHERE account_id=? AND device_id<>?",
+        (acc["id"], own),
+        one=True,
+    )["c"]
+    return n + (1 if own else 0)
+
+
 def account_view(acc) -> dict:
     active = (not acc["blocked"]) and acc["expires_at"] > now()
     servers = load_servers()
     return {
         "token": acc["token"],
+        "id": acc["id"],
+        "created_at": iso(acc["created_at"]),
+        "devices": device_count(acc),
+        "max_devices": MAX_DEVICES,
         "active": active,
         "expires_at": iso(acc["expires_at"]),
         "seconds_left": max(0, int(acc["expires_at"] - now())),
@@ -310,13 +325,26 @@ def add_device(acc_id: int, device_id: str, platform: str):
         return
     if q("SELECT 1 FROM devices WHERE account_id=? AND device_id=?", (acc_id, device_id), one=True):
         return
-    n = q("SELECT COUNT(*) c FROM devices WHERE account_id=?", (acc_id,), one=True)["c"]
-    if n >= MAX_DEVICES:
+    acc = q("SELECT * FROM accounts WHERE id=?", (acc_id,), one=True)
+    if acc and acc["device_id"] == device_id:
+        return
+    if acc and device_count(acc) >= MAX_DEVICES:
         raise CodeError("device_limit")
     q(
         "INSERT INTO devices(account_id, device_id, platform, created_at) VALUES (?,?,?,?)",
         (acc_id, device_id, (platform or "")[:32], now()),
     )
+
+
+def login_code(acc_id: int) -> dict:
+    """Одноразовый код входа в аккаунт на другом устройстве."""
+    code = new_code()
+    q(
+        "INSERT INTO codes(code, kind, account_id, max_uses, expires_at, created_at)"
+        " VALUES (?,?,?,?,?,?)",
+        (code, "login", acc_id, 1, now() + LOGIN_CODE_MINUTES * 60, now()),
+    )
+    return {"code": code, "minutes": LOGIN_CODE_MINUTES}
 
 
 def use_code(code: str, acc=None, device_id="", platform=""):
@@ -385,8 +413,6 @@ def bot_view(u) -> dict:
     v["tg_id"] = u["tg_id"]
     v["lang"] = u["lang"] or ""
     v["sub_url"] = SUB_BASE + acc["token"]
-    v["devices"] = q("SELECT COUNT(*) c FROM devices WHERE account_id=?", (acc["id"],), one=True)["c"]
-    v["max_devices"] = MAX_DEVICES
     v["ref_count"] = q("SELECT COUNT(*) c FROM tg_users WHERE ref_by=?", (u["tg_id"],), one=True)["c"]
     v["ref_paid"] = q(
         "SELECT COUNT(*) c FROM tg_users WHERE ref_by=? AND ref_paid=1", (u["tg_id"],), one=True
@@ -638,6 +664,12 @@ class Api(BaseHTTPRequestHandler):
                     str(body.get("code", "")), acc, acc["device_id"] or "", acc["platform"] or ""
                 )
                 return self._send(200, account_view(acc))
+            if path == "/api/v1/login-code":
+                # Код, чтобы войти в этот же аккаунт на другом устройстве.
+                acc = q("SELECT * FROM accounts WHERE token=?", (self._bearer(),), one=True)
+                if not acc:
+                    return self._send(401, {"error": "unknown_token"})
+                return self._send(200, login_code(acc["id"]))
             if path == "/api/v1/partner/promo":
                 if not (self._is(PARTNER_TOKEN) or self._is(ADMIN_TOKEN)):
                     return self._send(403, {"error": "forbidden"})
@@ -665,13 +697,7 @@ class Api(BaseHTTPRequestHandler):
                     return self._send(200, bot_view(tg_user(tg_id)))
                 if path == "/bot/code":
                     u = bot_get_user(tg_id)
-                    code = new_code()
-                    q(
-                        "INSERT INTO codes(code, kind, account_id, max_uses, expires_at, created_at)"
-                        " VALUES (?,?,?,?,?,?)",
-                        (code, "login", u["account_id"], 1, now() + LOGIN_CODE_MINUTES * 60, now()),
-                    )
-                    return self._send(200, {"code": code, "minutes": LOGIN_CODE_MINUTES})
+                    return self._send(200, login_code(u["account_id"]))
                 if path == "/bot/redeem":
                     u = bot_get_user(tg_id)
                     row = get_code(str(body.get("code", "")))
