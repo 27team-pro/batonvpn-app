@@ -2807,8 +2807,54 @@ List<double> _satMatrix(double s, double v) {
 class _FlagChip extends StatelessWidget {
   final String country;
   const _FlagChip(this.country);
+  // Скандинавские флаги: фон и крест, смещённый к древку.
+  static const _crosses = {
+    'SE': (0xFF006AA7, 0xFFFECC02),
+    'FI': (0xFFFFFFFF, 0xFF002F6C),
+    'DK': (0xFFC8102E, 0xFFFFFFFF),
+    'NO': (0xFFBA0C2F, 0xFF00205B),
+  };
+
+  Widget _frame(Widget child) => Container(
+    width: 20,
+    height: 14,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(3),
+      border: Border.all(color: const Color(0x1F000000), width: 0.5),
+    ),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final cross = _crosses[country.toUpperCase()];
+    if (cross != null) {
+      final (bg, fg) = cross;
+      return _frame(
+        ColoredBox(
+          color: Color(bg),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 6,
+                width: 3,
+                top: 0,
+                bottom: 0,
+                child: ColoredBox(color: Color(fg)),
+              ),
+              Positioned(
+                top: 5.5,
+                height: 3,
+                left: 0,
+                right: 0,
+                child: ColoredBox(color: Color(fg)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final f = _RoutePainter._flags[country.toUpperCase()];
     if (f == null) return const SizedBox.shrink();
     final (vertical, colors) = f;
@@ -2818,15 +2864,8 @@ class _FlagChip extends StatelessWidget {
           child: ColoredBox(color: Color(c), child: const SizedBox.expand()),
         ),
     ];
-    return Container(
-      width: 20,
-      height: 14,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: const Color(0x1F000000), width: 0.5),
-      ),
-      child: vertical ? Row(children: stripes) : Column(children: stripes),
+    return _frame(
+      vertical ? Row(children: stripes) : Column(children: stripes),
     );
   }
 }
