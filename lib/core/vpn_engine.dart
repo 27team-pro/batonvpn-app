@@ -48,6 +48,9 @@ class VpnEngine {
 
   Future<void> stop() => _serial(_stop);
 
+  /// Режим «Всё через VPN»: российские сайты тоже идут через сервер.
+  static bool allThroughVpn = false;
+
   /// Последняя известная страна пользователя (код вида RU, UA).
   static String? _country;
 
@@ -93,7 +96,7 @@ class VpnEngine {
     final dir = await getApplicationSupportDirectory();
     final cfg = File('${dir.path}${Platform.pathSeparator}config.json');
     await cfg.writeAsString(
-      buildXrayConfig(server, splitRu: await _inRussia()),
+      buildXrayConfig(server, splitRu: !allThroughVpn && await _inRussia()),
     );
 
     if (!Platform.isWindows) {
