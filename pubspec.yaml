@@ -73,6 +73,7 @@ flutter:
     - assets/baton_spy.webp
     - assets/baton_paws.webp
     - assets/baton_thumbs.webp
+    - assets/bg_carrots.webp
   fonts:
     - family: Geist
       fonts:

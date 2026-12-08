@@ -4343,7 +4343,7 @@ class _SetGroup extends StatelessWidget {
         ),
       _Glass(
         radius: 18,
-        opacity: 0.62,
+        opacity: 0.5,
         child: Material(
           type: MaterialType.transparency,
           child: Column(
@@ -4662,7 +4662,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Glass(
     radius: 20,
-    opacity: 0.62,
+    opacity: 0.48,
     child: Material(type: MaterialType.transparency, child: child),
   );
 }
@@ -4681,7 +4681,7 @@ class _Glass extends StatelessWidget {
     required this.child,
     required this.radius,
     this.tint = Colors.white,
-    this.opacity = 0.6,
+    this.opacity = 0.48,
     this.shadow = true,
   });
   @override
@@ -4823,6 +4823,18 @@ class _Backdrop extends StatelessWidget {
                 colors: [Color(0x33FFD2B0), Color(0x00FFD2B0)],
               ),
             ),
+          ),
+        ),
+      ),
+      // Паттерн «тиснение»: белые воксельные морковки тон-в-тон (ChatGPT).
+      // Плитка прозрачная, поэтому ложится и на стекло окна Мака.
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/bg_carrots.webp'),
+            repeat: ImageRepeat.repeat,
+            scale: 3,
+            alignment: Alignment.topLeft,
           ),
         ),
       ),
@@ -4996,7 +5008,7 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Glass(
     radius: _tabBarH / 2,
-    opacity: 0.55,
+    opacity: 0.45,
     child: SizedBox(
       height: _tabBarH,
       child: Padding(
