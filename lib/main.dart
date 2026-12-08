@@ -736,7 +736,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 final data = await Clipboard.getData('text/plain');
                 ctrl.text = data?.text ?? '';
               },
-              icon: const Icon(CupertinoIcons.doc_on_clipboard),
+              icon: const _SymIcon(CupertinoIcons.doc_on_clipboard),
               label: const Text('Вставить из буфера'),
             ),
             const SizedBox(height: 8),
@@ -1274,7 +1274,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             VpnState.disconnected => 'Спит',
                           },
                           style: const TextStyle(
-                            fontSize: 19,
+                            fontSize: 17,
                             fontWeight: FontWeight.w600,
                             color: ink,
                           ),
@@ -1486,7 +1486,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               color: const Color(0xFFAF52DE),
               borderRadius: BorderRadius.circular(7),
             ),
-            child: const Icon(
+            child: const _SymIcon(
               CupertinoIcons.ticket_fill,
               size: 17,
               color: Colors.white,
@@ -1849,9 +1849,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     child: Text(
       text,
       style: const TextStyle(
-        fontSize: 34,
+        fontSize: 28,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.6,
+        letterSpacing: -0.5,
         color: ink,
       ),
     ),
@@ -1881,7 +1881,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               return Column(
                 children: [
                   _ServerRow(
-                    leading: const Icon(
+                    leading: const _SymIcon(
                       CupertinoIcons.bolt_fill,
                       size: 20,
                       color: hood,
@@ -1992,7 +1992,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(vertical: 12),
             children: [
               _ServerRow(
-                leading: const Icon(
+                leading: const _SymIcon(
                   CupertinoIcons.bolt_fill,
                   size: 20,
                   color: hood,
@@ -2669,7 +2669,7 @@ class _StatusTileState extends State<_StatusTile>
                           SizedBox(
                             width: 40,
                             height: 40,
-                            child: Icon(
+                            child: _SymIcon(
                               CupertinoIcons.ellipsis,
                               size: 24,
                               color: Color.lerp(muted, Colors.white, w),
@@ -3459,6 +3459,60 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                           ),
                         ),
                       ),
+                      // Низ плитки мягко размыт, Батон уходит в стекло, а не
+                      // обрезается краем. Три слоя блюра дают плавный переход.
+                      for (final (f, sigma) in const [
+                        (0.24, 0.5),
+                        (0.19, 1.0),
+                        (0.14, 1.8),
+                        (0.09, 2.8),
+                        (0.05, 4.0),
+                      ])
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: box.maxHeight * f,
+                          child: IgnorePointer(
+                            child: ClipRect(
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(
+                                  sigmaX: sigma,
+                                  sigmaY: sigma,
+                                ),
+                                child: const SizedBox.expand(),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: box.maxHeight * 0.26,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Color.lerp(
+                                    Colors.white.withValues(alpha: 0),
+                                    const Color(0x00F2600C),
+                                    w,
+                                  )!,
+                                  Color.lerp(
+                                    Colors.white.withValues(alpha: 0.35),
+                                    const Color(0x59F2600C),
+                                    w,
+                                  )!,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 20, 16, 20),
                         child: Column(
@@ -3477,7 +3531,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
                                     word,
                                     maxLines: 1,
                                     style: TextStyle(
-                                      fontSize: 34,
+                                      fontSize: 28,
                                       height: 1.1,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: -0.8,
@@ -3620,60 +3674,78 @@ class _PowerButton extends StatelessWidget {
         VpnState.error => 'Повторить подключение',
         VpnState.disconnected => 'Включить VPN',
       },
-      // Вокруг кнопки на оранжевой плитке — светлое кольцо, как подложка.
-      child: Container(
+      // Вокруг кнопки на оранжевой плитке — мягкая размытая дымка без
+      // чёткого края, как свечение стекла у Apple.
+      child: SizedBox(
         width: size + 16,
         height: size + 16,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white.withValues(alpha: 0.2 * lit),
-        ),
-        alignment: Alignment.center,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Color.lerp(hood, Colors.white, lit),
-          ),
+        child: Stack(
           alignment: Alignment.center,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 320),
-            switchInCurve: _easeOut,
-            switchOutCurve: Curves.easeIn,
-            transitionBuilder: (child, a) => FadeTransition(
-              opacity: a,
-              child: ScaleTransition(
-                scale: Tween(begin: 0.6, end: 1.0).animate(a),
-                child: child,
-              ),
-            ),
-            child: busy
-                ? const SizedBox(
-                    key: ValueKey('spin'),
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: hood,
-                      strokeCap: StrokeCap.round,
-                    ),
-                  )
-                : Icon(
-                    CupertinoIcons.power,
-                    key: const ValueKey('icon'),
-                    size: size * 0.5,
-                    color: Color.lerp(
-                      Colors.white,
-                      const Color(0xFFF2600C),
-                      lit,
-                    ),
+          children: [
+            if (lit > 0)
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+                child: Container(
+                  width: size + 6,
+                  height: size + 6,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.38 * lit),
                   ),
-          ),
+                ),
+              ),
+            _powerCore(busy, lit),
+          ],
         ),
       ),
     );
   }
+
+  Widget _powerCore(bool busy, double lit) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Color.lerp(hood, Colors.white, lit),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x14000000),
+          blurRadius: 10,
+          offset: Offset(0, 3),
+        ),
+      ],
+    ),
+    alignment: Alignment.center,
+    child: AnimatedSwitcher(
+      duration: const Duration(milliseconds: 320),
+      switchInCurve: _easeOut,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, a) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(
+          scale: Tween(begin: 0.6, end: 1.0).animate(a),
+          child: child,
+        ),
+      ),
+      child: busy
+          ? const SizedBox(
+              key: ValueKey('spin'),
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: hood,
+                strokeCap: StrokeCap.round,
+              ),
+            )
+          : _SymIcon(
+              CupertinoIcons.power,
+              key: const ValueKey('icon'),
+              size: size * 0.5,
+              color: Color.lerp(Colors.white, const Color(0xFFF2600C), lit),
+            ),
+    ),
+  );
 }
 
 /// Тёмная карта в духе Карт Apple: пиксели суши, дуга маршрута, внизу
@@ -3863,7 +3935,7 @@ class _MapTileState extends State<_MapTile> with TickerProviderStateMixin {
                               ),
                               if (onPick != null) ...[
                                 const SizedBox(width: 6),
-                                const Icon(
+                                const _SymIcon(
                                   CupertinoIcons.chevron_down,
                                   size: 20,
                                   color: Color(0xFF8E8E93),
@@ -4239,7 +4311,7 @@ class _UpdateBar extends StatelessWidget {
           IconButton(
             onPressed: busy ? null : onClose,
             tooltip: 'Позже',
-            icon: const Icon(CupertinoIcons.xmark, size: 18),
+            icon: const _SymIcon(CupertinoIcons.xmark, size: 18),
             color: _sysSec,
             constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
           ),
@@ -4279,10 +4351,10 @@ class _SetRow extends StatelessWidget {
                 color: tint,
                 borderRadius: BorderRadius.circular(7),
               ),
-              child: Icon(icon, size: 18, color: Colors.white),
+              child: _SymIcon(icon, size: 18, color: Colors.white),
             ),
             const SizedBox(width: 12),
-            Text(title, style: const TextStyle(fontSize: 15, color: ink)),
+            Text(title, style: const TextStyle(fontSize: 14, color: ink)),
             const SizedBox(width: 16),
             // Значение занимает остаток строки и прижато вправо; длинное
             // обрезается многоточием, а не наезжает на подпись.
@@ -4292,7 +4364,7 @@ class _SetRow extends StatelessWidget {
                   : Align(
                       alignment: Alignment.centerRight,
                       child: DefaultTextStyle(
-                        style: const TextStyle(fontSize: 15, color: _sysSec),
+                        style: const TextStyle(fontSize: 14, color: _sysSec),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         child: value!,
@@ -4302,7 +4374,7 @@ class _SetRow extends StatelessWidget {
             if (onTap != null)
               const Padding(
                 padding: EdgeInsets.only(left: 4),
-                child: Icon(
+                child: _SymIcon(
                   CupertinoIcons.chevron_right,
                   size: 20,
                   color: _sysTer,
@@ -4858,7 +4930,7 @@ class _LightPill extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: DefaultTextStyle(
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: ink,
                 ),
@@ -4904,7 +4976,7 @@ class _StatsCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: _accent),
+                _SymIcon(icon, size: 16, color: _accent),
                 const SizedBox(width: 6),
                 Text(
                   label,
@@ -4944,7 +5016,7 @@ class _StatsCard extends StatelessWidget {
             duration: const Duration(milliseconds: 500),
             curve: _easeInOut,
             builder: (context, c, _) =>
-                _statValue(time, size: 28, color: c ?? ink),
+                _statValue(time, size: 22, color: c ?? ink),
           ),
         ),
       ),
@@ -4953,7 +5025,7 @@ class _StatsCard extends StatelessWidget {
         child: _tile(
           icon: CupertinoIcons.calendar,
           label: 'Доступ',
-          value: _statValue(days, size: 28, color: _accent),
+          value: _statValue(days, size: 22, color: _accent),
           footer: progress == null
               ? null
               : Padding(
@@ -4967,6 +5039,7 @@ class _StatsCard extends StatelessWidget {
                       builder: (context, v, _) => LinearProgressIndicator(
                         value: v,
                         minHeight: 6,
+                        borderRadius: BorderRadius.circular(3),
                         backgroundColor: const Color(0xFFEFEFF4),
                         color: _accent,
                       ),
@@ -5026,7 +5099,7 @@ class _TabBar extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
+                            _SymIcon(
                               i == index ? _items[i].$1 : _items[i].$2,
                               size: 24,
                               color: i == index ? _accent : ink,
@@ -5093,7 +5166,7 @@ class _ModeRow extends StatelessWidget {
               color: checked ? _peach : const Color(0xFFF2F2F7),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 20, color: checked ? _accent : _sysSec),
+            child: _SymIcon(icon, size: 20, color: checked ? _accent : _sysSec),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -5125,7 +5198,7 @@ class _ModeRow extends StatelessWidget {
             child: checked
                 ? const Align(
                     alignment: Alignment.centerRight,
-                    child: Icon(
+                    child: _SymIcon(
                       CupertinoIcons.checkmark,
                       size: 20,
                       color: _accent,
@@ -5137,4 +5210,107 @@ class _ModeRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Значок SF Symbols. На Маке берётся настоящий системный значок (как в
+/// приложениях Apple), на Windows и в вебе — похожий из CupertinoIcons.
+final Map<IconData, String> _sf = {
+  CupertinoIcons.arrow_clockwise: 'arrow.clockwise',
+  CupertinoIcons.arrow_right: 'arrow.right',
+  CupertinoIcons.bolt_fill: 'bolt.fill',
+  CupertinoIcons.calendar: 'calendar',
+  CupertinoIcons.chat_bubble_fill: 'bubble.left.fill',
+  CupertinoIcons.checkmark: 'checkmark',
+  CupertinoIcons.chevron_down: 'chevron.down',
+  CupertinoIcons.chevron_right: 'chevron.right',
+  CupertinoIcons.clock_fill: 'clock.fill',
+  CupertinoIcons.device_laptop: 'laptopcomputer',
+  CupertinoIcons.device_phone_portrait: 'iphone',
+  CupertinoIcons.doc_on_clipboard: 'doc.on.clipboard',
+  CupertinoIcons.ellipsis: 'ellipsis',
+  CupertinoIcons.gear_alt: 'gearshape',
+  CupertinoIcons.gear_alt_fill: 'gearshape.fill',
+  CupertinoIcons.globe: 'globe',
+  CupertinoIcons.hourglass: 'hourglass',
+  CupertinoIcons.house: 'house',
+  CupertinoIcons.house_fill: 'house.fill',
+  CupertinoIcons.number: 'number',
+  CupertinoIcons.plus: 'plus',
+  CupertinoIcons.power: 'power',
+  CupertinoIcons.rocket: 'switch.2',
+  CupertinoIcons.rocket_fill: 'switch.2',
+  CupertinoIcons.sparkles: 'sparkles',
+  CupertinoIcons.star_fill: 'star.fill',
+  CupertinoIcons.ticket_fill: 'ticket.fill',
+  CupertinoIcons.xmark: 'xmark',
+};
+
+const _sfChannel = MethodChannel('baton/sf');
+final _sfCache = <String, Future<Uint8List?>>{};
+
+Future<Uint8List?> _sfPng(String name, double size) {
+  final k = '$name@$size';
+  return _sfCache[k] ??= _sfChannel
+      .invokeMethod<Map>('png', {
+        'name': name,
+        'size': size,
+        'weight': size >= 20 ? 'medium' : 'regular',
+      })
+      .then((m) => (m?['png'] as Uint8List?))
+      .catchError((_) => null);
+}
+
+class _SymIcon extends StatelessWidget {
+  final IconData icon;
+  final double? size;
+  final Color? color;
+  final String? semanticLabel;
+  const _SymIcon(
+    this.icon, {
+    super.key,
+    this.size,
+    this.color,
+    this.semanticLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final sz = size ?? theme.size ?? 24;
+    final c = color ?? theme.color ?? ink;
+    final name = _isMacGlass ? _sf[icon] : null;
+    final fallback = Icon(
+      icon,
+      size: sz,
+      color: c,
+      semanticLabel: semanticLabel,
+    );
+    if (name == null) return fallback;
+    return SizedBox(
+      width: sz,
+      height: sz,
+      child: FutureBuilder<Uint8List?>(
+        future: _sfPng(name, (sz * 0.82).roundToDouble()),
+        builder: (context, snap) {
+          final png = snap.data;
+          if (png == null) {
+            return snap.connectionState == ConnectionState.done
+                ? fallback
+                : const SizedBox.shrink();
+          }
+          return Image.memory(
+            png,
+            semanticLabel: semanticLabel,
+            width: sz,
+            height: sz,
+            fit: BoxFit.contain,
+            color: c,
+            colorBlendMode: BlendMode.srcIn,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+          );
+        },
+      ),
+    );
+  }
 }
