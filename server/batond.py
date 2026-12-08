@@ -256,7 +256,8 @@ def account_view(acc) -> dict:
     }
 
 
-def register(device_id: str, platform: str):
+def register(device_id: str, platform: str, trial: bool = True):
+    """Аккаунт компьютера. trial=False — без пробного периода: дни даёт код."""
     device_id = (device_id or "").strip()[:128]
     if device_id:
         acc = q("SELECT * FROM accounts WHERE device_id=?", (device_id,), one=True)
@@ -272,7 +273,7 @@ def register(device_id: str, platform: str):
             device_id or None,
             (platform or "")[:32],
             now(),
-            now() + TRIAL_DAYS * 86400,
+            now() + (TRIAL_DAYS * 86400 if trial else 0),
         ),
     )
     return q("SELECT * FROM accounts WHERE token=?", (token,), one=True), True
@@ -368,7 +369,9 @@ def use_code(code: str, acc=None, device_id="", platform=""):
         q("UPDATE codes SET uses=uses+1 WHERE code=?", (row["code"],))
         return target
     if acc is None:
-        acc, _ = register(device_id, platform)
+        # С 8 дек 2026 приложение пускает только по партнёрскому коду:
+        # новый аккаунт получает ровно дни кода, без пробного периода.
+        acc, _ = register(device_id, platform, trial=False)
     if q("SELECT 1 FROM code_uses WHERE code=? AND account_id=?", (row["code"], acc["id"]), one=True):
         raise CodeError("code_used")
     q(
@@ -658,9 +661,15 @@ class Api(BaseHTTPRequestHandler):
                     acc = find_account(body.get("device_id", "")) if body.get("device_id") else None
                     acc = use_code(code, acc, body.get("device_id", ""), body.get("platform", ""))
                     return self._send(200, account_view(acc))
-                acc, created = register(body.get("device_id", ""), body.get("platform", ""))
-                if created:
-                    log("new account", acc["id"], acc["platform"])
+                # Без кода — только уже существующий аккаунт этого компьютера.
+                dev = str(body.get("device_id", "")).strip()[:128]
+                acc = (
+                    q("SELECT * FROM accounts WHERE device_id=?", (dev,), one=True)
+                    if dev
+                    else None
+                )
+                if not acc:
+                    return self._send(403, {"error": "code_required"})
                 return self._send(200, account_view(acc))
             if path == "/api/v1/redeem":
                 acc = q("SELECT * FROM accounts WHERE token=?", (self._bearer(),), one=True)
