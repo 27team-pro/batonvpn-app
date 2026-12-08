@@ -3632,7 +3632,7 @@ class _HeroTileState extends State<_HeroTile> with TickerProviderStateMixin {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(24),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                   child: CustomPaint(
                     foregroundPainter: const _GlassEdge(24),
                     child: glass,
@@ -4625,7 +4625,7 @@ class _ViewSwitcherState extends State<_ViewSwitcher>
             final dx = _dir * shift * (1 - e);
             final sx = _dir == 0 ? 1 + 0.045 * (1 - e) : 1.0;
             final sy = _dir == 0 ? 1 + 0.015 * (1 - e) : 1.0;
-            final blur = 12 * (1 - f);
+            final blur = 8 * (1 - f);
             Widget w = Transform.translate(
               offset: Offset(dx, 0),
               child: Transform(
@@ -4828,7 +4828,7 @@ class _Glass extends StatelessWidget {
           // Как у Apple: фон под стеклом размыт и чуть насыщеннее.
           filter: ImageFilter.compose(
             outer: ColorFilter.matrix(_satMatrix(1.7, 1.0)),
-            inner: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            inner: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           ),
           child: CustomPaint(
             foregroundPainter: _GlassEdge(radius),
@@ -4954,44 +4954,46 @@ class _GlassEdge extends CustomPainter {
 /// мягких тёплых пятна: стеклу нужно, что размывать и преломлять.
 class _Backdrop extends StatelessWidget {
   const _Backdrop();
+
+  // Фон свой, непрозрачный: слева персик сверху и небо снизу, справа
+  // лаванда сверху и сливки снизу, переходы плавные; поверх светлая дымка.
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      ColoredBox(color: _isMacGlass ? const Color(0x99F2F2F7) : _warmBg),
-      const Align(
-        alignment: Alignment(1.1, -0.95),
-        child: FractionallySizedBox(
-          widthFactor: 1.2,
-          heightFactor: 0.6,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                colors: [Color(0x47FFB27A), Color(0x00FFB27A)],
-              ),
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFF8C5B1), Color(0xFFBDB1E2), Color(0xFFA3D3E2)],
+            stops: [0, 0.45, 1],
+          ),
+        ),
+      ),
+      ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => const LinearGradient(
+          colors: [Color(0x00000000), Color(0xFF000000)],
+          stops: [0.15, 0.95],
+        ).createShader(r),
+        child: const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFBBB0E3), Color(0xFFC0B4E2), Color(0xFFF7E1BE)],
+              stops: [0, 0.5, 1],
             ),
           ),
         ),
       ),
-      const Align(
-        alignment: Alignment(-1.2, 0.55),
-        child: FractionallySizedBox(
-          widthFactor: 1.1,
-          heightFactor: 0.5,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                colors: [Color(0x33FFD2B0), Color(0x00FFD2B0)],
-              ),
-            ),
-          ),
-        ),
-      ),
+      const ColoredBox(color: Color(0x99F2F2F7)),
     ],
   );
 }
 
-/// На Маке окно прозрачное, под ним системный материал.
+/// Мак: заголовок окна прозрачный, сверху нужен отступ; значки SF Symbols.
 final bool _isMacGlass =
     !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
 
