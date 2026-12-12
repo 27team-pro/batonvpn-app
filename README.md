@@ -39,3 +39,13 @@
 Запуск: вписать токен от @BotFather в `/etc/batonvpn/bot.env` (`BATON_TG_TOKEN=…`) и выполнить `bash /opt/batonvpn/install.sh` — появится служба `batonbot`.
 Коды: `POST /api/v1/register` и `/api/v1/redeem` с полем `code` принимают код входа из бота (приложение входит в ту же подписку, до 3 устройств)
 и бонусные коды на дни (`POST /admin/code {"days": 30, "uses": 1}` или команда `/code` у админа в боте).
+
+## Закрытые прокси для своих аккаунтов (server/batonproxy.py)
+Свой SOCKS5/HTTP-прокси на узле для каждого аккаунта FunPay или Playerok, чтобы площадка не видела все аккаунты с одного адреса.
+У каждого прокси свой порт (с 20001), логин и пароль; один порт понимает и SOCKS5, и HTTP. Почтовые порты (25, 465, 587, 2525) и внутренние сети закрыты.
+Если у сервера несколько IPv4, каждому прокси можно дать свой исходящий IP (`--ip`); у funpay.com нет IPv6, так что нужен именно IPv4.
+- `python3 /opt/batonvpn/batonproxy.py add funpay-main [--ip <IPv4>]` — создать и сразу напечатать строку `socks5://логин:пароль@host:порт`;
+- `list` — все строки, `remove <имя>`, `ips` — какие IPv4 есть у сервера, `apply` — заново вписать прокси в конфиг Xray.
+Строка вставляется в бот FunPay: bot.klinch.app → аккаунт → «Прокси этого аккаунта».
+Список хранится в `/etc/batonvpn/proxies.json`; batond не трогает эти входы, а `install-node.sh` возвращает их после переустановки.
+Тесты: `XRAY_BIN=/путь/к/xray python3 -m unittest server/test_batonproxy.py`.
