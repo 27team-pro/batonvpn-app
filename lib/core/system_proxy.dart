@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
 
@@ -11,6 +12,7 @@ class SystemProxy {
       await _mac(true);
     } else if (Platform.isWindows) {
       await _win(true);
+      _startGuard();
     }
   }
 
@@ -18,6 +20,8 @@ class SystemProxy {
     if (Platform.isMacOS) {
       await _mac(false);
     } else if (Platform.isWindows) {
+      _guard?.cancel();
+      _guard = null;
       await _win(false);
     }
   }
@@ -90,6 +94,36 @@ class SystemProxy {
 
   static const _key =
       r'HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings';
+
+  static Timer? _guard;
+  static bool _guardBusy = false;
+
+  /// Пока VPN включён, возвращаем системный прокси, если его сбросила
+  /// другая программа (другой VPN, антивирус, «антизапрет»): иначе браузер
+  /// тихо уходит в обход BatonVPN.
+  static void _startGuard() {
+    _guard?.cancel();
+    _guard = Timer.periodic(const Duration(seconds: 10), (_) async {
+      if (_guardBusy) return;
+      _guardBusy = true;
+      try {
+        final r = await Process.run('reg', [
+          'query', _key, '/v', 'ProxyEnable', //
+        ]);
+        final r2 = await Process.run('reg', [
+          'query', _key, '/v', 'ProxyServer', //
+        ]);
+        final enabled = RegExp(r'ProxyEnable\s+REG_DWORD\s+0x1\b').hasMatch(
+          '${r.stdout}',
+        );
+        final ours = '${r2.stdout}'.contains('127.0.0.1:$httpPort');
+        if (_guard != null && (!enabled || !ours)) await _win(true);
+      } catch (_) {
+      } finally {
+        _guardBusy = false;
+      }
+    });
+  }
 
   static Future<void> _win(bool on) async {
     if (on) {
