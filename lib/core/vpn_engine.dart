@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'proxy_guard.dart';
 import 'system_proxy.dart';
 import 'vless.dart';
 import 'xray_config.dart';
@@ -13,6 +14,7 @@ enum VpnState { disconnected, connecting, connected, error }
 /// Запускает Xray рядом с приложением и включает системный прокси.
 class VpnEngine {
   Process? _proc;
+  ProxyGuard? _guard;
   final _log = StringBuffer();
   String get log => _log.toString();
 
@@ -123,6 +125,14 @@ class VpnEngine {
       throw Exception('Xray не запустился.\n$log');
     }
     await SystemProxy.enable();
+    // Только Windows: в Mac смена настроек может просить пароль.
+    if (Platform.isWindows) {
+      _guard = ProxyGuard(
+        // Xray умер — прокси не возвращаем, иначе пропадёт весь интернет.
+        isIntact: () async => exited || await SystemProxy.isIntactOnWindows(),
+        restore: SystemProxy.enable,
+      )..start();
+    }
   }
 
   /// Останавливает Xray из этого же приложения, оставшийся от прошлого запуска.
@@ -147,6 +157,9 @@ class VpnEngine {
   }
 
   Future<void> _stop() async {
+    // Сначала убираем сторожа, чтобы он не включил прокси обратно.
+    await _guard?.stop();
+    _guard = null;
     final p = _proc;
     _proc = null;
     if (p != null) {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
@@ -21,6 +22,30 @@ class SystemProxy {
       await _win(false);
     }
   }
+
+  /// Стоит ли в Windows всё ещё наш прокси. Не смогли узнать — считаем, что
+  /// да: лучше ничего не трогать.
+  static Future<bool> isIntactOnWindows() async {
+    final r = await Process.run(
+      'reg',
+      ['query', _key],
+      // В других значениях ключа бывает что угодно, а нам нужны только
+      // латинские строки: latin1 читает любые байты без ошибок.
+      stdoutEncoding: latin1,
+    );
+    return r.exitCode != 0 || winProxyIntact(r.stdout as String);
+  }
+
+  /// Разбирает ответ `reg query`: прокси включён и ведёт на наш Xray.
+  static bool winProxyIntact(String reg) =>
+      RegExp(
+        r'^\s*ProxyEnable\s+REG_DWORD\s+0x1\s*$',
+        multiLine: true,
+      ).hasMatch(reg) &&
+      RegExp(
+        '^\\s*ProxyServer\\s+REG_SZ\\s+127\\.0\\.0\\.1:$httpPort\\s*\$',
+        multiLine: true,
+      ).hasMatch(reg);
 
   // ---------- macOS ----------
 
