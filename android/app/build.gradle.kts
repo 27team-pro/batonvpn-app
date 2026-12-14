@@ -25,6 +25,7 @@ android {
         versionName = flutter.versionName
         // Только 64-битные телефоны: движок Xray собирается под arm64.
         ndk { abiFilters += listOf("arm64-v8a") }
+        externalNativeBuild { ndkBuild { abiFilters += listOf("arm64-v8a") } }
     }
 
     // Движок Xray лежит в приложении как libxray.so и запускается как
