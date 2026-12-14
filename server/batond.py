@@ -547,6 +547,29 @@ def partner_list(batch: str) -> dict:
     }
 
 
+def partner_extend(batch: str, code: str, days: float) -> dict:
+    """Продлевает срок по коду партнёра. Активированный код: дни идут на аккаунт, который его
+    активировал. Ещё не активированный: растёт число дней самого кода (не больше 366)."""
+    batch = clean_batch(batch)
+    if not 0 < days <= 366:
+        raise CodeError("bad_days")
+    row = get_code(code)
+    if not row or row["batch"] != batch:
+        raise CodeError("bad_code")
+    use = q("SELECT account_id FROM code_uses WHERE code=? LIMIT 1", (row["code"],), one=True)
+    if use:
+        if not extend(use["account_id"], float(days), source=f"partner:{batch}", paid=False):
+            raise CodeError("bad_code")
+        mode = "account"
+    else:
+        if row["days"] + days > 366:
+            raise CodeError("bad_days")
+        q("UPDATE codes SET days=days+? WHERE code=?", (float(days), row["code"]))
+        mode = "code"
+    row = get_code(row["code"])
+    return {"code": row["code"], "days": row["days"], "extended": float(days), "mode": mode, **promo_state(row)}
+
+
 def find_account(ref: str):
     ref = str(ref).strip()
     if ref.isdigit():
@@ -695,6 +718,17 @@ class Api(BaseHTTPRequestHandler):
                         body.get("ref", ""),
                         float(body.get("days", 90) or 0),
                         body.get("valid_days"),
+                    ),
+                )
+            if path == "/api/v1/partner/promo/extend":
+                if not (self._is(PARTNER_TOKEN) or self._is(ADMIN_TOKEN)):
+                    return self._send(403, {"error": "forbidden"})
+                return self._send(
+                    200,
+                    partner_extend(
+                        body.get("batch", ""),
+                        body.get("code", ""),
+                        float(body.get("days", 0) or 0),
                     ),
                 )
             if path.startswith("/bot/"):
