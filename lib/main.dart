@@ -354,9 +354,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (account == null) return;
     try {
       final acc = await AccountApi.refresh();
-      if (acc != null) _applyAccount(acc);
+      if (acc == null) {
+        // Сервер не знает аккаунт: показываем экран ввода кода.
+        if (state == VpnState.connected) await _disconnect();
+        if (mounted) {
+          setState(() {
+            account = null;
+            servers = [];
+            serverLabels = [];
+          });
+        }
+        return;
+      }
+      _applyAccount(acc);
       // Подписка закончилась во время работы: отключаем.
-      if (acc != null && !acc.isActiveNow && state == VpnState.connected) {
+      if (!acc.isActiveNow && state == VpnState.connected) {
         await _disconnect();
       }
     } catch (e) {
