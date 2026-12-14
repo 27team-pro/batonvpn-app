@@ -1,7 +1,8 @@
-import 'dart:async';
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
+import 'proxy_guard.dart';
 import 'xray_config.dart';
 
 /// Включает и выключает системный прокси, чтобы браузер и программы
@@ -20,7 +21,8 @@ class SystemProxy {
     if (Platform.isMacOS) {
       await _mac(false);
     } else if (Platform.isWindows) {
-      _guard?.cancel();
+      // Сначала сторож: иначе начатая им запись включит прокси обратно.
+      await _guard?.stop();
       _guard = null;
       await _win(false);
     }
@@ -95,35 +97,43 @@ class SystemProxy {
   static const _key =
       r'HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings';
 
-  static Timer? _guard;
-  static bool _guardBusy = false;
+  static ProxyGuard? _guard;
 
   /// Пока VPN включён, возвращаем системный прокси, если его сбросила
-  /// другая программа (другой VPN, антивирус, «антизапрет»): иначе браузер
-  /// тихо уходит в обход BatonVPN.
+  /// другая программа (другой VPN, антивирус, «антизапрет») или повторный
+  /// запуск BatonVPN: иначе браузер тихо уходит в обход.
   static void _startGuard() {
-    _guard?.cancel();
-    _guard = Timer.periodic(const Duration(seconds: 10), (_) async {
-      if (_guardBusy) return;
-      _guardBusy = true;
-      try {
-        final r = await Process.run('reg', [
-          'query', _key, '/v', 'ProxyEnable', //
-        ]);
-        final r2 = await Process.run('reg', [
-          'query', _key, '/v', 'ProxyServer', //
-        ]);
-        final enabled = RegExp(r'ProxyEnable\s+REG_DWORD\s+0x1\b').hasMatch(
-          '${r.stdout}',
-        );
-        final ours = '${r2.stdout}'.contains('127.0.0.1:$httpPort');
-        if (_guard != null && (!enabled || !ours)) await _win(true);
-      } catch (_) {
-      } finally {
-        _guardBusy = false;
-      }
-    });
+    _guard?.stop();
+    _guard = ProxyGuard(
+      period: const Duration(seconds: 10),
+      isIntact: isIntactOnWindows,
+      restore: () => _win(true),
+    )..start();
   }
+
+  /// Стоит ли в Windows всё ещё наш прокси. Не смогли узнать — считаем, что
+  /// да: лучше ничего не трогать.
+  static Future<bool> isIntactOnWindows() async {
+    final r = await Process.run(
+      'reg',
+      ['query', _key],
+      // В других значениях ключа бывает что угодно, а нам нужны только
+      // латинские строки: latin1 читает любые байты без ошибок.
+      stdoutEncoding: latin1,
+    );
+    return r.exitCode != 0 || winProxyIntact(r.stdout as String);
+  }
+
+  /// Разбирает ответ `reg query`: прокси включён и ведёт на наш Xray.
+  static bool winProxyIntact(String reg) =>
+      RegExp(
+        r'^\s*ProxyEnable\s+REG_DWORD\s+0x1\s*$',
+        multiLine: true,
+      ).hasMatch(reg) &&
+      RegExp(
+        '^\\s*ProxyServer\\s+REG_SZ\\s+127\\.0\\.0\\.1:$httpPort\\s*\$',
+        multiLine: true,
+      ).hasMatch(reg);
 
   static Future<void> _win(bool on) async {
     if (on) {
