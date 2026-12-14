@@ -253,14 +253,14 @@ jobs:
       # Пробная сборка из pull request: лежит отдельно от latest, чтобы
       # проверить телефоном до слияния. Скачивать без входа в GitHub.
       - name: Пробная сборка из pull request
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-preview
           name: БатонVPN для Android (проба из pull request)
           prerelease: true
-          target_commitish: ${{ github.event.pull_request.head.sha }}
-          body: Пробная сборка из pull request ${{ github.event.pull_request.number }}, сборка ${{ github.run_number }}. Не для всех.
+          target_commitish: ${{ github.sha }}
+          body: Пробная сборка из ветки ${{ github.head_ref || github.ref_name }}, сборка ${{ github.run_number }}. Не для всех.
           files: BatonVPN-Android.apk
 
   # Когда обе сборки выложены, сообщаем приложениям номер свежей версии.
