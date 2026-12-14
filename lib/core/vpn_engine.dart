@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'android_vpn.dart';
 import 'system_proxy.dart';
 import 'vless.dart';
 import 'xray_config.dart';
@@ -11,8 +12,10 @@ import 'xray_config.dart';
 enum VpnState { disconnected, connecting, connected, error }
 
 /// Запускает Xray рядом с приложением и включает системный прокси.
+/// На Android вместо этого поднимается служба VPN (см. android_vpn.dart).
 class VpnEngine {
   Process? _proc;
+  bool _androidOn = false;
   final _log = StringBuffer();
   String get log => _log.toString();
 
@@ -83,8 +86,22 @@ class VpnEngine {
     return _country == null || _country == 'RU';
   }
 
+  Future<void> _startAndroid(VlessServer server) async {
+    await AndroidVpn.stop();
+    final cfg = buildXrayConfig(
+      server,
+      splitRu: !allThroughVpn && await _inRussia(),
+    );
+    if (!await AndroidVpn.prepare()) {
+      throw Exception('Нужно разрешение на VPN. Нажмите «ОК» в окне Android.');
+    }
+    await AndroidVpn.start(cfg);
+    _androidOn = true;
+  }
+
   Future<void> _start(VlessServer server) async {
     await _stop();
+    if (Platform.isAndroid) return _startAndroid(server);
     final xray = findXray();
     if (xray == null) {
       throw Exception('Не найден движок Xray внутри приложения.');
@@ -147,6 +164,11 @@ class VpnEngine {
   }
 
   Future<void> _stop() async {
+    if (Platform.isAndroid) {
+      _androidOn = false;
+      await AndroidVpn.stop();
+      return;
+    }
     final p = _proc;
     _proc = null;
     if (p != null) {
@@ -162,7 +184,15 @@ class VpnEngine {
     await SystemProxy.disable();
   }
 
-  bool get isRunning => _proc != null;
+  bool get isRunning => Platform.isAndroid ? _androidOn : _proc != null;
+
+  /// Android: служба VPN могла остаться от прошлого запуска приложения.
+  /// Если она работает, подключаемся к ней, а не запускаем заново.
+  Future<bool> adoptRunning() async {
+    if (!Platform.isAndroid) return false;
+    _androidOn = await AndroidVpn.isRunning();
+    return _androidOn;
+  }
 
   Future<bool> _waitPort(int port, Duration timeout) async {
     final end = DateTime.now().add(timeout);

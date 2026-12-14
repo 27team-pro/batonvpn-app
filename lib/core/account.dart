@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'android_vpn.dart';
 import 'vless.dart';
 
 /// Адрес бэкенда БатонVPN. Можно переопределить при сборке:
@@ -319,6 +320,8 @@ class AccountApi {
         final m = RegExp(r'MachineGuid\s+REG_SZ\s+(\S+)')
             .firstMatch(r.stdout as String);
         raw = m?.group(1) ?? '';
+      } else if (Platform.isAndroid) {
+        raw = await AndroidVpn.deviceId() ?? '';
       }
     } catch (_) {}
     if (raw.isEmpty) {

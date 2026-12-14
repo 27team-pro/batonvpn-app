@@ -161,6 +161,108 @@ jobs:
             BatonVPN-macOS*.zip
             BatonVPN-macOS*.dmg
 
+  # Android: APK для телефонов (arm64). Движок Xray кладётся в приложение как
+  # libxray.so, туннель tun2socks (hev-socks5-tunnel) собирается из исходников.
+  # От этой сборки не зависит version.json: если она упадёт, плашка обновления
+  # для Mac и Windows всё равно выйдет.
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Движок Xray и списки сайтов
+        run: |
+          set -e
+          D=android/app/src/main
+          mkdir -p xray-android $D/jniLibs/arm64-v8a $D/assets/xray
+          curl -fsSL -o xray-android.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-android-arm64-v8a.zip
+          unzip -q xray-android.zip -d xray-android
+          ls -l xray-android
+          # Только нужные списки для российских сайтов: ~10 МБ -> ~0,7 МБ
+          python3 tool/trim_geo.py xray-android/geosite.dat CATEGORY-RU CATEGORY-GOV-RU
+          python3 tool/trim_geo.py xray-android/geoip.dat RU
+          # Программа в папке библиотек: Android распаковывает её на диск,
+          # приложение запускает её как отдельный процесс.
+          cp xray-android/xray $D/jniLibs/arm64-v8a/libxray.so
+          chmod +x $D/jniLibs/arm64-v8a/libxray.so
+          cp xray-android/geoip.dat xray-android/geosite.dat $D/assets/xray/
+          file $D/jniLibs/arm64-v8a/libxray.so
+      - name: Туннель hev-socks5-tunnel
+        run: |
+          set -e
+          J=android/app/src/main/jni
+          git clone --recursive --depth 1 --shallow-submodules https://github.com/heiher/hev-socks5-tunnel $J/hev-socks5-tunnel
+          git -C $J/hev-socks5-tunnel log -1 --oneline
+          # Имя класса зашито в библиотеку при сборке: проверяем, что оно в исходниках есть
+          grep -n "PKGNAME\|CLSNAME" $J/hev-socks5-tunnel/src/hev-jni.c | head -20
+      - name: Ключ подписи
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          cd android
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > baton.jks
+            printf 'storeFile=baton.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KEY_ALIAS" "${KEY_PASS:-$KS_PASS}" > key.properties
+          else
+            echo "::warning::Нет секрета ANDROID_KEYSTORE_BASE64. Подписываю временным ключом: APK ставится, но обновить поверх APK другой сборки нельзя, только удалить и поставить заново."
+            P=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore baton.jks -storetype PKCS12 -alias baton -keyalg RSA -keysize 2048 -validity 10000 -storepass "$P" -keypass "$P" -dname "CN=BatonVPN"
+            printf 'storeFile=baton.jks\nstorePassword=%s\nkeyAlias=baton\nkeyPassword=%s\n' "$P" "$P" > key.properties
+          fi
+      - name: Собрать APK
+        run: flutter build apk --release --target-platform android-arm64 --split-debug-info=build/symbols --build-number=${{ github.run_number }} --dart-define=BATON_BUILD=${{ github.run_number }}
+      - name: Проверить APK
+        run: |
+          set -e
+          cp build/app/outputs/flutter-apk/app-release.apk BatonVPN-Android.apk
+          ls -lh BatonVPN-Android.apk
+          unzip -l BatonVPN-Android.apk | grep -E "libxray.so|libhev-socks5-tunnel.so|assets/xray/|libflutter.so|libapp.so"
+          unzip -p BatonVPN-Android.apk lib/arm64-v8a/libhev-socks5-tunnel.so | strings | grep -q "com/batonvpn/app" || { echo "В tun2socks нет имени класса com/batonvpn/app"; exit 1; }
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)
+          "$AAPT"apksigner verify --print-certs BatonVPN-Android.apk | head -3
+          "$AAPT"aapt2 dump badging BatonVPN-Android.apk | grep -E "package:|sdkVersion|native-code"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BatonVPN-Android
+          path: BatonVPN-Android.apk
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: BatonVPN-Android.apk
+      - name: Свежая сборка для скачивания
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: БатонVPN (свежая сборка)
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          files: BatonVPN-Android.apk
+      # Пробная сборка из pull request: лежит отдельно от latest, чтобы
+      # проверить телефоном до слияния. Скачивать без входа в GitHub.
+      - name: Пробная сборка из pull request
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-preview
+          name: БатонVPN для Android (проба из pull request)
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          body: Пробная сборка из ветки ${{ github.head_ref || github.ref_name }}, сборка ${{ github.run_number }}. Не для всех.
+          files: BatonVPN-Android.apk
+
   # Когда обе сборки выложены, сообщаем приложениям номер свежей версии.
   # Приложение сравнивает его со своим и показывает «Есть новая версия».
   version:

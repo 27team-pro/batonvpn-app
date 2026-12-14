@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core/account.dart';
+import 'core/android_vpn.dart';
 import 'core/ping.dart';
 import 'core/system_proxy.dart';
 import 'core/updater.dart';
@@ -55,10 +56,27 @@ const pixel = 'Tiny5';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (_isAndroid) {
+    // Окно рисуется под строкой состояния и жестовой панелью: значки тёмные.
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
+      ),
+    );
+  }
   // Если прошлый раз приложение закрыли без отключения, чистим прокси.
   await SystemProxy.disable();
   runApp(const BatonApp());
 }
+
+/// Android: VPN живёт в системной службе и продолжает работать,
+/// когда окно приложения закрыто.
+final bool _isAndroid =
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
 class BatonApp extends StatelessWidget {
   const BatonApp({super.key});
@@ -190,7 +208,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ? 'on'
             : const String.fromEnvironment('BATON_DEMO'));
     if (demo.isEmpty) {
-      _load();
+      _load().then((_) => _adoptRunning());
       _checkUpdate();
       updateTimer = Timer.periodic(
         const Duration(hours: 3),
@@ -208,7 +226,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    engine.stop();
+    if (!_isAndroid) engine.stop();
     ticker?.cancel();
     refresher?.cancel();
     updateTimer?.cancel();
@@ -219,7 +237,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   Future<AppExitResponse> didRequestAppExit() async {
-    await engine.stop();
+    if (!_isAndroid) await engine.stop();
     return AppExitResponse.exit;
   }
 
@@ -445,6 +463,44 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
+  /// Android: окно открыли заново, а VPN всё это время работал в службе.
+  Future<void> _adoptRunning() async {
+    if (!_isAndroid || state == VpnState.connecting) return;
+    if (!await engine.adoptRunning() || !mounted) return;
+    if (state == VpnState.connected) return;
+    setState(() {
+      state = VpnState.connected;
+      connectedAt = DateTime.now();
+    });
+    _startTicker();
+    final myIp = await VpnEngine.checkIp();
+    if (mounted && state == VpnState.connected) setState(() => ip = myIp);
+  }
+
+  void _startTicker() {
+    ticker?.cancel();
+    var n = 0;
+    ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {});
+      if (_isAndroid && ++n % 5 == 0 && state == VpnState.connected) {
+        _checkAndroidAlive();
+      }
+    });
+  }
+
+  /// Служба VPN могла остановиться сама (упал Xray, VPN выключили в системе).
+  Future<void> _checkAndroidAlive() async {
+    if (await AndroidVpn.isRunning() || !mounted) return;
+    if (state != VpnState.connected) return;
+    await _disconnect();
+    if (!mounted) return;
+    setState(() {
+      state = VpnState.error;
+      error = 'VPN отключился. Подключитесь снова.';
+    });
+  }
+
   Future<void> _disconnect() async {
     await engine.stop();
     ticker?.cancel();
@@ -577,11 +633,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ip = myIp;
         connectedAt = DateTime.now();
       });
-      ticker?.cancel();
-      ticker = Timer.periodic(
-        const Duration(seconds: 1),
-        (_) => mounted ? setState(() {}) : null,
-      );
+      _startTicker();
     } catch (e) {
       if (my != _attempt) return;
       await engine.stop();
@@ -651,6 +703,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// закрывается и открывается уже новым.
   Future<void> _update() async {
     if (updateProgress != null) return;
+    if (_isAndroid) {
+      // Android ставит APK сам: открываем скачивание, дальше — системное окно.
+      await launchUrl(
+        Uri.parse(Updater.downloadPage),
+        mode: LaunchMode.externalApplication,
+      );
+      return;
+    }
     setState(() {
       updateProgress = 0;
       updateFailed = false;
