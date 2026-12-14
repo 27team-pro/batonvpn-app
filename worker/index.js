@@ -79,6 +79,13 @@ export default {
       } catch (e) {}
       return Response.redirect(target, 302);
     }
+    // Скачивание APK для Android: одна ссылка на нашем домене.
+    if (url.pathname === "/dl/BatonVPN-Android.apk") {
+      return Response.redirect(
+        "https://github.com/27team-pro/batonvpn-app/releases/download/latest/BatonVPN-Android.apk",
+        302,
+      );
+    }
     if (url.pathname === "/api/ip") {
       const cf = request.cf || {};
       const asn = Number(cf.asn) || null;

@@ -1,0 +1,19 @@
+gradle-wrapper.jar
+/.gradle
+/captures/
+/gradlew
+/gradlew.bat
+/local.properties
+GeneratedPluginRegistrant.java
+.cxx/
+
+# Remember to never publicly share your keystore.
+# See https://flutter.dev/to/reference-keystore
+key.properties
+**/*.keystore
+**/*.jks
+
+# Нативные исходники tun2socks, движок и списки кладёт CI
+app/src/main/jni/hev-socks5-tunnel/
+app/src/main/jniLibs/
+app/src/main/assets/xray/

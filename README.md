@@ -12,11 +12,20 @@
 установщик `BatonVPN-Setup.exe` для Windows и образы `BatonVPN-macOS-arm64.dmg` (M1 и новее) и `BatonVPN-macOS-intel.dmg` (Intel), плюс общий `BatonVPN-macOS.dmg` для обоих процессоров (и архивы `.zip` к каждому) лежат во вкладке Actions → последний запуск → Artifacts.
 Тег `v1.0.0` создаёт релиз с этими файлами.
 
+### Android (APK)
+Задача `android` собирает `BatonVPN-Android.apk` (только arm64, Android 7+) и кладёт в релиз `latest`.
+- Движок Xray (`Xray-android-arm64-v8a.zip`) кладётся в приложение как `libxray.so` и запускается службой как обычная программа; списки сайтов (geoip, geosite) уменьшаются `tool/trim_geo.py` и лежат в `assets/xray`.
+- Туннель делает tun2socks [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel): CI клонирует его в `android/app/src/main/jni/` и собирает через ndk-build. Имя Java-класса зашито в библиотеку при сборке (`android/app/src/main/jni/Application.mk`).
+- `BatonVpnService.kt` держит VPN: запускает Xray (SOCKS на 127.0.0.1:10808), создаёт интерфейс VpnService и отдаёт его tun2socks. Само приложение из VPN исключено, поэтому Xray ходит к серверу напрямую.
+- Подпись: секреты репозитория `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (и по желанию `ANDROID_KEY_PASSWORD`). Без них CI подписывает временным ключом: APK ставится, но обновить его поверх APK другой сборки Android не даст.
+- Сборки из pull request выкладываются в релиз `android-preview`, чтобы проверить на телефоне до слияния.
+
 ## Устройство кода
 - `lib/core/vless.dart` разбирает ключи и подписки.
 - `lib/core/xray_config.dart` собирает конфиг Xray.
 - `lib/core/vpn_engine.dart` запускает Xray и проверяет IP.
 - `lib/core/system_proxy.dart` включает системный прокси (macOS: networksetup, Windows: реестр).
+- `lib/core/android_vpn.dart` команды службе VPN на Android (`android/app/src/main/kotlin/`).
 - `lib/main.dart` экран приложения.
 
 ## Аккаунты и пробный период

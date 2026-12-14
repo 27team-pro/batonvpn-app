@@ -29,7 +29,9 @@ class Updater {
 
   /// Сборки для Mac отдельные под процессор: «-arm64» (M1 и новее)
   /// и «-intel». Каждая вдвое легче общей.
-  static String get downloadPage => Platform.isWindows
+  static String get downloadPage => Platform.isAndroid
+      ? '$_release/BatonVPN-Android.apk'
+      : Platform.isWindows
       ? '$_release/BatonVPN-Setup.exe'
       : '$_release/BatonVPN-macOS${_macSuffix()}.dmg';
 
@@ -62,7 +64,9 @@ class Updater {
   /// Номер свежей сборки, если она новее этой. Иначе null.
   static Future<int?> check() async {
     if (build <= 0) return null;
-    if (!Platform.isMacOS && !Platform.isWindows) return null;
+    if (!Platform.isMacOS && !Platform.isWindows && !Platform.isAndroid) {
+      return null;
+    }
     for (final url in _sources) {
       try {
         final text = await _get(url);
