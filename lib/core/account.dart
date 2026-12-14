@@ -158,23 +158,48 @@ class AccountApi {
   static Future<Account> redeem(String code) async {
     final t = await token();
     if (t == null) return register(code);
-    final data = await _call(
-      'POST',
-      '/api/v1/redeem',
-      token: t,
-      body: {'code': code},
-    );
-    await _store(data);
-    return Account(data);
+    try {
+      final data = await _call(
+        'POST',
+        '/api/v1/redeem',
+        token: t,
+        body: {'code': code},
+      );
+      await _store(data);
+      return Account(data);
+    } on ApiException catch (e) {
+      // Сервер не знает сохранённый токен (аккаунт удалён или база
+      // пересоздана): забываем его и входим по коду как новый компьютер.
+      if (e.code == 401 && e.error == 'unknown_token') {
+        await forget();
+        return register(code);
+      }
+      rethrow;
+    }
+  }
+
+  /// Забывает сохранённый аккаунт (токен и кэш).
+  static Future<void> forget() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kToken);
+    await prefs.remove(_kCache);
   }
 
   /// Обновляет срок подписки и список серверов.
   static Future<Account?> refresh() async {
     final t = await token();
     if (t == null) return null;
-    final data = await _call('GET', '/api/v1/me', token: t);
-    await _store(data);
-    return Account(data);
+    try {
+      final data = await _call('GET', '/api/v1/me', token: t);
+      await _store(data);
+      return Account(data);
+    } on ApiException catch (e) {
+      if (e.code == 401 && e.error == 'unknown_token') {
+        await forget();
+        return null;
+      }
+      rethrow;
+    }
   }
 
   /// Одноразовый код, чтобы войти в этот же аккаунт на другом устройстве.
@@ -332,6 +357,7 @@ class ApiException implements Exception {
     'bad_code' => 'Такого кода нет. Проверьте, нет ли опечатки',
     'code_expired' => 'Срок действия кода закончился',
     'device_limit' => 'В аккаунте уже максимум устройств',
+    'unknown_token' => 'Аккаунт не найден. Введите код ещё раз',
     _ => code == 0 ? message : 'Ошибка сервера ($code)',
   };
 }
