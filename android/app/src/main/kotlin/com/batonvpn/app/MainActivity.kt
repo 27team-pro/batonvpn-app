@@ -34,7 +34,11 @@ class MainActivity : FlutterActivity() {
                             "error" to VpnBridge.error,
                         )
                     )
-                    "log" -> result.success(VpnBridge.logText())
+                    "log" -> {
+                        val hev = File(filesDir, "tunnel.log")
+                        val tail = if (hev.exists()) hev.readText().takeLast(4000) else "(нет)"
+                        result.success(VpnBridge.logText() + "\n--- tun2socks ---\n" + tail)
+                    }
                     "deviceId" -> result.success(
                         Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
                     )

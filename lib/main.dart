@@ -1548,6 +1548,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 title: 'Обновить подписку',
                 onTap: () => _refreshAccount(),
               ),
+            if (_isAndroid)
+              _SetRow(
+                icon: CupertinoIcons.doc_on_clipboard,
+                tint: const Color(0xFF8E8E93),
+                title: 'Скопировать журнал VPN',
+                onTap: () async {
+                  final text = await AndroidVpn.log();
+                  await Clipboard.setData(ClipboardData(text: text));
+                  _toast('Журнал скопирован. Отправьте его в поддержку.');
+                },
+              ),
           ],
         ),
         const SizedBox(height: 24),

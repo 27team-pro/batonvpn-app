@@ -203,6 +203,8 @@ jobs:
           git -C $J/hev-socks5-tunnel log -1 --oneline
           # Имя класса зашито в библиотеку при сборке: проверяем, что оно в исходниках есть
           grep -n "PKGNAME\|CLSNAME" $J/hev-socks5-tunnel/src/hev-jni.c | head -20
+          # Ключи настроек mapdns: смотрим в журнале, что они совпадают с tunnel.yml в BatonVpnService.kt
+          grep -n -i -B2 -A10 "mapdns" $J/hev-socks5-tunnel/README.md | head -60
       - name: Ключ подписи
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -222,7 +224,7 @@ jobs:
             printf 'storeFile=baton.jks\nstorePassword=%s\nkeyAlias=baton\nkeyPassword=%s\n' "$P" "$P" > key.properties
           fi
       - name: Собрать APK
-        run: flutter build apk --release --target-platform android-arm64 --split-debug-info=build/symbols --build-number=${{ github.run_number }} --dart-define=BATON_BUILD=${{ github.run_number }}
+        run: flutter build apk --release --target-platform android-arm64 --split-debug-info=build/symbols --build-number=${{ github.run_number }} --dart-define=BATON_BUILD=${{ github.run_number }} --dart-define=BATON_DEBUG=${{ github.ref == 'refs/heads/main' && 'false' || 'true' }}
       - name: Проверить APK
         run: |
           set -e
