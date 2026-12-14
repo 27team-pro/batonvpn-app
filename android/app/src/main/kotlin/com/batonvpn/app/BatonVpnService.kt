@@ -26,6 +26,7 @@ class BatonVpnService : VpnService() {
         const val ACTION_START = "com.batonvpn.app.START"
         const val ACTION_STOP = "com.batonvpn.app.STOP"
         const val SOCKS_PORT = 10808
+        const val MAPDNS_ADDRESS = "198.18.0.2"
         private const val CHANNEL = "vpn"
         private const val NOTIFICATION_ID = 1
 
@@ -89,7 +90,16 @@ class BatonVpnService : VpnService() {
 
             // Если Xray упал сам, выключаем VPN: иначе интернет пропадёт без пояснений.
             val p = xray
-            p?.waitFor()
+            while (p != null && p.isAlive && !stopping) {
+                try {
+                    val st = TProxyService.TProxyGetStats()
+                    if (st != null && st.size >= 4) {
+                        VpnBridge.log("tun: пакетов туда ${st[0]} (${st[1]} Б), обратно ${st[2]} (${st[3]} Б)")
+                    }
+                } catch (_: Throwable) {
+                }
+                Thread.sleep(5000)
+            }
             if (!stopping) {
                 throw IllegalStateException("Xray остановился.\n" + VpnBridge.logText())
             }
@@ -139,8 +149,10 @@ class BatonVpnService : VpnService() {
             .addAddress("fc00::1", 128)
             .addRoute("0.0.0.0", 0)
             .addRoute("::", 0)
-            .addDnsServer("1.1.1.1")
-            .addDnsServer("8.8.8.8")
+            // DNS отвечает сам туннель (mapdns): имя сайта превращается в
+            // временный адрес, а в Xray уходит уже с именем. Так правила по
+            // доменам работают, и DNS не зависит от UDP через сервер.
+            .addDnsServer(MAPDNS_ADDRESS)
         // Сами не идём через VPN: Xray ходит к серверу напрямую.
         builder.addDisallowedApplication(packageName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
@@ -149,6 +161,11 @@ class BatonVpnService : VpnService() {
         tun = fd
 
         val conf = File(filesDir, "tunnel.yml")
+        val hevLog = File(filesDir, "tunnel.log")
+        hevLog.delete()
+        // Подробный журнал только в пробных сборках (BATON_DEBUG): Xray тогда
+        // пишет loglevel info.
+        val debug = File(filesDir, "config.json").readText().contains("\"loglevel\": \"info\"")
         conf.writeText(
             """
             tunnel:
@@ -159,12 +176,18 @@ class BatonVpnService : VpnService() {
               port: $SOCKS_PORT
               address: 127.0.0.1
               udp: 'udp'
+            mapdns:
+              address: $MAPDNS_ADDRESS
+              port: 53
+              network: 100.64.0.0
+              netmask: 255.192.0.0
+              cache-size: 10000
             misc:
               task-stack-size: 81920
               connect-timeout: 5000
               read-write-timeout: 60000
-              log-file: stderr
-              log-level: warn
+              log-file: ${hevLog.absolutePath}
+              log-level: ${if (debug) "info" else "warn"}
             """.trimIndent() + "\n"
         )
         // В отдельном потоке: если вызов держит поток до остановки, ничего не зависнет.

@@ -91,6 +91,7 @@ class VpnEngine {
     final cfg = buildXrayConfig(
       server,
       splitRu: !allThroughVpn && await _inRussia(),
+      debug: batonDebug,
     );
     if (!await AndroidVpn.prepare()) {
       throw Exception('Нужно разрешение на VPN. Нажмите «ОК» в окне Android.');

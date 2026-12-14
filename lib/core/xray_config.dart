@@ -95,10 +95,13 @@ const telegramIps = [
 /// даже если его домена нет в списках выше.
 const directIps = ['geoip:ru'];
 
+/// Пробная сборка (BATON_DEBUG): Xray пишет, куда идёт каждое соединение.
+const batonDebug = bool.fromEnvironment('BATON_DEBUG');
+
 /// Собирает конфиг Xray: локальные SOCKS и HTTP прокси на 127.0.0.1.
 /// Локальные сети и российские сайты идут напрямую, остальное через сервер.
 /// [splitRu] = false отправляет через сервер вообще всё.
-String buildXrayConfig(VlessServer s, {bool splitRu = true}) {
+String buildXrayConfig(VlessServer s, {bool splitRu = true, bool debug = false}) {
   final p = s.params;
   final stream = <String, dynamic>{
     'network': s.network,
@@ -136,7 +139,7 @@ String buildXrayConfig(VlessServer s, {bool splitRu = true}) {
   }
 
   final config = {
-    'log': {'loglevel': 'warning'},
+    'log': {'loglevel': debug ? 'info' : 'warning'},
     'dns': {
       'servers': ['1.1.1.1', '8.8.8.8'],
     },
