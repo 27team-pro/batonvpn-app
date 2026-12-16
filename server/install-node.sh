@@ -96,6 +96,13 @@ PY
 systemctl enable --now xray >/dev/null 2>&1 || true
 systemctl restart xray
 
+# --- закрытые прокси для своих аккаунтов (server/batonproxy.py): конфиг выше их стёр, возвращаем
+mkdir -p /opt/batonvpn
+curl -fsSL "${REPO_RAW}/batonproxy.py" -o /opt/batonvpn/batonproxy.py && chmod 755 /opt/batonvpn/batonproxy.py
+if [ -s /etc/batonvpn/proxies.json ]; then
+  BATON_XRAY_BIN="$XRAY_BIN" python3 /opt/batonvpn/batonproxy.py apply
+fi
+
 # --- batond в режиме node
 mkdir -p /opt/batonvpn
 curl -fsSL "${REPO_RAW}/batond.py" -o /opt/batonvpn/batond.py
